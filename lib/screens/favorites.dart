@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../main.dart';
+import '../rankings.dart';
+import '../theme.dart';
+import '../widgets/screen_header.dart';
+import '../widgets/spot_tile.dart';
+import 'member.dart';
+
+// Album des favoris (facon album photo): tous les spots que le joueur a mis
+// en coeur, tous jours confondus, du plus recent au plus ancien. Les favoris
+// sont persistes en base (table favorites), donc retrouvables a tout moment.
+// Tap sur une vignette -> member page (retirer le coeur ici l'enleve de
+// l'album au retour).
+class FavoritesScreen extends StatefulWidget {
+  const FavoritesScreen({super.key});
+
+  @override
+  State<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends State<FavoritesScreen> {
+  bool _loading = true;
+  List<MemberSpot> _spots = const [];
+  String? _uid;
+  // Memes distinctions que dans le feed, pour qu'un spot distingue garde son
+  // cadre dans l'album.
+  Set<String> _firstSpotIds = {};
+  Set<String> _topSpotIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    var spots = const <MemberSpot>[];
+    try {
+      final uid = supabase.auth.currentUser!.id;
+      _uid = uid;
+      _firstSpotIds = await fetchFirstSpotIds();
+      _topSpotIds = await fetchTopSpotIds();
+      // FKs explicites: favorites et validations creent plusieurs chemins de
+      // jointure entre ces tables (sinon PGRST201, cf. feed).
+      final rows = await supabase
+          .from('favorites')
+          .select('spots!favorites_spot_id_fkey('
+              'id, player_id, photo_url, selfie_url, location, created_at, '
+              'prompts(date, text), '
+              'players!spots_player_id_fkey(display_name), '
+              'validations(voter_id), '
+              'upvotes(voter_id))')
+          .eq('player_id', uid)
+          .order('created_at', ascending: false);
+
+      final spotRows = [
+        for (final r in rows)
+          if (r['spots'] != null) (r['spots'] as Map).cast<String, dynamic>(),
+      ];
+
+      // URLs signees (bucket prive).
+      final paths = <String>[];
+      for (final r in spotRows) {
+        paths.add(r['photo_url'] as String);
+        final selfie = r['selfie_url'] as String?;
+        if (selfie != null) paths.add(selfie);
+      }
+      final signedByPath = <String, String>{};
+      if (paths.isNotEmpty) {
+        final signed = await supabase.storage
+            .from('spots')
+            .createSignedUrlsResult(paths, 3600);
+        for (final s in signed.whereType<SignedUrlSuccess>()) {
+          signedByPath[s.path] = s.signedUrl;
+        }
+      }
+
+      spots = [
+        for (final r in spotRows)
+          if (signedByPath[r['photo_url'] as String] != null)
+            _toSpot(r, signedByPath, uid),
+      ];
+    } catch (e) {
+      debugPrint('[favorites] load failed: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _spots = spots;
+      _loading = false;
+    });
+  }
+
+  MemberSpot _toSpot(
+    Map<String, dynamic> r,
+    Map<String, String> signed,
+    String uid,
+  ) {
+    final prompt = r['prompts'] as Map?;
+    final created = r['created_at'] as String? ?? '';
+    final voters = [
+      for (final v in (r['validations'] as List? ?? const []))
+        (v as Map)['voter_id'] as String,
+    ];
+    final upvoters = [
+      for (final u in (r['upvotes'] as List? ?? const []))
+        (u as Map)['voter_id'] as String,
+    ];
+    final id = r['id'] as String;
+    return MemberSpot(
+      id: id,
+      playerId: r['player_id'] as String,
+      displayName:
+          (r['players'] as Map?)?['display_name'] as String? ?? 'A mate',
+      spotUrl: signed[r['photo_url'] as String]!,
+      spotPath: r['photo_url'] as String,
+      selfieUrl:
+          r['selfie_url'] == null ? null : signed[r['selfie_url'] as String],
+      selfiePath: r['selfie_url'] as String?,
+      location: r['location'] as String?,
+      promptDate: (prompt?['date'] as String?) ??
+          (created.length >= 10 ? created.substring(0, 10) : ''),
+      promptText: (prompt?['text'] as String?) ?? 'Freestyle',
+      isFree: prompt == null,
+      validationCount: voters.length,
+      validatedByMe: voters.contains(uid),
+      isFirstSpot: _firstSpotIds.contains(id),
+      isTopSpot: _topSpotIds.contains(id),
+      upvoteCount: upvoters.length,
+      upvotedByMe: upvoters.contains(uid),
+    );
+  }
+
+  Future<void> _openMember(MemberSpot spot) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => MemberSpotScreen(
+          member: spot,
+          isMine: spot.playerId == _uid,
+          isFavorite: true,
+        ),
+      ),
+    );
+    if (changed == true) {
+      setState(() => _loading = true);
+      await _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SpotSizes.screenPadH,
+            vertical: SpotSizes.screenPadV,
+          ),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              const ScreenHeader(label: 'Favorites', reverse: true),
+              const SizedBox(height: 16),
+              Expanded(
+                child: _loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: SpotColors.bratLime,
+                        ),
+                      )
+                    : _spots.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No favorites yet.\nTap the heart on a spot '
+                              'to keep it here.',
+                              style: text.bodyMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : GridView.count(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            children: [
+                              for (final spot in _spots)
+                                SpotTile(
+                                  spot: spot,
+                                  favorite: true,
+                                  onTap: () => _openMember(spot),
+                                ),
+                            ],
+                          ),
+              ),
+              const SizedBox(height: 16),
+              SpotButton(
+                label: 'Back to crew',
+                intent: SpotIntent.system,
+                variant: SpotButtonVariant.text,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
