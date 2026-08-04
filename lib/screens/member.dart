@@ -1,4 +1,3 @@
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -63,8 +62,10 @@ class MemberSpot {
 
 // Member page (maquettes "Sammy's spot" / "Sammy's selfy"): une photo en plein
 // ecran, l'autre en incrustation, un tap permute. Le pseudo porte la couleur
-// membre. Poke = confetti (pas de push en MVP). Favori = marque-page perso.
-// Un spot a soi peut etre supprime (ligne + fichiers).
+// membre. Favori = marque-page perso. Un spot a soi peut etre supprime
+// (ligne + fichiers).
+// La vue selfy passe TOUT l'ecran en vert (titre, zigzag, badge de marque et
+// CTA), la vue spot reste lime: l'ecran prend la couleur de ce qu'il montre.
 class MemberSpotScreen extends StatefulWidget {
   const MemberSpotScreen({
     super.key,
@@ -82,9 +83,6 @@ class MemberSpotScreen extends StatefulWidget {
 }
 
 class _MemberSpotScreenState extends State<MemberSpotScreen> {
-  // Deux salves, comme le confetti du disclaimer du portfolio.
-  late final ConfettiController _burst1;
-  late final ConfettiController _burst2;
   bool _showSelfie = false;
   late bool _fav = widget.isFavorite;
   late bool _validated = widget.member.validatedByMe; // MON vote
@@ -96,25 +94,6 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   // Le feed recharge au retour si favori/validation/suppression ont change.
   bool _changed = false;
   bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _burst1 = ConfettiController(duration: const Duration(milliseconds: 400));
-    _burst2 = ConfettiController(duration: const Duration(milliseconds: 400));
-  }
-
-  @override
-  void dispose() {
-    _burst1.dispose();
-    _burst2.dispose();
-    super.dispose();
-  }
-
-  void _poke() {
-    _burst1.play();
-    _burst2.play();
-  }
 
   void _swap() => setState(() => _showSelfie = !_showSelfie);
 
@@ -295,8 +274,12 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       Positioned(
                         top: 0,
                         right: 0,
+                        // Le badge suit la couleur de l'ecran: version verte
+                        // sur la vue selfy, version lime par defaut.
                         child: SvgPicture.asset(
-                          'assets/brand/spot_a_default.svg',
+                          _showSelfie
+                              ? 'assets/brand/spot_a_green.svg'
+                              : 'assets/brand/spot_a_default.svg',
                           width: 36,
                           height: 36,
                         ),
@@ -322,32 +305,26 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       child: _inset(insetUrl, insetIntent),
                     ),
                   const SizedBox(height: 16),
+                  // Validation par les pairs, CTA primaire de l'ecran. Il porte
+                  // MON vote (le statut de la communaute, lui, est le chip sous
+                  // le titre). Sur son propre spot on ne voit que le compteur
+                  // (bouton inactif). Le favori reste a sa droite.
                   Row(
                     children: [
                       Expanded(
                         child: SpotButton(
-                          label: 'Poke ${m.displayName}',
-                          onPressed: _poke,
+                          label: widget.isMine
+                              ? 'Validations ✓ $_valCount'
+                              : (_validated
+                                  ? 'You validated ✓ $_valCount'
+                                  : 'Validate spot ✓ $_valCount'),
+                          intent: intent,
+                          onPressed: widget.isMine ? null : _toggleValidation,
                         ),
                       ),
                       const SizedBox(width: 12),
                       _favButton(),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  // Validation par les pairs. Le CTA porte MON vote (le statut
-                  // de la communaute, lui, est le chip sous le titre). Sur son
-                  // propre spot on ne voit que le compteur (bouton inactif).
-                  SpotButton(
-                    label: widget.isMine
-                        ? 'Validations ✓ $_valCount'
-                        : (_validated
-                            ? 'You validated ✓ $_valCount'
-                            : 'Valid spot? ✓ $_valCount'),
-                    variant: _validated
-                        ? SpotButtonVariant.filled
-                        : SpotButtonVariant.outlined,
-                    onPressed: widget.isMine ? null : _toggleValidation,
                   ),
                   // Upvote du meilleur spot du prompt. Absent sur un free spot:
                   // sans prompt, il n'y a pas de concours du jour.
@@ -359,6 +336,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                           : (_upvoted
                               ? 'Your pick ★ $_upCount'
                               : 'Best spot? ★ $_upCount'),
+                      intent: intent,
                       variant: _upvoted
                           ? SpotButtonVariant.filled
                           : SpotButtonVariant.outlined,
@@ -384,35 +362,6 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                     ),
                 ],
               ),
-            ),
-          ),
-          // Les confettis partent du CTA Poke.
-          Align(
-            alignment: const Alignment(0, 0.72),
-            child: ConfettiWidget(
-              confettiController: _burst1,
-              blastDirectionality: BlastDirectionality.explosive,
-              shouldLoop: false,
-              numberOfParticles: 90,
-              minBlastForce: 20,
-              maxBlastForce: 42,
-              gravity: 0.32,
-              colors: _confettiColors,
-            ),
-          ),
-          Align(
-            alignment: const Alignment(0, 0.72),
-            child: ConfettiWidget(
-              confettiController: _burst2,
-              blastDirectionality: BlastDirectionality.explosive,
-              shouldLoop: false,
-              numberOfParticles: 40,
-              minBlastForce: 12,
-              maxBlastForce: 28,
-              gravity: 0.22,
-              minimumSize: const Size(6, 6),
-              maximumSize: const Size(10, 10),
-              colors: _confettiColors,
             ),
           ),
         ],
@@ -551,9 +500,3 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 }
-
-const _confettiColors = [
-  SpotColors.bratLime,
-  SpotColors.billiesGreen,
-  SpotColors.pureWhite,
-];

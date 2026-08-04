@@ -162,7 +162,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 onPressed: _openFeed,
               ),
             ] else
-              SpotButton(label: 'Spot it', onPressed: _spotIt),
+              SpotButton(label: 'go spot it', onPressed: _spotIt),
           ],
         ),
       );
