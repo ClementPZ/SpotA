@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../screens/member.dart';
 import '../theme.dart';
 
-// Vignette d'un spot (grille crew et album Favorites): la cible, le selfie
-// incruste (bord = fond du conteneur, jamais rogne), le pseudo a la couleur
-// membre, badge FREE pour une capture libre, compteur de validations, coeur
-// si favori. Un spot distingue (premier a spotter le prompt) porte en plus un
-// cadre degrade et son badge.
+// One spot as a tile, used by the crew grid and the Favourites album: the
+// target, the selfie inset (its border is the container background, so it
+// never gets clipped), the display name in the member colour, a FREE badge
+// for an off-prompt capture, the validation count, and a heart when
+// favourited. A decorated spot also carries a gradient frame and its
+// badge.
 class SpotTile extends StatelessWidget {
   const SpotTile({
     super.key,
@@ -59,16 +60,16 @@ class SpotTile extends StatelessWidget {
                   ),
                 ),
               ),
-            // Badges haut-gauche: distinction, FREE (capture libre), validations.
+            // Top-left badges: distinction, FREE (off-prompt), validations.
             Positioned(
               left: 6,
               top: 6,
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  // Les deux distinctions sont cumulables, le cadre non: on
-                  // affiche donc les deux badges meme si le cadre n'en rend
-                  // qu'un seul.
+                  // A spot can hold both distinctions but wears one frame,
+                  // so both badges show even though the frame renders a
+                  // single one.
                   if (spot.isTopSpot) ...[
                     _distinctionChip(SpotDistinction.topSpot, text),
                     const SizedBox(height: 4),
@@ -80,8 +81,9 @@ class SpotTile extends StatelessWidget {
                   if (spot.isFree) _chip('FREE', SpotColors.bratLime, text),
                   if (spot.validationCount > 0) ...[
                     if (spot.isFree) const SizedBox(height: 4),
-                    // Seuil atteint: chip plein (valide par les pairs). En
-                    // dessous: chip sombre, le compte progresse encore.
+                    // At threshold the chip goes solid, peer-validated.
+                    // Below it the chip stays dark and the count is still
+                    // climbing.
                     if (spot.isValidated)
                       _chip('✓ ${spot.validationCount}', SpotColors.bratLime,
                           text)
@@ -126,9 +128,8 @@ class SpotTile extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      // Le cadre est le FOND du conteneur (revele par le padding), meme
-      // technique que l'incrustation selfie: il n'est jamais rogne par le clip
-      // de l'image.
+      // The frame is the container BACKGROUND, revealed by the padding.
+      // Same trick as the selfie inset: the image clip can never eat it.
       child: frame == null
           ? tile
           : Container(
@@ -165,7 +166,7 @@ class SpotTile extends StatelessWidget {
     );
   }
 
-  // Badge d'une distinction: libelle et degrade viennent tous deux des tokens.
+  // Distinction badge: both the label and the gradient come from tokens.
   Widget _distinctionChip(SpotDistinction d, TextTheme text) {
     return _gradientChip(
       SpotDistinctions.labelFor(d)!,
@@ -174,7 +175,7 @@ class SpotTile extends StatelessWidget {
     );
   }
 
-  // Badge de distinction: meme degrade que le cadre, texte noir.
+  // Distinction badge: same gradient as the frame, black text.
   Widget _gradientChip(String label, List<Color> colors, TextTheme text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

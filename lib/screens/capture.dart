@@ -9,21 +9,23 @@ import '../main.dart';
 import '../theme.dart';
 import 'feed.dart';
 
-// Etape 5: capture du spot du jour (maquettes Capture / Selfy / Success selfy
-// / Combo success).
-// Flow: camera arriere plein ecran (viseur lime) -> review "Spotted <prompt>"
-// ou la photo capturee EST visible avant de partager (on sait ce qu'on
-// partage) -> Add selfy: camera avant ("Spot ... yourself", viseur vert,
-// CTA "Spot me") -> "Spotted!" (le selfie s'affiche: Add / Back / Retake) ->
-// retour review avec le selfie en incrustation, permutable au tap.
-// Sur la review, le Retake s'applique a la photo affichee en grand.
-// Couleurs: le spot est lime, le selfie est vert, Back est systeme.
-// Le simulateur n'a pas de camera: photos d'exemple generees.
+// Capturing today's spot (Capture / Selfy / Success selfy / Combo success
+// mockups).
+// The flow: full-screen rear camera with a lime reticle, then a review
+// screen where the shot you just took IS on display before you share it, so
+// you always know what you are sending. Then Add selfy flips to the front
+// camera ("Spot ... yourself", green reticle, "Spot me" CTA), then
+// "Spotted!" shows the selfie with Add / Back / Retake, then back to the
+// review with the selfie inset, tap to swap.
+// On the review, Retake always applies to whichever photo is large.
+// Colours: the spot is lime, the selfie is green, Back is system.
+// The simulator has no camera, so it generates sample photos.
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key, this.prompt, required this.groupId});
 
-  // Ligne prompts du jour (id, text), ou null pour un FREE SPOT (capture
-  // libre depuis la crew page, sans prompt). Et le groupe du joueur.
+  // Today's prompts row (id, text), or null for a FREE SPOT, meaning a
+  // capture started from the crew page with no prompt attached. Plus the
+  // player's group.
   final Map<String, dynamic>? prompt;
   final String groupId;
 
@@ -41,11 +43,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   bool _noCamera = false;
   Uint8List? _rear;
   Uint8List? _selfie;
-  // Selfie qui vient d'etre pris, en attente de Add / Retake / Back.
+  // The selfie just taken, waiting on Add / Retake / Back.
   Uint8List? _pendingSelfie;
-  // Review: le selfie est affiche en grand (tap sur l'incrustation).
+  // Review state: the selfie is the large one, after tapping the inset.
   bool _showSelfieBig = false;
-  // Localisation optionnelle du spot ("Add location" sur la review).
+  // Optional spot location, set through "Add location" on the review.
   String? _location;
 
   @override
@@ -62,7 +64,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
     if (!mounted) return;
     if (_cameras.isEmpty) {
-      setState(() => _noCamera = true); // simulateur, pas de camera
+      setState(() => _noCamera = true); // simulator, no camera
       return;
     }
     await _startCamera(CameraLensDirection.back);
@@ -92,7 +94,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _ready = true);
   }
 
-  // Libere la camera pendant les ecrans de review.
+  // Release the camera while the review screens are up.
   Future<void> _stopCamera() async {
     await _controller?.dispose();
     _controller = null;
@@ -125,7 +127,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
-  // Simulateur: photo d'exemple generee (pas d'import galerie).
+  // Simulator: generate a sample photo. Never a gallery import.
   void _useSample() {
     setState(() {
       _rear = _sampleImage();
@@ -136,14 +138,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Future<void> _retakeSpot() async {
     setState(() => _stage = _Stage.rear);
-    if (_noCamera) return; // l'ecran d'exemple se reaffiche
+    if (_noCamera) return; // the sample screen simply redraws
     await _startCamera(CameraLensDirection.back);
   }
 
-  // Ouvre la camera selfie (Add selfy comme Retake selfy).
+  // Open the selfie camera, for both Add selfy and Retake selfy.
   Future<void> _openSelfieCam() async {
     if (_noCamera) {
-      // Simulateur: selfie d'exemple, qui passe par le meme ecran Success.
+      // Simulator: a sample selfie, routed through the same Success screen.
       setState(() {
         _pendingSelfie = _sampleImage();
         _stage = _Stage.selfieReview;
@@ -160,7 +162,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _stage = _Stage.review);
   }
 
-  // Success selfy: Add valide le selfie, Back le jette.
+  // Success selfy: Add keeps the selfie, Back throws it away.
   void _acceptSelfie() {
     setState(() {
       _selfie = _pendingSelfie;
@@ -177,7 +179,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     });
   }
 
-  // Upload d'un JPEG dans le bucket prive, chemin retourne.
+  // Upload one JPEG to the private bucket and hand back its path.
   Future<String> _upload(String path, Uint8List bytes) async {
     await supabase.storage.from('spots').uploadBinary(
           path,
@@ -195,15 +197,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
     try {
       final uid = supabase.auth.currentUser!.id;
       final promptId = widget.prompt?['id'] as String?;
-      // Free spot: pas de prompt, un dossier freestyle horodate (un joueur
-      // peut en poster plusieurs, pas d'ecrasement).
+      // Free spot: no prompt, so a timestamped freestyle folder. A player
+      // can post several, and none of them overwrite each other.
       final slot = promptId ??
           'freestyle-${DateTime.now().millisecondsSinceEpoch}';
       final base = '${widget.groupId}/$slot/$uid';
 
-      // Cible et selfie partent en DEUX fichiers: la member page les permute,
-      // donc on ne peut pas les fusionner. L'incrustation est dessinee cote
-      // Flutter a l'affichage.
+      // Target and selfie upload as TWO files. The member page swaps them,
+      // so they cannot be merged. The inset is drawn Flutter-side at
+      // display time.
       final spotBytes = await compute(_bake, _rear!);
       final spotPath = await _upload('${base}_spot.jpg', spotBytes);
       String? selfiePath;
@@ -244,7 +246,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.dispose();
   }
 
-  // "Spot ... a" lime + reste blanc (camera arriere). Free spot: freestyle.
+  // "Spot ... a" in lime, remainder white (rear camera). Free spot reads
+  // freestyle.
   (String, String) _promptParts() {
     final promptText = widget.prompt?['text'] as String? ?? '';
     if (promptText.isEmpty) return ('Spot ... ', 'freestyle');
@@ -256,7 +259,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return (lead, rest);
   }
 
-  // "Spotted a" lime + reste blanc (review). Free spot: freestyle.
+  // "Spotted a" in lime, remainder white (review). Free spot reads
+  // freestyle.
   (String, String) _spottedParts() {
     final promptText = widget.prompt?['text'] as String? ?? '';
     if (promptText.isEmpty) return ('Spotted ', 'freestyle');
@@ -274,7 +278,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         height: 36,
       );
 
-  // Encart translucide des maquettes: titre deux tons + zigzag assorti.
+  // The mockups' translucent panel: two-tone title with a matching zigzag.
   Widget _headerBox({
     required String lead,
     String rest = '',
@@ -295,7 +299,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         crossAxisAlignment: centered ? .center : .start,
         children: [
           Padding(
-            // Marge a droite pour ne pas passer sous le badge superpose.
+            // Right margin so the text never runs under the badge.
             padding: EdgeInsets.only(right: centered ? 0 : 40),
             child: Text.rich(
               TextSpan(
@@ -320,8 +324,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Bandeau haut: encart pleine largeur, badge brand superpose en haut a droite
-  // (comme les maquettes), pour que le titre s'etende bord a bord.
+  // Top banner: full-width panel with the brand badge overlaid top right,
+  // as in the mockups, so the title can run edge to edge.
   Widget _header(Widget headerBox) {
     return Stack(
       children: [
@@ -331,7 +335,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Localisation optionnelle: chip translucide, tap pour saisir / modifier.
+  // Optional location: a translucent chip, tap to enter or edit it.
   Widget _locationChip() {
     final text = Theme.of(context).textTheme;
     return GestureDetector(
@@ -388,9 +392,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _location = trimmed.isEmpty ? null : trimmed);
   }
 
-  // Incrustation tapable (review): l'autre photo, bord a la couleur de ce
-  // qu'elle contient (selfie vert, spot lime). Le "bord" est le fond du
-  // conteneur (padding), pour qu'il ne soit jamais rogne par le clip.
+  // Tappable inset on the review: the other photo, its border coloured by
+  // what it holds (green for a selfie, lime for a spot). That border is the
+  // container background showing through the padding, so the clip can never
+  // eat it.
   Widget _inset(Uint8List bytes, SpotIntent intent) {
     return GestureDetector(
       onTap: () => setState(() => _showSelfieBig = !_showSelfieBig),
@@ -443,11 +448,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Camera plein ecran: encart en haut, viseur au centre, CTA en bas.
+  // Full-screen camera: panel on top, reticle centred, CTA at the bottom.
   Widget _cameraBody() {
     final controller = _controller!;
     final isRear = _stage == _Stage.rear;
-    // Ecran cible = lime, ecran selfie = vert (regles couleur).
+    // Target screen lime, selfie screen green, per the colour rules.
     final intent = isRear ? SpotIntent.spot : SpotIntent.self;
     final (lead, rest) = _promptParts();
     return Stack(
@@ -504,8 +509,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Review (maquettes Combo success): la photo capturee en grand, l'autre en
-  // incrustation permutable. Le Retake s'applique a la photo en grand.
+  // Review (Combo success mockups): the captured photo large, the other one
+  // inset and swappable. Retake applies to whichever is large.
   Widget _reviewBody() {
     final selfie = _selfie;
     final showSelfie = _showSelfieBig && selfie != null;
@@ -572,8 +577,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Success selfy (maquette): le selfie qui vient d'etre pris, en grand.
-  // Add le valide, Retake le refait, Back le jette.
+  // Success selfy (mockup): the selfie just taken, shown large. Add keeps
+  // it, Retake shoots again, Back throws it away.
   Widget _selfieReviewBody() {
     return Stack(
       fit: StackFit.expand,
@@ -663,8 +668,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
-// Viseur des maquettes Capture / Selfy: fine croix a la couleur de l'ecran
-// (lime sur la cible, vert sur le selfie).
+// The reticle from the Capture / Selfy mockups: a thin cross in the screen
+// colour, lime on the target and green on the selfie.
 class _Crosshair extends StatelessWidget {
   const _Crosshair({required this.color});
 
@@ -711,19 +716,20 @@ class _CrosshairPainter extends CustomPainter {
       color != oldDelegate.color;
 }
 
-// Applique l'orientation EXIF et reencode, dans un isolate (compute) car le
-// decode/encode JPEG peut etre lourd.
-// Il n'y a plus de composite: la cible et le selfie restent deux images
-// distinctes (la member page les permute), l'incrustation est dessinee cote
-// Flutter a l'affichage.
+// Apply the EXIF orientation and re-encode, inside an isolate via compute
+// because JPEG decode and encode can be heavy.
+// There is no composite: target and selfie stay two distinct images, since
+// the member page swaps them, and the inset is drawn Flutter-side at display
+// time.
 Uint8List _bake(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return bytes;
   return img.encodeJpg(img.bakeOrientation(decoded), quality: 88);
 }
 
-// Photo d'exemple generee pour le simulateur (bloc de couleur + bande lime
-// brand), variable a chaque appel pour distinguer les spots dans le feed.
+// Sample photo generated for the simulator: a colour block with a lime
+// brand stripe, varied on every call so spots stay tellable apart in the
+// feed.
 Uint8List _sampleImage() {
   final seed = DateTime.now().millisecondsSinceEpoch;
   final im = img.Image(width: 1080, height: 1440);

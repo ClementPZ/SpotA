@@ -1,19 +1,20 @@
 import 'main.dart';
 
-// Distinctions calculees a l'echelle de la communaute (pas de la page affichee).
+// Distinctions computed across the whole community, never across the page
+// currently on screen.
 //
-// Pourquoi une requete dediee plutot que de deduire depuis la liste du feed:
-// le feed est pagine par lots de 40 et trie du plus RECENT au plus ancien, donc
-// le premier spot d'un prompt est justement celui qui arrive en dernier,
-// souvent sur une page pas encore chargee. Le calculer sur la page courante
-// designerait un faux gagnant.
+// Why a dedicated query rather than deriving this from the loaded feed: the
+// feed pages in batches of 40 sorted NEWEST first, so the first spot on a
+// prompt is precisely the last one to arrive, usually on a page nobody has
+// loaded yet. Computing it from the current page would crown the wrong
+// player.
 //
-// La requete reste legere: deux colonnes, aucune jointure, aucune URL signee.
-// La RLS (spots_select_group) limite deja la lecture au groupe du joueur, donc
-// pas de filtre group_id a passer ici.
+// The query stays cheap: two columns, no join, no signed URL. RLS
+// (spots_select_group) already scopes reads to the player's own group, so
+// there is no group_id filter to pass here.
 Future<Set<String>> fetchFirstSpotIds() async {
-  // Free spots exclus: prompt_id est null, on ne peut pas etre "premier" sur
-  // un defi qui n'existe pas.
+  // Free spots are excluded, their prompt_id is null. You cannot be first on
+  // a dare that does not exist.
   final rows = await supabase
       .from('spots')
       .select('id, prompt_id')
@@ -30,17 +31,17 @@ Future<Set<String>> fetchFirstSpotIds() async {
   return firstByPrompt.values.toSet();
 }
 
-// Spot le plus upvote de chaque prompt (un seul gagnant par jour). Meme raison
-// que ci-dessus: le classement doit porter sur toute la communaute, pas sur la
-// page affichee. La RLS limite deja upvotes au groupe du joueur.
+// Most upvoted spot per prompt, a single winner per day. Same reasoning as
+// above: the ranking has to cover the whole community, not the rendered
+// page. RLS already scopes upvotes to the player's group.
 Future<Set<String>> fetchTopSpotIds() async {
   final rows = await supabase
       .from('upvotes')
       .select('spot_id, prompt_id, created_at')
       .order('created_at', ascending: true);
 
-  // Par spot: nombre de votes, date du DERNIER vote recu (les lignes arrivent
-  // triees, la derniere ecriture gagne), et le prompt concerne.
+  // Per spot: vote count, timestamp of the LAST vote received (rows arrive
+  // sorted, so the final write wins), and which prompt it belongs to.
   final counts = <String, int>{};
   final lastVote = <String, String>{};
   final promptOf = <String, String>{};
@@ -51,8 +52,9 @@ Future<Set<String>> fetchTopSpotIds() async {
     promptOf[spotId] = r['prompt_id'] as String;
   }
 
-  // Un gagnant par prompt: le plus de votes. A egalite, celui qui a atteint ce
-  // score en PREMIER, sinon le badge sauterait d'un spot a l'autre au hasard.
+  // One winner per prompt, the highest vote count. On a tie, whoever reached
+  // that score FIRST keeps it, otherwise the badge would hop between spots
+  // at random on every refresh.
   final winnerByPrompt = <String, String>{};
   for (final entry in counts.entries) {
     final spotId = entry.key;

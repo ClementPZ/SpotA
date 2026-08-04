@@ -7,7 +7,7 @@ import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
 import 'joined.dart';
 
-// Intention choisie sur l'ecran Invitation, consommee ici au Create account.
+// Intent picked on the Invitation screen, consumed here on Create account.
 class OnboardingIntent {
   const OnboardingIntent.join(this.code)
       : isJoin = true,
@@ -21,8 +21,9 @@ class OnboardingIntent {
   final String? communityName;
 }
 
-// Ecran Register (Figma): pseudo + age gate 13+ auto-declare + Create account.
-// Le bouton reste grise tant que pseudo vide ou confirmation off.
+// Register screen (Figma): display name, self-declared 13+ age gate, and
+// Create account. The button stays greyed out until the name is filled in
+// and the confirmation is ticked.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.intent});
 
@@ -56,10 +57,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _createAccount() async {
     setState(() => _submitting = true);
     try {
-      // Demo: chaque passage par Join/Create = un joueur NEUF, pour que la
-      // journey se rejoue entierement (Spot it dispo des l'arrivee sur Today,
-      // pas de spot du jour herite d'une session precedente). L'ancien joueur
-      // anonyme et ses spots restent dans la crew (ca peuple le feed).
+      // Demo: every trip through Join/Create mints a BRAND NEW player so the
+      // journey replays end to end, with Spot it available the moment you
+      // land on Today rather than inheriting an earlier session's spot. The
+      // previous anonymous player and their spots stay in the crew, which
+      // conveniently keeps the feed populated.
       if (supabase.auth.currentUser != null) {
         await supabase.auth.signOut();
       }
@@ -76,7 +78,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         });
       }
       if (!mounted) return;
-      // Confirmation breve ("Joined!") puis Today.
+      // Short confirmation ("Joined!"), then Today.
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
           builder: (_) => JoinedScreen(isJoin: widget.intent.isJoin),
@@ -156,7 +158,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onPressed: _canSubmit ? _createAccount : null,
               ),
               const SizedBox(height: 12),
-              // CTA tertiaire systeme, centre sous Join crew.
+              // Tertiary system CTA, centred under Join crew.
               SpotButton(
                 label: 'Back',
                 intent: SpotIntent.system,

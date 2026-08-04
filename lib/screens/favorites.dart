@@ -8,11 +8,11 @@ import '../widgets/screen_header.dart';
 import '../widgets/spot_tile.dart';
 import 'member.dart';
 
-// Album des favoris (facon album photo): tous les spots que le joueur a mis
-// en coeur, tous jours confondus, du plus recent au plus ancien. Les favoris
-// sont persistes en base (table favorites), donc retrouvables a tout moment.
-// Tap sur une vignette -> member page (retirer le coeur ici l'enleve de
-// l'album au retour).
+// Favourites album, laid out like a photo album: every spot the player
+// hearted, all days mixed, newest first. Favourites live in the database
+// (favourites table), so they survive anything. Tapping a tile opens the
+// member page, and un-hearting there drops it from the album on the way
+// back.
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -24,8 +24,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   bool _loading = true;
   List<MemberSpot> _spots = const [];
   String? _uid;
-  // Memes distinctions que dans le feed, pour qu'un spot distingue garde son
-  // cadre dans l'album.
+  // Same distinctions as the feed, so a decorated spot keeps its frame
+  // inside the album.
   Set<String> _firstSpotIds = {};
   Set<String> _topSpotIds = {};
 
@@ -42,8 +42,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       _uid = uid;
       _firstSpotIds = await fetchFirstSpotIds();
       _topSpotIds = await fetchTopSpotIds();
-      // FKs explicites: favorites et validations creent plusieurs chemins de
-      // jointure entre ces tables (sinon PGRST201, cf. feed).
+      // Explicit FKs: favourites and validations open several join paths
+      // between these tables, and PostgREST bails with PGRST201 otherwise.
+      // Same story as the feed.
       final rows = await supabase
           .from('favorites')
           .select('spots!favorites_spot_id_fkey('
@@ -60,7 +61,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           if (r['spots'] != null) (r['spots'] as Map).cast<String, dynamic>(),
       ];
 
-      // URLs signees (bucket prive).
+      // Signed URLs, the bucket is private.
       final paths = <String>[];
       for (final r in spotRows) {
         paths.add(r['photo_url'] as String);

@@ -1,42 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// DESIGN TOKENS Spot a (source: design system Figma, juillet 2026).
-// Un seul endroit a toucher pour reteinter l'app.
+// DESIGN TOKENS for Spot a, from the July 2026 Figma design system.
+// One file to touch to retint the whole app.
 
-// Role semantique d'un element, c'est LUI qu'on declare a l'usage, pas une
-// couleur en dur. Regles du design system:
-// - spot   -> Brat Lime: tout ce qui touche au spot et au parcours
-//             d'inscription via invitation (Join crew, Spot it, Retake spot,
-//             Share with community).
-// - self   -> Billie's Green: tout ce qui touche a soi, aux selfies, a la
-//             creation de crew et a l'invitation d'un ami (Add selfy,
-//             Create crew, Invite a friend, Share invite).
-// - system -> Pure White: CTA systeme, hors produit (Restart demo).
+// An element's semantic role. Declare THIS at the call site, never a raw
+// colour. The design system rules:
+// - spot   -> Brat Lime: anything about the spot itself and the invite-led
+//             signup path (Join crew, Spot it, Retake spot, Share with
+//             community).
+// - self   -> Billie's Green: anything about you, selfies, creating a crew
+//             and inviting a friend (Add selfy, Create crew, Invite a
+//             friend, Share invite).
+// - system -> Pure White: system CTAs that sit outside the product
+//             (Restart demo).
 enum SpotIntent { spot, self, system }
 
 abstract final class SpotColors {
-  // Palette de marque
+  // Brand palette
   static const Color billiesGreen = Color(0xFF00F500);
   static const Color bratLime = Color(0xFFCAFE00);
   static const Color blackBrat = Color(0xFF000000);
   static const Color pureWhite = Color(0xFFFFFFFF);
 
-  // Alias historiques, conserves pour les appels existants.
+  // Legacy aliases, kept for existing call sites.
   static const Color black = blackBrat;
   static const Color white = pureWhite;
 
   // Surfaces
-  // Fond des champs de saisie sur ecrans noirs
+  // Input field background on black screens
   static const Color surfaceDark = Color(0xFF1A1A1A);
-  // Fond des CTA contour / texte (design system)
+  // Background for outlined and text CTAs (design system)
   static const Color surfaceButton = Color(0xFF2E2E2E);
-  // Texte secondaire sur fond noir (equivalent Colors.white70)
+  // Secondary text on black, equivalent to Colors.white70
   static const Color textMuted = Color(0xB3FFFFFF);
-  // Hints des champs de saisie (equivalent Colors.white38)
+  // Input field hints, equivalent to Colors.white38
   static const Color textFaint = Color(0x61FFFFFF);
 
-  // Couleur d'un role semantique: le point d'entree unique des regles ci-dessus.
+  // Colour for a semantic role, the single entry point for the rules above.
   static Color forIntent(SpotIntent intent) => switch (intent) {
         SpotIntent.spot => bratLime,
         SpotIntent.self => billiesGreen,
@@ -44,7 +45,7 @@ abstract final class SpotColors {
       };
 }
 
-// Formes et tailles (specs composant Figma).
+// Shapes and sizes, from the Figma component specs.
 abstract final class SpotRadius {
   static const double button = 12;
   static const double input = 12;
@@ -57,21 +58,21 @@ abstract final class SpotSizes {
   static const double screenPadV = 16;
 }
 
-// Distinction d'un spot, rendue par un cadre degrade facon carte a
-// collectionner. Elle recompense un FAIT DE JEU a l'echelle de la communaute,
-// jamais une preference perso (ca, c'est le coeur du favori).
-// - firstSpot -> premier de la communaute a avoir spotte ce prompt.
-// - topSpot   -> le plus upvote de la communaute sur ce prompt.
-// Un spot peut cumuler les deux: il porte alors les deux badges, mais un seul
-// cadre (topSpot l'emporte, cf. MemberSpot.distinction).
+// A spot's distinction, drawn as a gradient frame in the spirit of a
+// collectible card. It rewards a FACT ABOUT PLAY at community scale, never a
+// private preference. That is what the favourite heart is for.
+// - firstSpot -> first in the community to spot this prompt.
+// - topSpot   -> most upvoted in the community on this prompt.
+// A spot can earn both: it then wears both badges but a single frame, with
+// topSpot winning, see MemberSpot.distinction.
 enum SpotDistinction { none, firstSpot, topSpot }
 
 abstract final class SpotDistinctions {
   static const double borderWidth = 3;
 
-  // Degrades tires de la seule palette de marque. firstSpot tire vers le vert
-  // (vitesse), topSpot vers le blanc (le trophee), pour rester distinguables
-  // d'un coup d'oeil dans la grille.
+  // Gradients built strictly from the brand palette. firstSpot leans green
+  // for speed, topSpot leans white for the trophy, so the two stay tellable
+  // apart at a glance in the grid.
   static const List<Color> _firstSpot = [
     SpotColors.bratLime,
     SpotColors.billiesGreen,
@@ -88,7 +89,7 @@ abstract final class SpotDistinctions {
     SpotColors.pureWhite,
   ];
 
-  // Null = pas de cadre. Point d'entree unique, comme SpotColors.forIntent.
+  // Null means no frame. Single entry point, like SpotColors.forIntent.
   static List<Color>? colorsFor(SpotDistinction d) => switch (d) {
         SpotDistinction.none => null,
         SpotDistinction.firstSpot => _firstSpot,
@@ -102,7 +103,7 @@ abstract final class SpotDistinctions {
       };
 }
 
-// Decoration commune des champs de saisie (fond sombre, radius 12, sans bord).
+// Shared input decoration: dark background, radius 12, no border.
 InputDecoration spotInputDecoration(
   BuildContext context, {
   required String hint,
@@ -133,13 +134,13 @@ ThemeData spotTheme() {
     onSurface: SpotColors.white,
   );
 
-  // Typo brand: TikTok Sans partout.
+  // Brand type: TikTok Sans throughout.
   final base = GoogleFonts.tikTokSansTextTheme();
 
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: SpotColors.black,
-    // Le switch de l'age gate (Register) et tout futur switch.
+    // The age gate switch on Register, and any switch added later.
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(SpotColors.white),
       trackColor: WidgetStateProperty.resolveWith(
@@ -149,14 +150,14 @@ ThemeData spotTheme() {
       ),
     ),
     textTheme: base.copyWith(
-      // Code d'invitation geant (Your community)
+      // Oversized invite code (Your community)
       displayLarge: GoogleFonts.tikTokSans(
         fontSize: 64,
         fontWeight: FontWeight.w800,
         letterSpacing: 6,
         color: SpotColors.bratLime,
       ),
-      // Gros titres des ecrans (Join Clement's community, a happy dog...)
+      // Screen headlines (Join Clement's community, a happy dog...)
       displayMedium: GoogleFonts.tikTokSans(
         fontSize: 56,
         fontWeight: FontWeight.w800,
@@ -164,7 +165,7 @@ ThemeData spotTheme() {
         letterSpacing: -1.5,
         color: SpotColors.white,
       ),
-      // Titre intermediaire (age gate Register)
+      // Mid-level title (Register age gate)
       displaySmall: GoogleFonts.tikTokSans(
         fontSize: 40,
         fontWeight: FontWeight.w800,
@@ -172,7 +173,7 @@ ThemeData spotTheme() {
         letterSpacing: -1.5,
         color: SpotColors.white,
       ),
-      // Prompt sur overlay camera
+      // Prompt over the camera overlay
       headlineMedium: GoogleFonts.tikTokSans(
         fontSize: 34,
         fontWeight: FontWeight.w800,
@@ -180,7 +181,7 @@ ThemeData spotTheme() {
         letterSpacing: -0.5,
         color: SpotColors.white,
       ),
-      // Label de section (Invitation, Spot ...)
+      // Section label (Invitation, Spot ...)
       titleLarge: GoogleFonts.tikTokSans(
         fontSize: 28,
         fontWeight: FontWeight.w800,
@@ -189,20 +190,20 @@ ThemeData spotTheme() {
       bodyMedium: GoogleFonts.tikTokSans(fontSize: 16, color: SpotColors.white),
       bodySmall:
           GoogleFonts.tikTokSans(fontSize: 13, color: SpotColors.textMuted),
-      // Texte des CTA (SpotButton)
+      // CTA text (SpotButton)
       labelLarge:
           GoogleFonts.tikTokSans(fontSize: 20, fontWeight: FontWeight.w800),
     ),
   );
 }
 
-// Variantes de CTA du design system: rempli, contour (fond sombre + bord
-// colore), texte (fond sombre, texte colore, ex Skip).
+// The design system's CTA variants: filled, outlined (dark background with
+// a coloured border), and text (dark background, coloured label, e.g. Skip).
 enum SpotButtonVariant { filled, outlined, text }
 
-// CTA plein largeur (specs composant Figma: radius 12, hauteur 46,
-// padding 10x40). La couleur n'est jamais passee par l'appelant: elle decoule
-// du role (SpotIntent), pour garder la coherence des regles couleur.
+// Full-width CTA, per the Figma component: radius 12, height 46, padding
+// 10x40. Callers never pass a colour, it follows from the role (SpotIntent),
+// which is what keeps the colour rules coherent.
 class SpotButton extends StatelessWidget {
   const SpotButton({
     super.key,
@@ -231,8 +232,9 @@ class SpotButton extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: color,
             foregroundColor: SpotColors.blackBrat,
-            // Etat desactive du design system: la couleur fondue vers la
-            // surface sombre (lime -> olive, vert -> vert sombre, blanc -> gris).
+            // The design system's disabled state: the colour melted toward
+            // the dark surface (lime to olive, green to dark green, white to
+            // grey).
             disabledBackgroundColor:
                 Color.lerp(color, SpotColors.surfaceButton, 0.55),
             disabledForegroundColor: SpotColors.blackBrat,
@@ -275,10 +277,10 @@ class SpotButton extends StatelessWidget {
   }
 }
 
-// Trait zigzag signature, sous les titres. Trace le motif EXACT de l'asset
-// de marque (assets/brand/zigzag.svg, viewBox 315x15, trait 4): sommets
-// irreguliers, normalises pour s'etirer sur n'importe quelle largeur et se
-// teinter.
+// The signature zigzag rule that sits under titles. It traces the EXACT
+// path of the brand asset (assets/brand/zigzag.svg, viewBox 315x15, stroke
+// 4): deliberately uneven peaks, normalised so it stretches to any width and
+// takes any tint.
 class Zigzag extends StatelessWidget {
   const Zigzag({
     super.key,
@@ -304,7 +306,7 @@ class _ZigzagPainter extends CustomPainter {
 
   final Color color;
 
-  // Points du path de zigzag.svg, normalises (x/315, y/15).
+  // Path points from zigzag.svg, normalised as x/315 and y/15.
   static const List<Offset> _points = [
     Offset(0.0022, 0.8124),
     Offset(0.0898, 0.1458),
@@ -327,7 +329,7 @@ class _ZigzagPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      // Trait 4 pour 15 de haut dans le SVG, proportionnel ici.
+      // Stroke 4 against a height of 15 in the SVG, kept proportional here.
       ..strokeWidth = size.height * 4 / 15
       ..strokeJoin = StrokeJoin.miter;
 

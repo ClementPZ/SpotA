@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 
-// Ecran temporaire de verification, sera remplace par l'ecran Today (etape 4).
-// Verifie: init Supabase + sign-in anonyme fonctionnent sur le device.
+// Throwaway check screen: confirms Supabase init and anonymous sign-in
+// work on the device.
+// ORPHAN, nothing imports this. Kept per the CLAUDE.md no-delete rule.
 class SmokeTestPage extends StatefulWidget {
   const SmokeTestPage({super.key});
 

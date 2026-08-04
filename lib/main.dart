@@ -14,7 +14,7 @@ Future<void> main() async {
   runApp(const SpotAApp());
 }
 
-// Acces client Supabase partage par tous les ecrans.
+// Shared Supabase client, used by every screen.
 SupabaseClient get supabase => Supabase.instance.client;
 
 class SpotAApp extends StatelessWidget {

@@ -6,8 +6,9 @@ import '../theme.dart';
 import '../widgets/screen_header.dart';
 import 'today.dart';
 
-// Ecran Your community (placeholder leger): nom du groupe + invite code
-// en gros pour inviter les potes. Le CTA menera a l'ecran Today (etape 4).
+// Your community screen, a thin placeholder: group name and invite code,
+// set large so you can read it out to friends.
+// ORPHAN, nothing imports this. Kept per the CLAUDE.md no-delete rule.
 class CommunityScreen extends StatelessWidget {
   const CommunityScreen({
     super.key,

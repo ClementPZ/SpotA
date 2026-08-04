@@ -7,9 +7,9 @@ import '../widgets/spot_title.dart';
 import 'capture.dart';
 import 'feed.dart';
 
-// Ecran Today (etape 4): le prompt du jour + l'etat du joueur.
-// Pas encore spotte -> CTA "Spot it" (la capture branchera ici, etape 5).
-// Deja spotte -> acces au feed du groupe (gate cote app, cf. RLS 0002).
+// Today screen: the prompt of the day plus where the player stands.
+// Not spotted yet, the CTA sends them to capture. Already spotted, the crew
+// feed unlocks. That gate is enforced app-side only, see RLS 0002.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
 
@@ -21,7 +21,7 @@ class _TodayScreenState extends State<TodayScreen> {
   bool _loading = true;
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
-  String? _groupId; // groupe du joueur, requis pour l'upload du spot
+  String? _groupId; // the player's group, required to upload the spot
 
   @override
   void initState() {
@@ -29,7 +29,7 @@ class _TodayScreenState extends State<TodayScreen> {
     _load();
   }
 
-  // Date locale au format de la colonne prompts.date (yyyy-MM-dd).
+  // Local date, formatted like the prompts.date column (yyyy-MM-dd).
   static String _todayKey() {
     final now = DateTime.now();
     final m = now.month.toString().padLeft(2, '0');
@@ -42,7 +42,8 @@ class _TodayScreenState extends State<TodayScreen> {
     Map<String, dynamic>? prompt;
     String? groupId;
     var spotted = false;
-    // Le prompt du jour. Si CE fetch echoue, on tombe sur l'etat vide + Retry.
+    // Today's prompt. If THIS fetch fails we fall back to the empty state
+    // with a Retry.
     try {
       prompt = await supabase
           .from('prompts')
@@ -53,8 +54,8 @@ class _TodayScreenState extends State<TodayScreen> {
       debugPrint('[today] prompt load failed: $e');
       prompt = null;
     }
-    // Groupe du joueur + a-t-il deja spotte aujourd'hui. Non fatal: en cas
-    // d'echec on montre quand meme le prompt, la capture reste possible.
+    // The player's group, and whether they already spotted today. Not fatal:
+    // on failure we still show the prompt and capture stays available.
     final uid = supabase.auth.currentUser?.id;
     if (prompt != null && uid != null) {
       try {
@@ -108,8 +109,9 @@ class _TodayScreenState extends State<TodayScreen> {
         builder: (_) => CaptureScreen(prompt: prompt, groupId: groupId),
       ),
     );
-    // Retour de la capture (spot poste + crew page fermee, ou reset demo):
-    // on recharge pour basculer le CTA (Spot it / See community spots).
+    // Coming back from capture, either after posting and closing the crew
+    // page or after a demo reset. Reload so the CTA flips between spotting
+    // and viewing the crew.
     await _load();
   }
 
@@ -144,7 +146,7 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
       );
     } else {
-      // Premier mot en lime, comme la maquette (a | happy dog doing...).
+      // First word in lime, as in the mockup (a | happy dog doing...).
       final space = promptText.indexOf(' ');
       final lead =
           space == -1 ? promptText : promptText.substring(0, space + 1);
@@ -156,7 +158,7 @@ class _TodayScreenState extends State<TodayScreen> {
             SpotTitle(lead: lead, rest: rest),
             const Spacer(),
             if (_spotted) ...[
-              // Voir les spots de la crew: lie au spot, donc lime.
+              // Viewing the crew's spots is about the spot, so lime.
               SpotButton(
                 label: 'See crew spots',
                 onPressed: _openFeed,

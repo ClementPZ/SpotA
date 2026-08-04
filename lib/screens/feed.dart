@@ -12,17 +12,18 @@ import 'favorites.dart';
 import 'invitation.dart';
 import 'member.dart';
 
-// Crew page: les spots du groupe en liste infinie, divisee par jour (section =
-// jour + prompt du jour), pagination par lots au scroll. Photos en URLs
-// signees (bucket prive). Tap sur une vignette -> member page (permutation
-// spot/selfy, poke, favori, validation, suppression de son propre spot).
-// Acces a l'album Favorites, et capture libre via Free spotting.
-// On n'arrive ici qu'apres avoir poste son spot du jour (gate cote app).
+// Crew page: the group's spots as an endless list cut into days, where a
+// section is one day plus that day's prompt, paged in batches as you scroll.
+// Photos come through signed URLs since the bucket is private. Tapping a
+// tile opens the member page (swap spot/selfy, favourite, validate, delete
+// your own). From here you also reach the Favourites album and off-prompt
+// Free spotting.
+// You only land here once you have posted your own spot, gated app-side.
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key, this.prompt});
 
-  // Ligne de la table prompts du jour (id, text), point d'entree du gate.
-  // Null quand on arrive d'un free spot ou du raccourci demo.
+  // Today's row from the prompts table (id, text), which the gate keys on.
+  // Null when arriving from a free spot or the demo shortcut.
   final Map<String, dynamic>? prompt;
 
   @override
@@ -42,8 +43,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   String? _uid;
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
-  // Distinctions calculees sur toute la communaute et pas sur la page
-  // courante (cf. rankings.dart).
+  // Distinctions computed across the whole community rather than the
+  // current page, see rankings.dart.
   Set<String> _firstSpotIds = {};
   Set<String> _topSpotIds = {};
 
@@ -86,7 +87,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       spots = await _fetchPage(0);
       _hasMore = spots.length == _pageSize;
     } catch (e) {
-      // Erreur reseau: liste vide, pull-to-refresh pour recharger.
+      // Network error: show an empty list, pull to refresh to retry.
       debugPrint('[feed] load failed: $e');
     }
     if (!mounted) return;
@@ -109,12 +110,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     setState(() => _loadingMore = false);
   }
 
-  // Une page de spots du groupe (tous jours confondus, du plus recent au plus
-  // ancien), avec URLs signees, favoris et validations.
+  // One page of the group's spots, all days mixed and newest first, with
+  // signed URLs, favourites and validations attached.
   Future<List<MemberSpot>> _fetchPage(int offset) async {
-    // players! avec la FK explicite: favorites et validations creent d'autres
-    // chemins de jointure spots<->players -> sans elle PostgREST refuse
-    // l'embed (PGRST201) et le feed sortirait vide.
+    // players! with the FK spelled out: favourites and validations add more
+    // spots<->players join paths, and without it PostgREST rejects the embed
+    // (PGRST201) and the feed comes back empty.
     final rows = await supabase
         .from('spots')
         .select('id, player_id, photo_url, selfie_url, location, created_at, '
@@ -126,8 +127,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
 
-    // Une URL signee par fichier (bucket prive). Les chemins introuvables
-    // (SignedUrlFailure) sont simplement absents de la map.
+    // One signed URL per file, the bucket being private. Paths that cannot
+    // be resolved (SignedUrlFailure) are simply missing from the map.
     final paths = <String>[];
     for (final r in rows) {
       paths.add(r['photo_url'] as String);
@@ -144,7 +145,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       }
     }
 
-    // Mes favoris parmi cette page.
+    // Which spots on this page I have favourited.
     final ids = [for (final r in rows) r['id'] as String];
     if (ids.isNotEmpty) {
       final favs = await supabase
@@ -188,7 +189,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           r['selfie_url'] == null ? null : signed[r['selfie_url'] as String],
       selfiePath: r['selfie_url'] as String?,
       location: r['location'] as String?,
-      // Free spot: pas de prompt, rattache au jour de sa creation.
+      // Free spot: no prompt, so it files under the day it was created.
       promptDate: (prompt?['date'] as String?) ??
           (created.length >= 10 ? created.substring(0, 10) : ''),
       promptText: (prompt?['text'] as String?) ?? 'Freestyle',
@@ -202,8 +203,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // Tap sur une vignette: member page. Recharge au retour si favori,
-  // validation ou suppression ont change quelque chose.
+  // Tapping a tile opens the member page. Reload on the way back if a
+  // favourite, a validation or a deletion changed anything.
   Future<void> _openMember(MemberSpot spot) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -217,7 +218,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     if (changed == true) await _refresh();
   }
 
-  // Album des favoris. Recharge au retour (favoris modifiables la-bas).
+  // Favourites album. Reload on return, favourites are editable in there.
   Future<void> _openFavorites() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const FavoritesScreen()),
@@ -225,7 +226,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _refresh();
   }
 
-  // Capture libre, hors prompt du jour.
+  // Free capture, outside today's prompt.
   Future<void> _freeSpot() async {
     final groupId = _groupId;
     if (groupId == null) return;
@@ -235,8 +236,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _refresh();
   }
 
-  // Demo: repart de zero (deconnexion de l'utilisateur anonyme) pour rejouer
-  // toute la journey depuis l'ecran "Join crew".
+  // Demo: wipe the slate by signing the anonymous user out, so the whole
+  // journey replays from the "Join crew" screen.
   Future<void> _confirmRestart() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -281,7 +282,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Your crew', reverse: true),
-              // Album des favoris (marque-pages perso, vert = self).
+              // Favourites album. Private bookmarks, so green for self.
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
@@ -342,7 +343,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       ),
               ),
               const SizedBox(height: 16),
-              // Capture libre a partager avec la crew (hors prompt du jour).
+              // Free capture to share with the crew, off today's prompt.
               SpotButton(label: 'Free spotting', onPressed: _freeSpot),
               const SizedBox(height: 12),
               SpotButton(
@@ -356,7 +357,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         ),
               ),
               const SizedBox(height: 12),
-              // CTA systeme (blanc): rejoue toute la journey depuis Join crew.
+              // System CTA in white: replays the journey from Join crew.
               SpotButton(
                 label: 'Restart demo',
                 intent: SpotIntent.system,
@@ -370,8 +371,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // Sections par jour: "Today" (ou la date) + le prompt du jour, puis la
-  // grille des spots de ce jour (prompt du jour et free spots melanges).
+  // One section per day: "Today" or the date, that day's prompt, then the
+  // grid of its spots with prompt spots and free spots mixed together.
   List<Widget> _sections(TextTheme text) {
     final order = <String>[];
     final byDate = <String, List<MemberSpot>>{};
@@ -420,8 +421,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     ];
   }
 
-  // Le libelle de section = le prompt du jour; si la section n'a que des
-  // free spots, Freestyle.
+  // The section label is that day's prompt, or Freestyle when the section
+  // holds nothing but free spots.
   String _sectionText(List<MemberSpot> spots) {
     for (final s in spots) {
       if (!s.isFree) return s.promptText;

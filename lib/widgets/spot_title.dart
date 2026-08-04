@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-// Titre "debut lime + reste blanc" des maquettes (Join your community,
-// I'm older than 13 yo, le prompt du jour...). Extrait a la 3e occurrence
-// du pattern, comme prevu dans HANDOFF.
+// The "lime opener, white remainder" title from the mockups (Join your
+// community, I'm older than 13 yo, today's prompt...). Pulled out on the
+// third time the pattern showed up.
 class SpotTitle extends StatelessWidget {
   const SpotTitle({
     super.key,
@@ -13,10 +13,10 @@ class SpotTitle extends StatelessWidget {
     this.style,
   });
 
-  // Partie Brat Lime, espace final inclus si besoin.
+  // The Brat Lime part, trailing space included when needed.
   final String lead;
   final String rest;
-  // Style de base du titre, displayMedium par defaut.
+  // Base title style, displayMedium unless overridden.
   final TextStyle? style;
 
   @override

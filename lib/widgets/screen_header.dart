@@ -3,10 +3,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme.dart';
 
-// Header commun des ecrans sur fond noir: label lime + badge logo + zigzag.
-// Badge par defaut = composant Figma "Type=Default" (carre lime, a noir,
-// pin vert). reverse = "Type=Reverse" (a lime, pin noir, sans carre),
-// utilise par les ecrans de jeu (Today, feed) comme sur les maquettes.
+// Shared header for the screens on black: lime label, logo badge, zigzag.
+// The default badge is the Figma "Type=Default" component (lime square,
+// black a, green pin). reverse is "Type=Reverse" (lime a, black pin, no
+// square), which the gameplay screens (Today, feed) use per the mockups.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
@@ -16,7 +16,8 @@ class ScreenHeader extends StatelessWidget {
   });
 
   final String label;
-  // Suite du label, en blanc (maquettes "Join the crew": Join lime, reste blanc).
+  // Rest of the label, in white. Per the "Join the crew" mockups: Join in
+  // lime, the remainder in white.
   final String? labelRest;
   final bool reverse;
 

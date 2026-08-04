@@ -9,12 +9,12 @@ import '../widgets/spot_title.dart';
 import 'feed.dart';
 import 'register.dart';
 
-// Ecran d'accueil (maquette "Join the crew"): on arrive comme si on avait
-// clique le lien d'invitation de Clement, la crew est deja connue (seedee),
-// donc aucun code a saisir.
-// CTA: rejoindre (parcours d'inscription, lime), partager l'invitation (vert),
-// et un raccourci demo systeme qui ouvre directement la crew page connecte
-// en tant que Clement (saute l'onboarding).
+// Landing screen ("Join the crew" mockup). You arrive as if you had just
+// tapped Clement's invite link, so the crew is already known (seeded) and
+// there is no code to type.
+// CTAs: join, which runs the signup flow, in lime; share the invite, in
+// green; and a system demo shortcut that drops straight onto the crew page
+// signed in as Clement, skipping onboarding.
 class InvitationScreen extends StatefulWidget {
   const InvitationScreen({super.key});
 
@@ -35,9 +35,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
     );
   }
 
-  // Raccourci demo: session neuve rattachee a la crew seedee sous le nom
-  // Clement, puis directement la crew page (le gate "avoir spotte" est
-  // volontairement saute, c'est un outil de demo).
+  // Demo shortcut: a fresh session attached to the seeded crew under the
+  // name Clement, then straight to the crew page. The "must have spotted"
+  // gate is deliberately skipped, this is a demo tool.
   Future<void> _openAsClement() async {
     setState(() => _busy = true);
     try {
@@ -106,7 +106,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
                         ),
               ),
               const SizedBox(height: 12),
-              // Raccourci demo systeme: la crew page sans refaire l'onboarding.
+              // System demo shortcut: the crew page without redoing onboarding.
               SpotButton(
                 label: _busy ? 'Opening...' : 'Open crew as Clément',
                 intent: SpotIntent.system,

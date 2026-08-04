@@ -1,19 +1,19 @@
-// Config Supabase, SpotA
-// La publishable key est safe cote client (elle ship dans le binaire de l'app).
-// Ne jamais mettre ici la service_role key ni le mot de passe DB.
+// Supabase config, SpotA.
+// The publishable key is safe client-side, it ships inside the app binary.
+// Never put the service_role key or the DB password here.
 
 const String supabaseUrl = 'https://drirmimfzehlmsgeryys.supabase.co';
 const String supabasePublishableKey =
     'sb_publishable_QvyRspSOsRZWpYSGI-U5Zw_8Nz-W9HP';
 
-// Demo: la crew de Clement est seedee (supabase/seed/seed_crew.sql).
-// L'ecran d'accueil propose de la rejoindre en un tap, sans saisie de code
-// (on simule l'arrivee depuis le lien d'invitation de Clement).
-// Ces deux valeurs doivent rester alignees avec le seed.
+// Demo: Clement's crew is seeded (supabase/seed/seed_crew.sql). The landing
+// screen offers to join it in one tap with no code to type, standing in for
+// arriving from Clement's invite link. Both values must stay in sync with
+// the seed.
 const String demoCrewName = "Clément's crew";
 const String demoCrewInviteCode = 'C7B9C6';
 
-// Validation par les pairs: nombre de votes necessaires pour qu'un spot soit
-// considere valide par la communaute. A 1 pour demarrer (communaute petite,
-// il faut que ca puisse arriver), a monter a la main quand il y aura du monde.
+// Peer validation: how many votes a spot needs before the community counts
+// it as validated. Set to 1 to start, since a small crew has to be able to
+// reach it, and raised by hand once there are more players.
 const int kValidationThreshold = 1;

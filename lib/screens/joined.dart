@@ -7,9 +7,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../theme.dart';
 import 'today.dart';
 
-// Interstitiel de confirmation (maquettes "Crew joined!" / "Crew created!"):
-// celebration confetti (meme recette deux salves que le disclaimer du
-// portfolio, aux couleurs de la marque), puis bascule automatique sur Today.
+// Confirmation interstitial ("Crew joined!" / "Crew created!" mockups): a
+// confetti celebration, same two-burst recipe as the portfolio disclaimer
+// but in brand colours, then it moves on to Today by itself.
 class JoinedScreen extends StatefulWidget {
   const JoinedScreen({super.key, required this.isJoin});
 
@@ -21,7 +21,7 @@ class JoinedScreen extends StatefulWidget {
 
 class _JoinedScreenState extends State<JoinedScreen> {
   Timer? _timer;
-  // Deux salves: une dense et rapide, une plus large et plus lente.
+  // Two bursts: one dense and fast, one wider and slower.
   final _burst1 = ConfettiController(
     duration: const Duration(milliseconds: 500),
   );
@@ -87,7 +87,7 @@ class _JoinedScreenState extends State<JoinedScreen> {
                 ],
               ),
             ),
-            // Confetti au centre, sur le titre.
+            // Confetti centred, over the title.
             Align(
               child: ConfettiWidget(
                 confettiController: _burst1,

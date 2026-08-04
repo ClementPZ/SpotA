@@ -5,9 +5,9 @@ import '../config.dart';
 import '../main.dart';
 import '../theme.dart';
 
-// Un spot de la crew: photos signees (bucket prive) + meta pour le feed
-// (jour et texte du prompt), la suppression (chemins bucket) et l'identite
-// (couleur membre stable via playerId).
+// One crew spot: signed photos from the private bucket, plus what the feed
+// needs (day and prompt text), what deletion needs (bucket paths), and what
+// identity needs (a stable member colour keyed on playerId).
 class MemberSpot {
   const MemberSpot({
     required this.id,
@@ -33,39 +33,40 @@ class MemberSpot {
   final String playerId;
   final String displayName;
   final String spotUrl;
-  final String spotPath; // chemin bucket, requis pour la suppression
-  final String? selfieUrl; // absent si le joueur a saute le selfie
+  final String spotPath; // bucket path, required to delete
+  final String? selfieUrl; // absent when the player skipped the selfie
   final String? selfiePath;
   final String? location;
-  final String promptDate; // yyyy-MM-dd, groupement par jour du feed
+  final String promptDate; // yyyy-MM-dd, how the feed groups by day
   final String promptText;
-  final bool isFree; // capture libre, hors prompt du jour
-  final int validationCount; // votes "c'est bien le spot du jour" de la crew
+  final bool isFree; // free capture, outside today's prompt
+  final int validationCount; // crew votes saying "yes, that is it"
   final bool validatedByMe;
-  // Faits de jeu a l'echelle de la communaute, rendus par un cadre degrade et
-  // un badge sur la vignette. Cumulables.
-  final bool isFirstSpot; // premier a spotter ce prompt
-  final bool isTopSpot; // le plus upvote sur ce prompt
+  // Facts about play at community scale, rendered as a gradient frame and a
+  // badge on the tile. A spot can hold both.
+  final bool isFirstSpot; // first to spot this prompt
+  final bool isTopSpot; // most upvoted on this prompt
   final int upvoteCount;
   final bool upvotedByMe;
 
-  // Le spot a passe le seuil de validation par les pairs. A ne pas confondre
-  // avec validatedByMe, qui n'est que MON vote.
+  // The spot cleared the peer validation threshold. Not to be confused with
+  // validatedByMe, which is only MY vote.
   bool get isValidated => validationCount >= kValidationThreshold;
 
-  // Un seul cadre possible: le trophee prime sur la vitesse. Les deux badges,
-  // eux, restent affiches (cf. SpotTile).
+  // Only one frame is possible, and the trophy outranks the speed record.
+  // Both badges still show, see SpotTile.
   SpotDistinction get distinction => isTopSpot
       ? SpotDistinction.topSpot
       : (isFirstSpot ? SpotDistinction.firstSpot : SpotDistinction.none);
 }
 
-// Member page (maquettes "Sammy's spot" / "Sammy's selfy"): une photo en plein
-// ecran, l'autre en incrustation, un tap permute. Le pseudo porte la couleur
-// membre. Favori = marque-page perso. Un spot a soi peut etre supprime
-// (ligne + fichiers).
-// La vue selfy passe TOUT l'ecran en vert (titre, zigzag, badge de marque et
-// CTA), la vue spot reste lime: l'ecran prend la couleur de ce qu'il montre.
+// Member page ("Sammy's spot" / "Sammy's selfy" mockups): one photo full
+// screen, the other inset, and a tap swaps them. The display name carries
+// the member colour. A favourite is a private bookmark. Your own spot can be
+// deleted, row and files together.
+// The selfy view turns EVERYTHING green (title, zigzag, brand badge, icons)
+// while the spot view stays lime: the screen takes the colour of whatever it
+// is showing.
 class MemberSpotScreen extends StatefulWidget {
   const MemberSpotScreen({
     super.key,
@@ -83,18 +84,18 @@ class MemberSpotScreen extends StatefulWidget {
 }
 
 class _MemberSpotScreenState extends State<MemberSpotScreen> {
-  // Ecart entre deux icones du rail, mesure sur la maquette.
+  // Gap between two rail icons, measured off the mockup.
   static const double _railGap = 24;
 
   bool _showSelfie = false;
   late bool _fav = widget.isFavorite;
-  late bool _validated = widget.member.validatedByMe; // MON vote
+  late bool _validated = widget.member.validatedByMe; // MY vote
   late int _valCount = widget.member.validationCount;
-  // Etat du spot aux yeux de la communaute, distinct de mon propre vote.
+  // Where the spot stands with the crew, distinct from my own vote.
   bool get _isValidated => _valCount >= kValidationThreshold;
   late bool _upvoted = widget.member.upvotedByMe;
   late int _upCount = widget.member.upvoteCount;
-  // Le feed recharge au retour si favori/validation/suppression ont change.
+  // The feed reloads on return if a favourite, validation or deletion moved.
   bool _changed = false;
   bool _busy = false;
 
@@ -127,8 +128,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     }
   }
 
-  // Validation par les pairs ("est-ce bien le spot du jour ?"): un vote par
-  // joueur et par spot, pas sur son propre spot.
+  // Peer validation, answering "is this really today's prompt?". One vote
+  // per player per spot, and never on your own.
   Future<void> _toggleValidation() async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
@@ -162,9 +163,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     }
   }
 
-  // Upvote "meilleur spot du jour": UN seul par joueur et par prompt. Poser
-  // son vote ici le retire donc automatiquement du spot precedemment choisi,
-  // d'ou le RPC set_upvote (atomique) plutot qu'un simple insert.
+  // The "best spot of the day" upvote: ONE per player per prompt. Casting
+  // it here therefore pulls it off whichever spot held it before, which is
+  // why this goes through the atomic set_upvote RPC and not a plain insert.
   Future<void> _toggleUpvote() async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
@@ -243,10 +244,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final m = widget.member;
-    // Grande photo et incrustation, permutables.
+    // The large photo and the inset, swappable.
     final bigUrl = _showSelfie ? m.selfieUrl! : m.spotUrl;
     final insetUrl = _showSelfie ? m.spotUrl : m.selfieUrl;
-    // L'ecran prend la couleur de ce qu'il montre en grand.
+    // The screen takes the colour of whatever it shows large.
     final intent = _showSelfie ? SpotIntent.self : SpotIntent.spot;
     final insetIntent = _showSelfie ? SpotIntent.spot : SpotIntent.self;
 
@@ -270,15 +271,15 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  // Encart pleine largeur, badge superpose en haut a droite.
+                  // Full-width panel, badge overlaid top right.
                   Stack(
                     children: [
                       _headerBox(text, m, intent),
                       Positioned(
                         top: 0,
                         right: 0,
-                        // Le badge suit la couleur de l'ecran: version verte
-                        // sur la vue selfy, version lime par defaut.
+                        // The badge follows the screen colour: the green
+                        // variant on the selfy view, lime otherwise.
                         child: SvgPicture.asset(
                           _showSelfie
                               ? 'assets/brand/spot_a_green.svg'
@@ -289,9 +290,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       ),
                     ],
                   ),
-                  // Les compteurs vivent ici depuis que la ligne de CTA est
-                  // devenue un rail d'icones: l'icone porte MON vote, le chip
-                  // porte le total de la crew.
+                  // The counters moved up here once the CTA row became an
+                  // icon rail: the icon carries MY vote, the chip carries the
+                  // crew total.
                   if (m.location != null || _valCount > 0 || _upCount > 0) ...[
                     const SizedBox(height: 10),
                     Wrap(
@@ -299,7 +300,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       runSpacing: 8,
                       children: [
                         if (m.location != null) _locationChip(text, m.location!),
-                        // Seuil atteint: le spot est valide par les pairs.
+                        // Threshold cleared, the crew has validated it.
                         if (_isValidated)
                           _validatedChip(text, _valCount)
                         else if (_valCount > 0)
@@ -310,8 +311,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                     ),
                   ],
                   const Spacer(),
-                  // Incrustation a gauche, rail d'actions a droite, tous deux
-                  // cales sur le bas de l'ecran (maquette "Sammy's spot").
+                  // Inset on the left, action rail on the right, both
+                  // sitting on the bottom edge ("Sammy's spot" mockup).
                   Row(
                     crossAxisAlignment: .end,
                     children: [
@@ -329,7 +330,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Encart translucide pleine largeur: pseudo en blanc + spot/selfy a l'accent.
+  // Translucent full-width panel: name in white, spot/selfy in the accent.
   Widget _headerBox(TextTheme text, MemberSpot m, SpotIntent intent) {
     final accent = SpotColors.forIntent(intent);
     return Container(
@@ -344,7 +345,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         crossAxisAlignment: .start,
         children: [
           Padding(
-            // Marge a droite pour ne pas passer sous le badge superpose.
+            // Right margin so the text never runs under the badge.
             padding: const EdgeInsets.only(right: 40),
             child: Text.rich(
               TextSpan(
@@ -387,8 +388,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Le spot a passe kValidationThreshold: valide par les pairs. Lime (spot),
-  // car c'est un fait de jeu sur la cible, pas quelque chose qui touche a soi.
+  // The spot cleared kValidationThreshold, so the crew validated it. Lime,
+  // because this is a fact about the target, not about you.
   Widget _validatedChip(TextTheme text, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -413,8 +414,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Total de la crew, en attendant le seuil. Neutre: c'est un compteur, pas
-  // encore un fait de jeu (le chip lime, lui, l'est).
+  // The crew total while the threshold is still out of reach. Neutral on
+  // purpose: this is a running count, not yet a fact about play. The lime
+  // chip is.
   Widget _countChip(TextTheme text, IconData icon, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -436,13 +438,13 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Rail d'actions vertical, cale en bas a droite. L'ordre vient de la
-  // maquette: supprimer, favori, upvote, validation, retour.
+  // Vertical action rail, pinned bottom right. The order comes from the
+  // mockup: delete, favourite, upvote, validate, back.
   Widget _actionRail(MemberSpot m, SpotIntent intent) {
     final accent = SpotColors.forIntent(intent);
     final buttons = <Widget>[
-      // Supprimer n'existe que sur son propre spot, d'ou le rail a 4 icones
-      // pour tous les autres.
+      // Delete only exists on your own spot, so everyone else sees a
+      // four-icon rail.
       if (widget.isMine)
         _railButton(
           icon: Icons.cancel_outlined,
@@ -453,8 +455,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         onTap: _toggleFavorite,
         activeColor: _fav ? SpotColors.billiesGreen : null,
       ),
-      // Upvote du meilleur spot du prompt. Absent sur un free spot: sans
-      // prompt, il n'y a pas de concours du jour.
+      // Upvote for the best spot on this prompt. Gone on a free spot: with
+      // no prompt there is no contest to win.
       if (!m.isFree)
         _railButton(
           icon: Icons.stars,
@@ -483,9 +485,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Carre translucide: on doit deviner la photo derriere, le rail ne masque
-  // pas le spot. L'icone porte l'etat, MON vote passe a l'accent de l'ecran,
-  // une action interdite (mon propre spot) s'efface au lieu de disparaitre.
+  // A translucent square, so the photo stays readable behind it and the rail
+  // never hides the spot. The icon carries the state: MY vote turns it the
+  // screen accent, and an action I am not allowed (my own spot) fades rather
+  // than vanishing.
   Widget _railButton({
     required IconData icon,
     required VoidCallback? onTap,
@@ -511,8 +514,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Incrustation tapable. Le "bord" est le fond du conteneur (padding), pour
-  // qu'il ne soit jamais rogne par le clip de l'image.
+  // Tappable inset. Its "border" is the container background showing
+  // through the padding, so the image clip can never eat it.
   Widget _inset(String url, SpotIntent intent) {
     return GestureDetector(
       onTap: _swap,

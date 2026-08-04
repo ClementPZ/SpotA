@@ -7,7 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
 import 'invitation.dart';
 
-// Splash brand: fond Brat Lime + icone de marque (assets/brand/spot_a_icon.svg).
+// Brand splash: Brat Lime background plus the brand icon
+// (assets/brand/spot_a_icon.svg).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -22,9 +23,9 @@ class _SplashScreenState extends State<SplashScreen> {
     Timer(const Duration(milliseconds: 1800), _next);
   }
 
-  // Demo: on ouvre TOUJOURS sur "Join the crew" (maquette Landing invite),
-  // meme si une session existe, pour que la journey soit rejouable telle
-  // quelle. La remise a zero de l'etat passe par "Restart demo" (crew page).
+  // Demo: we ALWAYS open on "Join the crew" (Landing invite mockup), even
+  // when a session already exists, so the journey stays replayable as is.
+  // Resetting state goes through "Restart demo" on the crew page.
   void _next() {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -50,8 +51,8 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
             const SizedBox(height: 32),
-            // L'icone de marque telle quelle (le carre lime se fond dans le
-            // fond, il reste le "a" et son pin vert).
+            // The brand icon as is. Its lime square melts into the
+            // background, leaving the "a" and its green pin.
             SvgPicture.asset(
               'assets/brand/spot_a_icon.svg',
               width: 240,
