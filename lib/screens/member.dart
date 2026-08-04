@@ -83,6 +83,9 @@ class MemberSpotScreen extends StatefulWidget {
 }
 
 class _MemberSpotScreenState extends State<MemberSpotScreen> {
+  // Ecart entre deux icones du rail, mesure sur la maquette.
+  static const double _railGap = 24;
+
   bool _showSelfie = false;
   late bool _fav = widget.isFavorite;
   late bool _validated = widget.member.validatedByMe; // MON vote
@@ -286,7 +289,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       ),
                     ],
                   ),
-                  if (m.location != null || _isValidated) ...[
+                  // Les compteurs vivent ici depuis que la ligne de CTA est
+                  // devenue un rail d'icones: l'icone porte MON vote, le chip
+                  // porte le total de la crew.
+                  if (m.location != null || _valCount > 0 || _upCount > 0) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -294,72 +300,26 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       children: [
                         if (m.location != null) _locationChip(text, m.location!),
                         // Seuil atteint: le spot est valide par les pairs.
-                        if (_isValidated) _validatedChip(text),
+                        if (_isValidated)
+                          _validatedChip(text, _valCount)
+                        else if (_valCount > 0)
+                          _countChip(text, Icons.check, _valCount),
+                        if (!m.isFree && _upCount > 0)
+                          _countChip(text, Icons.star, _upCount),
                       ],
                     ),
                   ],
                   const Spacer(),
-                  if (insetUrl != null)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _inset(insetUrl, insetIntent),
-                    ),
-                  const SizedBox(height: 16),
-                  // Validation par les pairs, CTA primaire de l'ecran. Il porte
-                  // MON vote (le statut de la communaute, lui, est le chip sous
-                  // le titre). Sur son propre spot on ne voit que le compteur
-                  // (bouton inactif). Le favori reste a sa droite.
+                  // Incrustation a gauche, rail d'actions a droite, tous deux
+                  // cales sur le bas de l'ecran (maquette "Sammy's spot").
                   Row(
+                    crossAxisAlignment: .end,
                     children: [
-                      Expanded(
-                        child: SpotButton(
-                          label: widget.isMine
-                              ? 'Validations ✓ $_valCount'
-                              : (_validated
-                                  ? 'You validated ✓ $_valCount'
-                                  : 'Validate spot ✓ $_valCount'),
-                          intent: intent,
-                          onPressed: widget.isMine ? null : _toggleValidation,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      _favButton(),
+                      if (insetUrl != null) _inset(insetUrl, insetIntent),
+                      const Spacer(),
+                      _actionRail(m, intent),
                     ],
                   ),
-                  // Upvote du meilleur spot du prompt. Absent sur un free spot:
-                  // sans prompt, il n'y a pas de concours du jour.
-                  if (!m.isFree) ...[
-                    const SizedBox(height: 12),
-                    SpotButton(
-                      label: widget.isMine
-                          ? 'Upvotes ★ $_upCount'
-                          : (_upvoted
-                              ? 'Your pick ★ $_upCount'
-                              : 'Best spot? ★ $_upCount'),
-                      intent: intent,
-                      variant: _upvoted
-                          ? SpotButtonVariant.filled
-                          : SpotButtonVariant.outlined,
-                      onPressed: widget.isMine ? null : _toggleUpvote,
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  SpotButton(
-                    label: 'Back to crew',
-                    intent: SpotIntent.system,
-                    variant: SpotButtonVariant.text,
-                    onPressed:
-                        _busy ? null : () => Navigator.of(context).pop(_changed),
-                  ),
-                  if (widget.isMine)
-                    TextButton(
-                      onPressed: _busy ? null : _confirmDelete,
-                      child: Text(
-                        'Delete spot',
-                        style:
-                            text.bodySmall?.copyWith(color: SpotColors.textMuted),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -429,7 +389,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
 
   // Le spot a passe kValidationThreshold: valide par les pairs. Lime (spot),
   // car c'est un fait de jeu sur la cible, pas quelque chose qui touche a soi.
-  Widget _validatedChip(TextTheme text) {
+  Widget _validatedChip(TextTheme text, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -442,7 +402,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
           const Icon(Icons.check, size: 16, color: SpotColors.blackBrat),
           const SizedBox(width: 6),
           Text(
-            'Validated spot',
+            'Validated spot · $count',
             style: text.bodySmall?.copyWith(
               color: SpotColors.blackBrat,
               fontWeight: FontWeight.w700,
@@ -453,20 +413,98 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // Favori: marque-page perso, coeur vert (self) quand actif.
-  Widget _favButton() {
+  // Total de la crew, en attendant le seuil. Neutre: c'est un compteur, pas
+  // encore un fait de jeu (le chip lime, lui, l'est).
+  Widget _countChip(TextTheme text, IconData icon, int count) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: SpotColors.blackBrat.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: .min,
+        children: [
+          Icon(icon, size: 16, color: SpotColors.pureWhite),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: text.bodySmall?.copyWith(color: SpotColors.pureWhite),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Rail d'actions vertical, cale en bas a droite. L'ordre vient de la
+  // maquette: supprimer, favori, upvote, validation, retour.
+  Widget _actionRail(MemberSpot m, SpotIntent intent) {
+    final accent = SpotColors.forIntent(intent);
+    final buttons = <Widget>[
+      // Supprimer n'existe que sur son propre spot, d'ou le rail a 4 icones
+      // pour tous les autres.
+      if (widget.isMine)
+        _railButton(
+          icon: Icons.cancel_outlined,
+          onTap: _busy ? null : _confirmDelete,
+        ),
+      _railButton(
+        icon: _fav ? Icons.favorite : Icons.favorite_border,
+        onTap: _toggleFavorite,
+        activeColor: _fav ? SpotColors.billiesGreen : null,
+      ),
+      // Upvote du meilleur spot du prompt. Absent sur un free spot: sans
+      // prompt, il n'y a pas de concours du jour.
+      if (!m.isFree)
+        _railButton(
+          icon: Icons.stars,
+          onTap: widget.isMine ? null : _toggleUpvote,
+          activeColor: _upvoted ? accent : null,
+        ),
+      _railButton(
+        icon: Icons.check,
+        onTap: widget.isMine ? null : _toggleValidation,
+        activeColor: _validated ? accent : null,
+      ),
+      _railButton(
+        icon: Icons.arrow_back,
+        onTap: _busy ? null : () => Navigator.of(context).pop(_changed),
+      ),
+    ];
+
+    return Column(
+      mainAxisSize: .min,
+      children: [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(height: _railGap),
+          buttons[i],
+        ],
+      ],
+    );
+  }
+
+  // Carre translucide: on doit deviner la photo derriere, le rail ne masque
+  // pas le spot. L'icone porte l'etat, MON vote passe a l'accent de l'ecran,
+  // une action interdite (mon propre spot) s'efface au lieu de disparaitre.
+  Widget _railButton({
+    required IconData icon,
+    required VoidCallback? onTap,
+    Color? activeColor,
+  }) {
     return SizedBox(
       width: SpotSizes.buttonHeight,
       height: SpotSizes.buttonHeight,
       child: Material(
-        color: SpotColors.surfaceButton,
+        color: SpotColors.blackBrat.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(SpotRadius.button),
         child: InkWell(
           borderRadius: BorderRadius.circular(SpotRadius.button),
-          onTap: _toggleFavorite,
+          onTap: onTap,
           child: Icon(
-            _fav ? Icons.favorite : Icons.favorite_border,
-            color: _fav ? SpotColors.billiesGreen : SpotColors.pureWhite,
+            icon,
+            color: onTap == null
+                ? SpotColors.textFaint
+                : (activeColor ?? SpotColors.pureWhite),
           ),
         ),
       ),
