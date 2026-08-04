@@ -276,13 +276,14 @@ class SpotButton extends StatelessWidget {
 }
 
 // Trait zigzag signature, sous les titres. Trace le motif EXACT de l'asset
-// de marque (Zigzag.svg, viewBox 316x18, trait 7): sommets irreguliers,
-// normalises pour s'etirer sur n'importe quelle largeur et se teinter.
+// de marque (assets/brand/zigzag.svg, viewBox 315x15, trait 4): sommets
+// irreguliers, normalises pour s'etirer sur n'importe quelle largeur et se
+// teinter.
 class Zigzag extends StatelessWidget {
   const Zigzag({
     super.key,
     this.color = SpotColors.bratLime,
-    this.height = 18,
+    this.height = 15,
   });
 
   final Color color;
@@ -303,22 +304,22 @@ class _ZigzagPainter extends CustomPainter {
 
   final Color color;
 
-  // Points du path de Zigzag.svg, normalises (x/316, y/18).
+  // Points du path de zigzag.svg, normalises (x/315, y/15).
   static const List<Offset> _points = [
-    Offset(0.0038, 0.7681),
-    Offset(0.0912, 0.2126),
-    Offset(0.1731, 0.7681),
-    Offset(0.2516, 0.2126),
-    Offset(0.3217, 0.7681),
-    Offset(0.4192, 0.2126),
-    Offset(0.4767, 0.7681),
-    Offset(0.5678, 0.2126),
-    Offset(0.6237, 0.7681),
-    Offset(0.7179, 0.2126),
-    Offset(0.7786, 0.7681),
-    Offset(0.8604, 0.2126),
-    Offset(0.9285, 0.7681),
-    Offset(0.9943, 0.2126),
+    Offset(0.0022, 0.8124),
+    Offset(0.0898, 0.1458),
+    Offset(0.1720, 0.8124),
+    Offset(0.2508, 0.1458),
+    Offset(0.3211, 0.8124),
+    Offset(0.4189, 0.1458),
+    Offset(0.4765, 0.8124),
+    Offset(0.5680, 0.1458),
+    Offset(0.6240, 0.8124),
+    Offset(0.7186, 0.1458),
+    Offset(0.7795, 0.8124),
+    Offset(0.8615, 0.1458),
+    Offset(0.9298, 0.8124),
+    Offset(0.9958, 0.1458),
   ];
 
   @override
@@ -326,8 +327,8 @@ class _ZigzagPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      // Trait 7 pour 18 de haut dans le SVG, proportionnel ici.
-      ..strokeWidth = size.height * 7 / 18
+      // Trait 4 pour 15 de haut dans le SVG, proportionnel ici.
+      ..strokeWidth = size.height * 4 / 15
       ..strokeJoin = StrokeJoin.miter;
 
     final path = Path()
