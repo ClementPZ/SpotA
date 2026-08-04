@@ -1,17 +1,40 @@
-# spota
+# SpotA
 
-A new Flutter project.
+A daily social game. Every day one dare, "spot a ___". Players find the
+target in the real world, shoot it with the rear camera and themselves with
+the front one, and post to their crew. Nobody sees anyone else's spot until
+they have posted their own.
 
-## Getting Started
+Flutter, one codebase for iOS and Android, on Supabase for Postgres, Storage
+and anonymous auth. Private, not shipped yet.
 
-This project is a starting point for a Flutter application.
+## Run
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+flutter run -d <device-id>
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+`flutter devices` lists the targets. The iOS simulator has no camera, so
+capture falls back to a generated photo there.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Deploy to an iPhone
+
+`flutter run --release` fails at the launch step. Go through the build,
+install and launch steps separately instead:
+
+```bash
+flutter build ios --release
+xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app
+xcrun devicectl device process launch --device <id> com.spota.spota
+```
+
+## Where things live
+
+| Path | What it holds |
+|---|---|
+| [SPEC.md](SPEC.md) | The product and its rules, timeless |
+| [HANDOFF.md](HANDOFF.md) | Current state, operational traps, what to do next |
+| [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
+| `supabase/migrations/` | Source of truth for the schema, applied by hand |
+| `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |

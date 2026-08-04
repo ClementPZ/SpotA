@@ -1,161 +1,132 @@
-# SpotA, spécification MVP
+# SpotA, product spec
+
+What the product is and the rules that do not move. Current state lives in
+HANDOFF.md, working rules in CLAUDE.md.
 
 ## 1. Concept
-Jeu social quotidien. Chaque jour, un défi unique: "Aujourd'hui: repère un ___". Le joueur trouve la cible dans le monde réel, capture une preuve photo, la poste dans son groupe de potes. Mécanique de révélation: il ne voit les spots des autres qu'après avoir posté le sien.
 
-Audience: ados et jeunes adultes, âge minimum 13+.
-Principe directeur: extrêmement lean. 3 écrans + un onboarding minimal.
+A daily social game. Every day one dare, "spot a ___". Players find the
+target in the real world, photograph it, and post to their crew. Nobody sees
+anyone else's spot until they have posted their own.
 
-## 2. La boucle
-Ouvrir l'app, voir le prompt du jour, aller trouver la cible, capturer (arrière = cible, avant = selfie), submit, le feed du groupe se débloque, voir les spots des potes, streak +1.
+Teens and young adults, 13+. The guiding constraint is leanness.
 
-## 3. Mécanique clé: feed gated
-Le joueur ne voit les spots des autres qu'après avoir posté le sien pour le prompt du jour. C'est le moteur d'engagement quotidien (levier BeReal). Gratuit à coder, appliqué côté app.
+## 2. The loop
 
-## 4. Écrans
+Open the app, read today's prompt, go find the thing, shoot it (rear camera
+on the target, front camera on yourself), post, and the crew feed unlocks.
 
-### Onboarding (one-time)
-- Auth anonyme Supabase, pas de compte, pas d'email.
-- Saisie d'un pseudo (display_name).
-- Age gate auto-déclaré: confirmation 13+.
-- Créer un groupe (génère un invite_code) OU rejoindre via un invite_code.
+## 3. The core mechanic: a gated feed
 
-### Écran 1, Aujourd'hui
-- Affiche le prompt du jour en grand.
-- Deux états:
-  - Pas encore fait: CTA "Spotter".
-  - Fait: affiche ton spot et débloque l'accès au feed.
+You do not see anyone else's spot until yours is in. That withholding is the
+engine of daily engagement, the BeReal lever.
 
-### Écran 2, Capture (flow)
-- Étape 1: caméra arrière, photo de la cible (obligatoire).
-- Étape 2: bascule caméra avant, selfie.
-- Composite des deux en une seule image côté client.
-- Preview, puis submit.
-- Capture in-session uniquement, pas d'import galerie.
-- Géotag optionnel.
+It is enforced **client-side only**. RLS lets any member read every spot in
+their group, so the gate falls to anyone hitting the API directly. This needs
+a decision before the app reaches external testers.
 
-### Écran 3, Feed du jour
-- Grille des spots du groupe pour le prompt du jour.
-- Streak affiché ici.
-- Pas de commentaires ni réactions en v0.
+## 4. Locked decisions
 
-## 5. Modèle de données (Supabase Postgres)
+- **Identity** is anonymous auth. No account, no email. One crew per player.
+- **One crew in practice.** Joining is a single tap and the invite code is a
+  compiled constant, so there is no code to type.
+- **No global community.** It would put minors in front of strangers, dilute
+  the BeReal lever that makes the crew feed worth unlocking, and hand
+  anonymous accounts a votable leaderboard.
+- **No kick in v0.** Removing a player is a manual SQL update. A real kick
+  would also need a banned-players table read by `join_group`, otherwise the
+  player just taps "Join crew" again.
+- **In-session capture only.** No gallery import, the point is that you went.
+- **Two separate images, not a composite.** `spot_url` and `selfie_url`, and
+  a tap swaps which one is full screen.
+- **UI copy is English**, including for French-speaking players.
 
-Schéma esquissé, à affiner (notamment les politiques RLS).
+## 5. Screens
 
-```sql
--- groups
-create table groups (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  invite_code text not null unique,
-  created_at timestamptz not null default now()
-);
+- **Onboarding**: anonymous auth, display name, self-declared 13+ age gate,
+  join crew.
+- **Today**: the prompt, large. Either not done yet, with a "go spot it" CTA,
+  or done, which unlocks the feed.
+- **Capture**: rear camera on the target first and it is mandatory, then the
+  front camera flips to you, then review and share. Geotag optional.
+- **Crew page**: the feed, grouped by day.
+- **Member page**: one photo full screen, the other inset, a tap swaps them.
+  The selfy view turns the whole screen green while the spot view stays lime,
+  so the screen takes the colour of whatever it is showing.
 
--- players, 1 par device via auth anonyme
-create table players (
-  id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null,
-  group_id uuid references groups(id) on delete set null,
-  streak_count int not null default 0,
-  created_at timestamptz not null default now()
-);
+## 6. Game mechanics
 
--- prompts, 1 ligne par jour, remplie a la main
-create table prompts (
-  id uuid primary key default gen_random_uuid(),
-  date date not null unique,
-  text text not null
-);
+Each one rewards a fact about play at community scale, never a private
+preference. That last one is what favourites are for.
 
--- spots
-create table spots (
-  id uuid primary key default gen_random_uuid(),
-  player_id uuid not null references players(id) on delete cascade,
-  group_id uuid not null references groups(id) on delete cascade,
-  prompt_id uuid not null references prompts(id) on delete cascade,
-  photo_url text not null,
-  created_at timestamptz not null default now(),
-  unique (player_id, prompt_id) -- un seul spot par joueur par jour
-);
-```
+- **Peer validation** answers "is this really today's prompt?". One vote per
+  player per spot, never on your own. My vote and the crew's verdict are
+  deliberately separate, a threshold turns the second one on.
+- **`1ST SPOT`**: first in the community to spot a given prompt.
+- **`TOP SPOT`**: most upvoted on a prompt. One upvote per player per prompt,
+  and casting it elsewhere moves it rather than adding a second.
+- A spot can earn both badges but wears a single frame, `TOP SPOT` winning.
+- **Favourite**: a private bookmark, invisible to everyone else.
+- **Free spot**: a capture outside today's prompt. Excluded from every
+  distinction, since without a prompt there is no contest to win.
 
-Notes:
-- `unique (player_id, prompt_id)`: un seul spot par joueur par jour.
-- Storage: bucket privé `spots`, URLs signées. Pas de bucket public (contexte mineurs).
-- RLS à écrire avec soin: un joueur lit uniquement les spots de son propre groupe. Le gate (ne pas voir les autres avant d'avoir posté) est géré côté app en MVP, idéalement renforcé côté serveur ensuite.
+## 7. Data
 
-## 6. Prompts
-- Une ligne par date dans la table `prompts`, remplie à la main.
-- Pas de moteur de génération en v0.
-- Le design des prompts est le vrai produit. Un bon prompt n'est ni trivial ni impossible: "repère une porte jaune", "repère quelqu'un qui lit un livre papier". À traiter comme un thread à part.
+`supabase/migrations/` is the source of truth, not this document. The
+invariants:
 
-## 7. Distribution
+- One spot per player per prompt.
+- One upvote per player per prompt.
+- A **private** Storage bucket served through signed URLs. Never a public
+  bucket, the audience includes minors.
+- A player reads only the spots of their own group (RLS).
 
-### Cible
-App Store + Google Play à terme.
+## 8. Prompts
 
-### Phase de démarrage = test, pas publication publique
-- Android: `flutter build apk`, APK sideload pour test interne. Gratuit, immédiat.
-- iOS: TestFlight. Compte Apple Developer 99$/an. Test interne sans review, test externe avec beta review légère. Build IPA nécessite un Mac.
-- Google Play, compte perso neuf (créé après le 13/11/2023): test fermé obligatoire, minimum 12 testeurs opt-in, 14 jours consécutifs, avant de pouvoir demander l'accès production. Donc pas de publication production immédiate sur ce type de compte.
+One row per date, written by hand. No generator in v0.
 
-### Gate "store-ready" avant toute soumission publique
-Modèle groupe fermé = tier UGC léger (interaction 1:1 ou privée), pas la modération d'un feed public. Minimum requis:
-- Bloquer un utilisateur.
-- Signaler un contenu ou un utilisateur.
-- Politique de confidentialité publiée.
-- CGU publiées.
-- Age gate (13+).
+Prompt design is the actual product. A good prompt is neither trivial nor
+impossible: "a yellow door", "someone reading a paper book".
 
-Point sérieux non négociable, la dimension mineurs. App photo visant des 13+, le contenu d'endangerment n'est jamais permis. Vérifier le texte courant des deux stores avant soumission. En France, pas de vérification d'âge dure requise en l'état (déclaratif + contrôle parental côté store), mais le duty of care reste entier.
+## 9. Distribution
 
-## 8. Go-live checklist (publication stores)
-Étapes pour passer de l'app qui tourne à l'app publiée sur App Store + Google Play. Le build ne change pas, c'est du non-code. Coût: Apple Developer 99$/an, Google Play 25$ une fois.
+App Store and Google Play eventually. The starting phase is testing, not
+public release.
 
-Ordre conseillé:
+- **Android**: `flutter build apk` and sideload for internal testing. Free
+  and immediate.
+- **iOS**: TestFlight. Apple Developer account at 99$/year, and building the
+  IPA needs a Mac.
+- **Google Play**, on an account created after 13 Nov 2023: a closed test is
+  mandatory before production access, minimum 12 opted-in testers for 14
+  consecutive days. Start it early, it is the longest path.
 
-1. Comptes développeur
-   - Compte Apple Developer (99$/an). Build et upload de l'IPA nécessitent un Mac.
-   - Compte Google Play Developer (25$ une fois). Compte perso: prévoir le test fermé obligatoire (étape 4).
+**Store-ready gate**, required before any public submission. A closed-crew
+model counts as light UGC, not public-feed moderation, but the floor is still
+block a user, report content or a user, published privacy policy, published
+terms, and the 13+ age gate.
 
-2. Safety minimum dans l'app (requis pour passer la review d'une app photo sociale 13+)
-   - Bloquer un utilisateur.
-   - Signaler un contenu ou un utilisateur.
-   - Age gate auto-déclaré 13+ (déjà dans l'onboarding).
-   - Liens vers privacy policy et CGU accessibles depuis l'app.
+The non-negotiable part is the minors dimension. This is a photo app aimed at
+13+, where endangerment content is never acceptable. Re-read both stores'
+current wording before submitting. France requires no hard age verification
+today, but the duty of care stands regardless.
 
-3. Documents légaux hébergés
-   - Politique de confidentialité publiée à une URL publique (par exemple sur la landing).
-   - CGU publiées à une URL publique.
-   - Générables avec un outil, à relire avant publication.
+## 10. Product backlog (decided, not built)
 
-4. Test fermé Google (compte perso neuf)
-   - Test fermé, minimum 12 testeurs opt-in, 14 jours consécutifs, avant de pouvoir demander l'accès production.
-   - À lancer tôt, c'est le chemin critique le plus long.
+- **Streak**: intended from day one, never implemented. No trace in the code.
+- **Clue**: a hint in white under the prompt title. Needs a migration and
+  hand-written content for every day.
 
-5. Assets de listing
-   - Icône, captures d'écran par format, description, catégorie, classification 13+.
-   - Apple: privacy nutrition labels. Google: formulaire Data Safety.
+## 11. Out of MVP scope
 
-6. Soumission et review
-   - iOS: TestFlight d'abord (test interne sans review), puis soumission App Store (full review, peut être rejetée, prévoir des allers-retours).
-   - Android: promotion du test fermé vers production une fois les 14 jours faits.
+Push notifications, sponsored prompts, a local feed, levels and progressive
+difficulty, a global community, matching, comments and reactions, full
+public-feed moderation.
 
-Rappel sérieux: dimension mineurs (13+), le contenu d'endangerment n'est jamais permis, vérifier le texte courant des deux stores avant soumission.
+## 12. Known risks
 
-## 9. Hors scope MVP (explicite)
-Push, prompts sponsorisés et partenariats, commune et feed local, niveaux et difficulté progressive, communauté globale, matching, commentaires et réactions, modération complète de feed public.
-
-## 10. Ordre de build suggéré (démarrage)
-1. Scaffold projet Flutter.
-2. Projet Supabase: tables, bucket Storage privé, auth anonyme activée, RLS de base.
-3. Onboarding: auth anonyme, pseudo, age gate 13+, créer ou rejoindre un groupe via invite_code.
-4. Écran Aujourd'hui: fetch du prompt du jour, deux états.
-5. Flow Capture: séquentiel arrière puis avant, composite, upload Storage, insert spot.
-6. Feed du jour: gated, spots du groupe pour le prompt, streak.
-
-## 11. Risques connus
-- Rétention: les apps photo quotidien social ont un mode d'échec connu, la nouveauté s'épuise et ça devient une corvée. À valider, ce n'est pas le build.
-- Cold start: sans communauté jour 1, le groupe de potes EST la boucle. Tout dépend de l'invite.
-- Le design des prompts porte plus de valeur que le build lui-même.
+- **Retention.** Daily photo apps have a known failure mode: novelty burns
+  off and the ritual becomes a chore. That gets validated, not coded.
+- **Cold start.** With no community on day one, the crew *is* the loop, so
+  everything rides on the invite.
+- Prompt design carries more value than the build itself.
