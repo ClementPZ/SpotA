@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
+import '../photo.dart';
 import '../theme.dart';
 import 'feed.dart';
 
@@ -206,11 +207,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
       // Target and selfie upload as TWO files. The member page swaps them,
       // so they cannot be merged. The inset is drawn Flutter-side at
       // display time.
-      final spotBytes = await compute(_bake, _rear!);
+      final spotBytes = await compute(bakePhoto, _rear!);
       final spotPath = await _upload('${base}_spot.jpg', spotBytes);
       String? selfiePath;
       if (_selfie != null) {
-        final selfieBytes = await compute(_bake, _selfie!);
+        final selfieBytes = await compute(bakePhoto, _selfie!);
         selfiePath = await _upload('${base}_selfie.jpg', selfieBytes);
       }
 
@@ -714,17 +715,6 @@ class _CrosshairPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CrosshairPainter oldDelegate) =>
       color != oldDelegate.color;
-}
-
-// Apply the EXIF orientation and re-encode, inside an isolate via compute
-// because JPEG decode and encode can be heavy.
-// There is no composite: target and selfie stay two distinct images, since
-// the member page swaps them, and the inset is drawn Flutter-side at display
-// time.
-Uint8List _bake(Uint8List bytes) {
-  final decoded = img.decodeImage(bytes);
-  if (decoded == null) return bytes;
-  return img.encodeJpg(img.bakeOrientation(decoded), quality: 88);
 }
 
 // Sample photo generated for the simulator: a colour block with a lime
