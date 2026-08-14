@@ -82,9 +82,20 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _inviteCode = group['invite_code'] as String;
       _groupId = player['group_id'] as String;
       _favorites = {};
-      _firstSpotIds = await fetchFirstSpotIds();
-      _topSpotIds = await fetchTopSpotIds();
-      spots = await _fetchPage(0);
+      // The three leave together instead of one after the other, two fewer
+      // round trips on every feed open. The ranking queries need nothing from
+      // the player row, RLS scopes them to the group on its own. Future.wait
+      // rather than three bare awaits: it attaches a handler to each, so a
+      // failure on the first does not leave the other two erroring into the
+      // void.
+      final results = await Future.wait<Object>([
+        fetchFirstSpotIds(),
+        fetchTopSpotIds(),
+        _fetchPage(0),
+      ]);
+      _firstSpotIds = results[0] as Set<String>;
+      _topSpotIds = results[1] as Set<String>;
+      spots = results[2] as List<MemberSpot>;
       _hasMore = spots.length == _pageSize;
     } catch (e) {
       // Network error: show an empty list, pull to refresh to retry.
