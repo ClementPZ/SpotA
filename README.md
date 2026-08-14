@@ -29,12 +29,24 @@ xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app
 xcrun devicectl device process launch --device <id> com.spota.spota
 ```
 
+## Ship a TestFlight build
+
+```bash
+flutter build ipa --release
+```
+
+The `.ipa` lands in `build/ios/ipa/`, upload it with Transporter or Xcode
+Organizer. Every upload needs a build number nobody has used before, bump
+`version:` in pubspec.yaml. Everything App Store Connect asks for, from the
+privacy label to the age rating, is answered in [TESTFLIGHT.md](TESTFLIGHT.md).
+
 ## Where things live
 
 | Path | What it holds |
 |---|---|
 | [SPEC.md](SPEC.md) | The product and its rules, timeless |
 | [HANDOFF.md](HANDOFF.md) | Current state, operational traps, what to do next |
+| [TESTFLIGHT.md](TESTFLIGHT.md) | Distribution: submission answers and review triggers |
 | [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
 | `supabase/migrations/` | Source of truth for the schema, applied by hand |
 | `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |
