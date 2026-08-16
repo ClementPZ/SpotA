@@ -39,6 +39,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   String? _groupName;
   String? _groupId;
   String? _uid;
+  // One free spot per day, so the button is spent once today's is in.
+  bool _freeSpotUsed = false;
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
   // Distinctions computed across the whole community rather than the
@@ -89,10 +91,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         fetchFirstSpotIds(),
         fetchTopSpotIds(),
         _fetchPage(0),
+        _fetchFreeSpotUsed(),
       ]);
       _firstSpotIds = results[0] as Set<String>;
       _topSpotIds = results[1] as Set<String>;
       spots = results[2] as List<MemberSpot>;
+      _freeSpotUsed = results[3] as bool;
       _hasMore = spots.length == _pageSize;
     } catch (e) {
       // Network error: show an empty list, pull to refresh to retry.
@@ -116,6 +120,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     }
     if (!mounted) return;
     setState(() => _loadingMore = false);
+  }
+
+  // Have I already taken today's free spot? A free spot is one with no
+  // prompt, and the day runs from local midnight, the same boundary Today
+  // keys its prompt on. Asked as its own query rather than deduced from the
+  // loaded page: the page holds the whole crew's spots and a busy day could
+  // push mine past its end, which would hand out a second free spot.
+  Future<bool> _fetchFreeSpotUsed() async {
+    final now = DateTime.now();
+    final since = DateTime(now.year, now.month, now.day).toUtc();
+    final rows = await supabase
+        .from('spots')
+        .select('id')
+        .eq('player_id', _uid!)
+        .isFilter('prompt_id', null)
+        .gte('created_at', since.toIso8601String())
+        .limit(1);
+    return rows.isNotEmpty;
   }
 
   // One page of the group's spots, all days mixed and newest first, with
@@ -319,8 +341,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       ),
               ),
               const SizedBox(height: 16),
-              // Free capture to share with the crew, off today's prompt.
-              SpotButton(label: 'Free spotting', onPressed: _freeSpot),
+              // Free capture to share with the crew, off today's prompt. One
+              // a day: the dare is the game, the free spot is the bonus, and
+              // an uncapped one turns the crew page into a camera roll.
+              SpotButton(
+                label: _freeSpotUsed ? 'Free spot used today' : '1 free spot',
+                onPressed: _freeSpotUsed ? null : _freeSpot,
+              ),
               const SizedBox(height: 12),
               SpotButton(
                 label: 'Invite a friend',

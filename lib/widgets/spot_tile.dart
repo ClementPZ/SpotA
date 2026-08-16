@@ -5,10 +5,12 @@ import '../theme.dart';
 
 // One spot as a tile, used by the crew grid and the Favourites album: the
 // target, the selfie inset (its border is the container background, so it
-// never gets clipped), the display name in the member colour, a FREE badge
-// for an off-prompt capture, the validation count, and a heart when
-// favourited. A decorated spot also carries a gradient frame and its
-// badge.
+// never gets clipped), the display name in the member colour, the
+// validation count, and a heart when favourited. A decorated spot also
+// carries a gradient frame and its badge.
+// No FREE badge: an off-prompt capture is already announced by its day
+// section, which reads "Freestyle" instead of a prompt, and the badge only
+// crowded the corner (mockups p.3).
 class SpotTile extends StatelessWidget {
   const SpotTile({
     super.key,
@@ -78,9 +80,7 @@ class SpotTile extends StatelessWidget {
                     _distinctionChip(SpotDistinction.firstSpot, text),
                     const SizedBox(height: 4),
                   ],
-                  if (spot.isFree) _chip('FREE', SpotColors.bratLime, text),
                   if (spot.validationCount > 0) ...[
-                    if (spot.isFree) const SizedBox(height: 4),
                     // At threshold the chip goes solid, peer-validated.
                     // Below it the chip stays dark and the count is still
                     // climbing.
