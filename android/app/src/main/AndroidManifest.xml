@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets flutter_local_notifications reschedule the daily reminder after a
+         reboot. POST_NOTIFICATIONS and VIBRATE come from the plugin manifest. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="spota"
         android:name="${applicationName}"

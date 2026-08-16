@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../main.dart';
+import '../notifications.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
@@ -22,6 +23,9 @@ class _TodayScreenState extends State<TodayScreen> {
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
   String? _groupId; // the player's group, required to upload the spot
+  // Starts true so the banner never flashes before we know the real answer.
+  bool _remindersOn = true;
+  bool _bannerDismissed = false;
 
   @override
   void initState() {
@@ -83,6 +87,11 @@ class _TodayScreenState extends State<TodayScreen> {
       _spotted = spotted;
       _loading = false;
     });
+    // Stage 2 of the notification ask. Re-arms the reminder for a player who
+    // said yes, and tells us whether to offer the banner to one who did not.
+    final on = await syncReminder();
+    if (!mounted) return;
+    setState(() => _remindersOn = on);
   }
 
   Future<void> _openFeed() async {
@@ -113,6 +122,60 @@ class _TodayScreenState extends State<TodayScreen> {
     // page or after a demo reset. Reload so the CTA flips between spotting
     // and viewing the crew.
     await _load();
+  }
+
+  Future<void> _openReminderSettings() async {
+    await openNotificationSettings();
+    if (!mounted) return;
+    // Back from the system settings page. Re-check rather than assume the
+    // player actually flipped the switch.
+    final on = await syncReminder();
+    if (!mounted) return;
+    setState(() => _remindersOn = on);
+  }
+
+  // Shown only when the OS is not going to deliver the reminder. By the time
+  // a player sees this, iOS has already spent its one system dialog, so the
+  // only honest action left is a trip to Settings.
+  Widget _reminderBanner(TextTheme text) {
+    final at = '$kReminderHour:${kReminderMinute.toString().padLeft(2, '0')}';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: SpotColors.surfaceButton,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  Text('Turn the daily reminder on', style: text.bodyMedium),
+                  const SizedBox(height: 2),
+                  Text('One nudge a day at $at, nothing else.',
+                      style: text.bodySmall),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: _openReminderSettings,
+              child: const Text(
+                'Open',
+                style: TextStyle(color: SpotColors.bratLime),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              icon: const Icon(Icons.close, size: 18),
+              color: SpotColors.textMuted,
+              onPressed: () => setState(() => _bannerDismissed = true),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -178,6 +241,10 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
+              if (!_remindersOn && !_bannerDismissed) ...[
+                const SizedBox(height: 16),
+                _reminderBanner(text),
+              ],
               const SizedBox(height: 32),
               body,
             ],

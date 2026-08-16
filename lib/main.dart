@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'notifications.dart';
 import 'screens/splash.dart';
 import 'theme.dart';
 
@@ -11,6 +12,9 @@ Future<void> main() async {
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
   );
+  // Wires the daily reminder plugin. It never asks for permission here, and
+  // it swallows its own failures, so a broken reminder cannot block launch.
+  await initNotifications();
   runApp(const SpotAApp());
 }
 

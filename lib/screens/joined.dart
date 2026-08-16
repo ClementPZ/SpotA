@@ -4,6 +4,7 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../notifications.dart';
 import '../theme.dart';
 import 'today.dart';
 
@@ -34,6 +35,11 @@ class _JoinedScreenState extends State<JoinedScreen> {
     super.initState();
     _burst1.play();
     _burst2.play();
+    // Stage 1 of the notification ask. The crew is joined, so the daily
+    // reminder finally means something. iOS only ever shows this dialog once,
+    // hence asking here rather than at cold launch. Not awaited: the system
+    // dialog sits on top while the confetti runs and Today loads behind it.
+    unawaited(requestAndScheduleReminder());
     _timer = Timer(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(

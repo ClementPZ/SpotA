@@ -119,9 +119,20 @@ today, but the duty of care stands regardless.
 
 ## 11. Out of MVP scope
 
-Push notifications, sponsored prompts, a local feed, levels and progressive
+Remote push, sponsored prompts, a local feed, levels and progressive
 difficulty, a global community, matching, comments and reactions, full
 public-feed moderation.
+
+One exception, decided 16 Aug 2026 for the closed test. A **local** daily
+reminder at 12:30 is in scope, scheduled on the device by
+`flutter_local_notifications`, see `lib/notifications.dart`. It exists so the
+ritual does not depend on someone sending a message every morning. The copy is
+generic because the device does not know the prompt text.
+
+Remote push stays out, and the reason is cost, not taste. It needs an APNs
+key, Firebase, a device token table and a scheduled Edge Function, and the
+token would add a device identifier to the App Store privacy label. The local
+route needs none of that. Revisit only once the test proves the ritual holds.
 
 ## 12. Known risks
 
