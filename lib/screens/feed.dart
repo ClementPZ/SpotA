@@ -9,7 +9,6 @@ import '../widgets/screen_header.dart';
 import '../widgets/spot_tile.dart';
 import 'capture.dart';
 import 'favorites.dart';
-import 'invitation.dart';
 import 'member.dart';
 
 // Crew page: the group's spots as an endless list cut into days, where a
@@ -38,7 +37,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _groupName;
-  String? _inviteCode;
   String? _groupId;
   String? _uid;
   List<MemberSpot> _spots = const [];
@@ -74,12 +72,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _uid = uid;
       final player = await supabase
           .from('players')
-          .select('group_id, groups(name, invite_code)')
+          .select('group_id, groups(name)')
           .eq('id', uid)
           .single();
       final group = player['groups'] as Map;
       _groupName = group['name'] as String;
-      _inviteCode = group['invite_code'] as String;
       _groupId = player['group_id'] as String;
       _favorites = {};
       // The three leave together instead of one after the other, two fewer
@@ -247,38 +244,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _refresh();
   }
 
-  // Demo: wipe the slate by signing the anonymous user out, so the whole
-  // journey replays from the "Join crew" screen.
-  Future<void> _confirmRestart() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Restart the demo?'),
-        content: const Text(
-          'Signs you out and goes back to the Join crew screen, so the whole '
-          'journey can be replayed. For demo purposes.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Restart'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await supabase.auth.signOut();
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const InvitationScreen()),
-      (route) => false,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -360,20 +325,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               SpotButton(
                 label: 'Invite a friend',
                 intent: SpotIntent.self,
-                onPressed: _groupName == null || _inviteCode == null
+                onPressed: _groupName == null
                     ? null
-                    : () => shareInvite(
-                          groupName: _groupName!,
-                          inviteCode: _inviteCode!,
-                        ),
-              ),
-              const SizedBox(height: 12),
-              // System CTA in white: replays the journey from Join crew.
-              SpotButton(
-                label: 'Restart demo',
-                intent: SpotIntent.system,
-                variant: SpotButtonVariant.outlined,
-                onPressed: _confirmRestart,
+                    : () => shareInvite(groupName: _groupName!),
               ),
             ],
           ),

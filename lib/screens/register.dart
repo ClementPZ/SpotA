@@ -57,15 +57,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _createAccount() async {
     setState(() => _submitting = true);
     try {
-      // Demo: every trip through Join/Create mints a BRAND NEW player so the
-      // journey replays end to end, with Spot it available the moment you
-      // land on Today rather than inheriting an earlier session's spot. The
-      // previous anonymous player and their spots stay in the crew, which
-      // conveniently keeps the feed populated.
-      if (supabase.auth.currentUser != null) {
-        await supabase.auth.signOut();
+      // One anonymous player per install, kept for good. Signing out here
+      // would mint a new player on every trip through this screen, which is
+      // what the demo used to do: a tester who relaunched the app lost their
+      // name and their spots, and could post a second time on the same
+      // prompt. join_group upserts on the player id (0002_rls.sql), so
+      // arriving here with a session already in hand is harmless.
+      if (supabase.auth.currentUser == null) {
+        await supabase.auth.signInAnonymously();
       }
-      await supabase.auth.signInAnonymously();
       if (widget.intent.isJoin) {
         await supabase.rpc('join_group', params: {
           'p_code': widget.intent.code,

@@ -1,11 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../main.dart';
 import '../theme.dart';
 import 'invitation.dart';
+import 'today.dart';
 
 // Brand splash: Brat Lime background plus the brand icon
 // (assets/brand/spot_a_icon.svg).
@@ -20,17 +20,55 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 1800), _next);
+    _route();
   }
 
-  // Demo: we ALWAYS open on "Join the crew" (Landing invite mockup), even
-  // when a session already exists, so the journey stays replayable as is.
-  // Resetting state goes through "Restart demo" on the crew page.
-  void _next() {
+  // A returning player resumes: their anonymous session lives on the device,
+  // so they land on Today with their name and their spots intact. Only a
+  // device with no session, or one whose player never joined a crew, gets
+  // the invite screen. The splash holds its full beat either way, the
+  // lookup runs underneath it rather than after it.
+  Future<void> _route() async {
+    final results = await Future.wait<Object?>([
+      Future<void>.delayed(const Duration(milliseconds: 1800)),
+      _hasCrew(),
+    ]);
     if (!mounted) return;
+    final resume = results[1] == true;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const InvitationScreen()),
+      MaterialPageRoute(
+        builder: (_) => resume ? const TodayScreen() : const InvitationScreen(),
+      ),
     );
+  }
+
+  // Does this device already hold a session attached to a crew? On a network
+  // failure we answer YES rather than no: sending a player who has a live
+  // session back through onboarding would mint a second anonymous player and
+  // orphan every spot the first one posted. Today has its own Retry.
+  Future<bool> _hasCrew() async {
+    final String uid;
+    try {
+      final user = supabase.auth.currentUser;
+      if (user == null) return false;
+      uid = user.id;
+    } catch (e) {
+      // No client at all, which happens in the widget test where Supabase is
+      // never initialized. Nothing to resume, so onboarding it is.
+      debugPrint('[splash] no Supabase client: $e');
+      return false;
+    }
+    try {
+      final player = await supabase
+          .from('players')
+          .select('group_id')
+          .eq('id', uid)
+          .maybeSingle();
+      return player?['group_id'] != null;
+    } catch (e) {
+      debugPrint('[splash] crew lookup failed: $e');
+      return true;
+    }
   }
 
   @override
