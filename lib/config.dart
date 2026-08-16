@@ -14,6 +14,7 @@ const String demoCrewName = "Clément's crew";
 const String demoCrewInviteCode = 'C7B9C6';
 
 // Peer validation: how many votes a spot needs before the community counts
-// it as validated. Set to 1 to start, since a small crew has to be able to
-// reach it, and raised by hand once there are more players.
-const int kValidationThreshold = 1;
+// it as validated. Set to 2 for the closed test: about 10 players at half
+// participation leave 4 possible voters per spot, so 2 is reachable without
+// being automatic. Raised by hand once there are more players.
+const int kValidationThreshold = 2;
