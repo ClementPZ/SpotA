@@ -5,7 +5,9 @@
 // so nothing here changes the App Store privacy label. Remote push stays out
 // of scope, see SPEC section 11.
 //
-// The device does not know the prompt text, so the copy is generic.
+// The device does not know the prompt text, so the copy is generic. It has no
+// way to know whether the player already spotted either, so the reminder
+// fires either way. Accepted for the closed test.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
