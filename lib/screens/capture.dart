@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -86,6 +87,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
     _controller = controller;
     try {
       await controller.initialize();
+      // AVFoundation follows the physical device, not the locked interface,
+      // so the preview and the shot rotate unless we pin them.
+      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
     } catch (e) {
       if (!mounted) return;
       _snack('Camera error: $e');
