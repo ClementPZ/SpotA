@@ -9,7 +9,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../main.dart';
 import '../photo.dart';
 import '../theme.dart';
-import 'feed.dart';
 
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
@@ -43,6 +42,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
   List<CameraDescription> _cameras = const [];
   bool _ready = false;
   bool _noCamera = false;
+  // Camera refused, or broken. Without this the screen sat on "Starting
+  // camera..." for good, the iOS swipe being the only way out.
+  String? _cameraError;
   Uint8List? _rear;
   Uint8List? _selfie;
   // The selfie just taken, waiting on Add / Retake / Back.
@@ -92,11 +94,35 @@ class _CaptureScreenState extends State<CaptureScreen> {
       await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
     } catch (e) {
       if (!mounted) return;
-      _snack('Camera error: $e');
+      debugPrint('[capture] camera init failed: $e');
+      setState(() => _cameraError = _cameraMessage(e));
       return;
     }
     if (!mounted) return;
-    setState(() => _ready = true);
+    setState(() {
+      _ready = true;
+      _cameraError = null;
+    });
+  }
+
+  // A refused permission reads differently from a camera that merely failed:
+  // one is fixed in Settings, the other by trying again.
+  static String _cameraMessage(Object e) {
+    final denied = e is CameraException &&
+        e.code.toLowerCase().contains('accessdenied');
+    return denied
+        ? 'Spot a needs the camera to play.\nTurn it on in Settings, '
+            'Spot a, Camera, then come back.'
+        : 'The camera could not start.\nTry again.';
+  }
+
+  Future<void> _retryCamera() async {
+    setState(() => _cameraError = null);
+    await _startCamera(
+      _stage == _Stage.selfie
+          ? CameraLensDirection.front
+          : CameraLensDirection.back,
+    );
   }
 
   // Release the camera while the review screens are up.
@@ -228,11 +254,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
         'location': _location,
       });
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => CommunityFeedScreen(prompt: widget.prompt),
-        ),
-      );
+      // Pop rather than push the feed: whoever opened the camera reopens it.
+      // Pushing here stacked a second crew page on the first, so the swipe
+      // back landed on a stale one.
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       _snack('Could not share your spot: $e');
@@ -431,6 +456,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
       body = _selfieReviewBody();
     } else if (_noCamera) {
       body = _sampleBody();
+    } else if (_cameraError != null) {
+      body = _cameraErrorBody(_cameraError!);
     } else if (!_ready) {
       body = _centered('Starting camera...');
     } else {
@@ -497,15 +524,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   intent: intent,
                   onPressed: _shutter,
                 ),
-                if (!isRear) ...[
-                  const SizedBox(height: 12),
-                  SpotButton(
-                    label: 'Back',
-                    intent: SpotIntent.system,
-                    variant: SpotButtonVariant.text,
-                    onPressed: _backFromSelfieCam,
-                  ),
-                ],
+                const SizedBox(height: 12),
+                // Only the selfie stage used to carry this, so a player who
+                // opened the rear camera by mistake was stuck.
+                SpotButton(
+                  label: 'Back',
+                  intent: SpotIntent.system,
+                  variant: SpotButtonVariant.text,
+                  onPressed: isRear
+                      ? () => Navigator.of(context).pop()
+                      : _backFromSelfieCam,
+                ),
               ],
             ),
           ),
@@ -639,6 +668,40 @@ class _CaptureScreenState extends State<CaptureScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  // Camera refused or broken: a screen with a way out, rather than a
+  // spinner that never resolves.
+  Widget _cameraErrorBody(String message) {
+    final text = Theme.of(context).textTheme;
+    final (lead, rest) = _promptParts();
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SpotSizes.screenPadH,
+          vertical: SpotSizes.screenPadV,
+        ),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            _header(
+              _headerBox(lead: lead, rest: rest, intent: SpotIntent.spot),
+            ),
+            const Spacer(),
+            Text(message, style: text.bodyMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            SpotButton(label: 'Try again', onPressed: _retryCamera),
+            const SizedBox(height: 12),
+            SpotButton(
+              label: 'Back',
+              intent: SpotIntent.system,
+              variant: SpotButtonVariant.text,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

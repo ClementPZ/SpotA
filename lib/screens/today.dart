@@ -108,20 +108,27 @@ class _TodayScreenState extends State<TodayScreen> {
     final groupId = _groupId;
     if (prompt == null) return;
     if (groupId == null) {
+      // The crew lookup failed, which is a network problem rather than a
+      // player who never joined. The bare message was a dead end, so it
+      // carries a retry now.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Join or create a crew first.')),
+        SnackBar(
+          content: const Text('Could not reach your crew.'),
+          action: SnackBarAction(label: 'Retry', onPressed: () { _load(); }),
+        ),
       );
       return;
     }
-    await Navigator.of(context).push(
+    final posted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CaptureScreen(prompt: prompt, groupId: groupId),
       ),
     );
-    // Coming back from capture, either after posting and closing the crew
-    // page or after a demo reset. Reload so the CTA flips between spotting
-    // and viewing the crew.
+    // Reload so the CTA flips between spotting and viewing the crew.
     await _load();
+    // The payoff: posting is what unlocks the crew, so open it rather than
+    // asking for one more tap.
+    if (posted == true && mounted) await _openFeed();
   }
 
   Future<void> _openReminderSettings() async {

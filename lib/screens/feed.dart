@@ -356,6 +356,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     ? null
                     : () => shareInvite(groupName: _groupName!),
               ),
+              const SizedBox(height: 12),
+              // The crew page is where a player lands every day after
+              // posting, and it had no way back but the iOS swipe.
+              SpotButton(
+                label: 'Back to today',
+                intent: SpotIntent.system,
+                variant: SpotButtonVariant.text,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
             ],
           ),
         ),
