@@ -23,9 +23,9 @@ class _TodayScreenState extends State<TodayScreen> {
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
   String? _groupId; // the player's group, required to upload the spot
-  // Starts true so the banner never flashes before we know the real answer.
-  bool _remindersOn = true;
-  bool _bannerDismissed = false;
+  // How many OTHER crew members are already in on today's prompt. This is
+  // the whole lever: seeing it before you have posted is the point.
+  int _crewSpotted = 0;
 
   @override
   void initState() {
@@ -46,6 +46,7 @@ class _TodayScreenState extends State<TodayScreen> {
     Map<String, dynamic>? prompt;
     String? groupId;
     var spotted = false;
+    var crewSpotted = 0;
     // Today's prompt. If THIS fetch fails we fall back to the empty state
     // with a Retry.
     try {
@@ -76,6 +77,15 @@ class _TodayScreenState extends State<TodayScreen> {
             .eq('prompt_id', prompt['id'] as String)
             .maybeSingle();
         spotted = spot != null;
+        // Distinct players on today's prompt, me excluded. RLS scopes the
+        // read to my own crew, so there is no group filter to pass.
+        final crew = await supabase
+            .from('spots')
+            .select('player_id')
+            .eq('prompt_id', prompt['id'] as String);
+        crewSpotted = {
+          for (final r in crew) r['player_id'] as String,
+        }.difference({uid}).length;
       } catch (e) {
         debugPrint('[today] group/spotted check failed: $e');
       }
@@ -85,13 +95,14 @@ class _TodayScreenState extends State<TodayScreen> {
       _prompt = prompt;
       _groupId = groupId;
       _spotted = spotted;
+      _crewSpotted = crewSpotted;
       _loading = false;
     });
-    // Stage 2 of the notification ask. Re-arms the reminder for a player who
-    // said yes, and tells us whether to offer the banner to one who did not.
-    final on = await syncReminder();
-    if (!mounted) return;
-    setState(() => _remindersOn = on);
+    // Stage 2 of the notification ask, which only re-arms the reminder for a
+    // player who already said yes. The banner that used to nag about it is
+    // gone: Today is the dare, not a settings page. The switch lives in the
+    // profile.
+    await syncReminder();
   }
 
   Future<void> _openFeed() async {
@@ -131,56 +142,23 @@ class _TodayScreenState extends State<TodayScreen> {
     if (posted == true && mounted) await _openFeed();
   }
 
-  Future<void> _openReminderSettings() async {
-    await openNotificationSettings();
-    if (!mounted) return;
-    // Back from the system settings page. Re-check rather than assume the
-    // player actually flipped the switch.
-    final on = await syncReminder();
-    if (!mounted) return;
-    setState(() => _remindersOn = on);
-  }
-
-  // Shown only when the OS is not going to deliver the reminder. By the time
-  // a player sees this, iOS has already spent its one system dialog, so the
-  // only honest action left is a trip to Settings.
-  Widget _reminderBanner(TextTheme text) {
-    final at = '$kReminderHour:${kReminderMinute.toString().padLeft(2, '0')}';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: SpotColors.surfaceButton,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: .start,
-                children: [
-                  Text('Turn the daily reminder on', style: text.bodyMedium),
-                  const SizedBox(height: 2),
-                  Text('One nudge a day at $at, nothing else.',
-                      style: text.bodySmall),
-                ],
-              ),
-            ),
-            TextButton(
-              onPressed: _openReminderSettings,
-              child: const Text(
-                'Open',
-                style: TextStyle(color: SpotColors.bratLime),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Dismiss',
-              icon: const Icon(Icons.close, size: 18),
-              color: SpotColors.textMuted,
-              onPressed: () => setState(() => _bannerDismissed = true),
-            ),
-          ],
+  // How many of the crew are already in, shown under the dare. Nothing at
+  // zero: "0 of your crew" reads as a dead app on day one, and the empty
+  // case has its own screen on the crew page.
+  Widget _crewLine(TextTheme text) {
+    return Text.rich(
+      TextSpan(
+        text: '$_crewSpotted',
+        style: text.bodyMedium?.copyWith(
+          color: SpotColors.bratLime,
+          fontWeight: FontWeight.w800,
         ),
+        children: [
+          TextSpan(
+            text: ' of your crew already spotted it.',
+            style: text.bodyMedium,
+          ),
+        ],
       ),
     );
   }
@@ -226,6 +204,10 @@ class _TodayScreenState extends State<TodayScreen> {
           crossAxisAlignment: .start,
           children: [
             SpotTitle(lead: lead, rest: rest),
+            if (_crewSpotted > 0) ...[
+              const SizedBox(height: 20),
+              _crewLine(text),
+            ],
             const Spacer(),
             if (_spotted) ...[
               // Viewing the crew's spots is about the spot, so lime.
@@ -248,10 +230,6 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
-              if (!_remindersOn && !_bannerDismissed) ...[
-                const SizedBox(height: 16),
-                _reminderBanner(text),
-              ],
               const SizedBox(height: 32),
               body,
             ],

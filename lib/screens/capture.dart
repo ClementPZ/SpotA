@@ -12,12 +12,14 @@ import '../theme.dart';
 
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
-// The flow: full-screen rear camera with a lime reticle, then a review
-// screen where the shot you just took IS on display before you share it, so
-// you always know what you are sending. Then Add selfy flips to the front
-// camera ("Spot ... yourself", green reticle, "Spot me" CTA), then
-// "Spotted!" shows the selfie with Add / Back / Retake, then back to the
-// review with the selfie inset, tap to swap.
+// The flow: full-screen rear camera with a lime reticle, then the front
+// camera straight away ("Spot ... yourself", green reticle, "Spot me" CTA),
+// then "Spotted!" shows the selfie with Add / Back / Retake, then the review
+// holding both, the selfie inset, tap to swap.
+// THE SELFIE IS NOT OPTIONAL. Two images is the concept (SPEC section 4), and
+// an Add selfy button on the review made half of it skippable. So the front
+// camera is the next step rather than an offer, the review is only ever
+// reached with both photos in hand, and Share cannot fire without them.
 // On the review, Retake always applies to whichever photo is large.
 // Colours: the spot is lime, the selfie is green, Back is system.
 // The simulator has no camera, so it generates sample photos.
@@ -143,15 +145,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
       final wasRear = _stage == _Stage.rear;
       await _stopCamera();
       if (!mounted) return;
-      setState(() {
-        if (wasRear) {
+      if (wasRear) {
+        setState(() {
           _rear = bytes;
           _showSelfieBig = false;
-          _stage = _Stage.review;
-        } else {
-          _pendingSelfie = bytes;
-          _stage = _Stage.selfieReview;
-        }
+        });
+        await _openSelfieCam();
+        return;
+      }
+      setState(() {
+        _pendingSelfie = bytes;
+        _stage = _Stage.selfieReview;
       });
     } catch (e) {
       _snack('Capture failed: $e');
@@ -159,12 +163,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   // Simulator: generate a sample photo. Never a gallery import.
-  void _useSample() {
+  Future<void> _useSample() async {
     setState(() {
       _rear = _sampleImage();
       _showSelfieBig = false;
-      _stage = _Stage.review;
     });
+    await _openSelfieCam();
   }
 
   Future<void> _retakeSpot() async {
@@ -187,7 +191,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
     await _startCamera(CameraLensDirection.front);
   }
 
+  // Back from the selfie camera. While the selfie is still missing there is
+  // no shareable review to return to, so this reopens the rear camera.
   Future<void> _backFromSelfieCam() async {
+    if (_selfie == null) {
+      await _retakeSpot();
+      return;
+    }
     await _stopCamera();
     if (!mounted) return;
     setState(() => _stage = _Stage.review);
@@ -203,11 +213,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
     });
   }
 
-  void _discardSelfie() {
-    setState(() {
-      _pendingSelfie = null;
-      _stage = _Stage.review;
-    });
+  Future<void> _discardSelfie() async {
+    _pendingSelfie = null;
+    if (_selfie == null) {
+      // Same reasoning as _backFromSelfieCam: a review without a selfie
+      // cannot be shared, so the camera comes back instead.
+      await _openSelfieCam();
+      return;
+    }
+    setState(() => _stage = _Stage.review);
   }
 
   // Upload one JPEG to the private bucket and hand back its path.
@@ -580,15 +594,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                SpotButton(label: 'Share with crew', onPressed: _finish),
-                if (selfie == null) ...[
-                  const SizedBox(height: 12),
-                  SpotButton(
-                    label: 'Add selfy',
-                    intent: SpotIntent.self,
-                    onPressed: _openSelfieCam,
-                  ),
-                ],
+                // Guarded rather than assumed: the review is only reachable
+                // with a selfie in hand, and this keeps it true if a new
+                // path into it ever appears.
+                SpotButton(
+                  label: 'Share with crew',
+                  onPressed: selfie == null ? null : _finish,
+                ),
                 const SizedBox(height: 12),
                 if (showSelfie)
                   SpotButton(
