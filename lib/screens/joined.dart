@@ -6,11 +6,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../notifications.dart';
 import '../theme.dart';
-import 'today.dart';
+import 'rules.dart';
 
 // Confirmation interstitial ("Crew joined!" / "Crew created!" mockups): a
 // confetti celebration, same two-burst recipe as the portfolio disclaimer
-// but in brand colours, then it moves on to Today by itself.
+// but in brand colours, then it moves on to the rules by itself.
 class JoinedScreen extends StatefulWidget {
   const JoinedScreen({super.key, required this.isJoin});
 
@@ -40,10 +40,13 @@ class _JoinedScreenState extends State<JoinedScreen> {
     // hence asking here rather than at cold launch. Not awaited: the system
     // dialog sits on top while the confetti runs and Today loads behind it.
     unawaited(requestAndScheduleReminder());
+    // The rules come between here and Today. A player only ever crosses
+    // this screen once, so it is the one place the game can be explained
+    // without nagging anybody twice.
     _timer = Timer(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const TodayScreen()),
+        MaterialPageRoute(builder: (_) => const RulesScreen()),
       );
     });
   }

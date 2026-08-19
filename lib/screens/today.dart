@@ -7,6 +7,7 @@ import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
 import 'capture.dart';
 import 'feed.dart';
+import 'profile.dart';
 
 // Today screen: the prompt of the day plus where the player stands.
 // Not spotted yet, the CTA sends them to capture. Already spotted, the crew
@@ -111,6 +112,14 @@ class _TodayScreenState extends State<TodayScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => CommunityFeedScreen(prompt: prompt)),
     );
+    await _load();
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    );
+    // The pseudo or the reminder may have moved while we were in there.
     await _load();
   }
 
@@ -230,7 +239,21 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
-              const SizedBox(height: 32),
+              // Same slot the crew page used for its album entry. Yellow
+              // because the profile is about you, and because violet at this
+              // size sits under the contrast floor.
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _openProfile,
+                  icon: const Icon(Icons.person, size: 16,
+                      color: SpotColors.billiesGreen),
+                  label: Text('Profile',
+                      style: text.bodySmall
+                          ?.copyWith(color: SpotColors.billiesGreen)),
+                ),
+              ),
+              const SizedBox(height: 20),
               body,
             ],
           ),
