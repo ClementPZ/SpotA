@@ -18,8 +18,8 @@ enum SpotIntent { spot, self, system }
 
 abstract final class SpotColors {
   // Brand palette
-  static const Color billiesGreen = Color(0xFF00F500);
-  static const Color bratLime = Color(0xFFCAFE00);
+  static const Color billiesGreen = Color(0xFFCAFE00);
+  static const Color bratLime = Color(0xFF9922FF);
   static const Color blackBrat = Color(0xFF000000);
   static const Color pureWhite = Color(0xFFFFFFFF);
 
