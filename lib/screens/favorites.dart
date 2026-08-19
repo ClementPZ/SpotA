@@ -182,6 +182,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           )
                         : GridView.count(
                             crossAxisCount: 2,
+                            childAspectRatio: SpotSizes.tileAspect,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
                             children: [

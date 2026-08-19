@@ -13,6 +13,12 @@ const String supabasePublishableKey =
 const String demoCrewName = "Clément's crew";
 const String demoCrewInviteCode = 'C7B9C6';
 
+// Favourites are off for the closed test. The album, the heart on a tile
+// and the heart on the member rail all disappear behind this one flag. The
+// screen, the table and the RLS policies are untouched, so flipping it back
+// to true is the whole job of bringing the feature back.
+const bool kFavoritesEnabled = false;
+
 // Peer validation: how many votes a spot needs before the community counts
 // it as validated. Set to 2 for the closed test: about 10 players at half
 // participation leave 4 possible voters per spot, so 2 is reachable without

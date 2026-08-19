@@ -54,8 +54,12 @@ abstract final class SpotRadius {
 
 abstract final class SpotSizes {
   static const double buttonHeight = 46;
+  // Square icon buttons with a background, member page rail.
+  static const double iconButton = 56;
   static const double screenPadH = 24;
   static const double screenPadV = 16;
+  // Spot tiles are portrait, matching what a phone camera actually shoots.
+  static const double tileAspect = 3 / 4;
 }
 
 // A spot's distinction, drawn as a gradient frame in the spirit of a
@@ -70,30 +74,14 @@ enum SpotDistinction { none, firstSpot, topSpot }
 abstract final class SpotDistinctions {
   static const double borderWidth = 3;
 
-  // Gradients built strictly from the brand palette. firstSpot leans green
-  // for speed, topSpot leans white for the trophy, so the two stay tellable
-  // apart at a glance in the grid.
-  static const List<Color> _firstSpot = [
-    SpotColors.bratLime,
-    SpotColors.billiesGreen,
-    SpotColors.pureWhite,
-    SpotColors.billiesGreen,
-    SpotColors.bratLime,
-  ];
-
-  static const List<Color> _topSpot = [
-    SpotColors.pureWhite,
-    SpotColors.bratLime,
-    SpotColors.pureWhite,
-    SpotColors.bratLime,
-    SpotColors.pureWhite,
-  ];
-
+  // One flat brand colour each, replacing the five-stop gradients. At tile
+  // size a gradient read as a smudge, and the mockups call for a plain
+  // yellow border on the top spot.
   // Null means no frame. Single entry point, like SpotColors.forIntent.
-  static List<Color>? colorsFor(SpotDistinction d) => switch (d) {
+  static Color? colorFor(SpotDistinction d) => switch (d) {
         SpotDistinction.none => null,
-        SpotDistinction.firstSpot => _firstSpot,
-        SpotDistinction.topSpot => _topSpot,
+        SpotDistinction.firstSpot => SpotColors.bratLime,
+        SpotDistinction.topSpot => SpotColors.billiesGreen,
       };
 
   static String? labelFor(SpotDistinction d) => switch (d) {

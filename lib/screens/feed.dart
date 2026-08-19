@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../invite.dart';
 import '../main.dart';
+import '../notifications.dart';
 import '../rankings.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
@@ -41,6 +43,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   String? _uid;
   // One free spot per day, so the button is spent once today's is in.
   bool _freeSpotUsed = false;
+  // Drives the first-spotter panel's second CTA. Starts true so the offer
+  // never flashes at a player who already granted the reminder.
+  bool _remindersOn = true;
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
   // Distinctions computed across the whole community rather than the
@@ -107,6 +112,42 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _spots = spots;
       _loading = false;
     });
+    // The real OS state, not what we once asked for, so a player who turned
+    // notifications off later is offered them again.
+    final on = await notificationsEnabled();
+    if (!mounted) return;
+    setState(() => _remindersOn = on);
+  }
+
+  // Local date, formatted like the prompts.date column.
+  static String _todayKey() {
+    final now = DateTime.now();
+    final m = now.month.toString().padLeft(2, '0');
+    final d = now.day.toString().padLeft(2, '0');
+    return '${now.year}-$m-$d';
+  }
+
+  // I posted today and nobody else did. Read off the loaded page, which is
+  // safe: it holds the newest 40 spots, so today's are always on it.
+  bool get _firstToday {
+    final today = _todayKey();
+    var mine = false;
+    for (final s in _spots) {
+      if (s.promptDate != today) continue;
+      if (s.playerId != _uid) return false;
+      mine = true;
+    }
+    return mine;
+  }
+
+  // iOS spends its one permission dialog at sign-up, so a player who
+  // refused there can only be recovered through the settings page.
+  Future<void> _enableReminders() async {
+    final granted = await requestAndScheduleReminder();
+    if (!granted) await openNotificationSettings();
+    final on = await notificationsEnabled();
+    if (!mounted) return;
+    setState(() => _remindersOn = on);
   }
 
   Future<void> _loadMore() async {
@@ -281,22 +322,25 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             children: [
               const ScreenHeader(label: 'Your crew', reverse: true),
               // Favourites album. Private bookmarks, so green for self.
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: _openFavorites,
-                  icon: const Icon(
-                    Icons.favorite,
-                    size: 16,
-                    color: SpotColors.billiesGreen,
+              if (kFavoritesEnabled)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _openFavorites,
+                    icon: const Icon(
+                      Icons.favorite,
+                      size: 16,
+                      color: SpotColors.billiesGreen,
+                    ),
+                    label: Text(
+                      'Favorites',
+                      style: text.bodySmall
+                          ?.copyWith(color: SpotColors.billiesGreen),
+                    ),
                   ),
-                  label: Text(
-                    'Favorites',
-                    style: text.bodySmall
-                        ?.copyWith(color: SpotColors.billiesGreen),
-                  ),
-                ),
-              ),
+                )
+              else
+                const SizedBox(height: 20),
               Expanded(
                 child: _loading
                     ? const Center(
@@ -321,6 +365,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                             : ListView(
                                 controller: _scroll,
                                 children: [
+                                  if (_firstToday) ...[
+                                    _firstSpotterPanel(text),
+                                    const SizedBox(height: 24),
+                                  ],
                                   ..._sections(text),
                                   if (_loadingMore)
                                     const Padding(
@@ -348,14 +396,18 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 label: _freeSpotUsed ? 'Free spot used today' : '1 free spot',
                 onPressed: _freeSpotUsed ? null : _freeSpot,
               ),
-              const SizedBox(height: 12),
-              SpotButton(
-                label: 'Invite a friend',
-                intent: SpotIntent.self,
-                onPressed: _groupName == null
-                    ? null
-                    : () => shareInvite(groupName: _groupName!),
-              ),
+              // The first-spotter panel already carries the invite, so it
+              // is not repeated down here.
+              if (!_firstToday) ...[
+                const SizedBox(height: 12),
+                SpotButton(
+                  label: 'Invite a friend',
+                  intent: SpotIntent.self,
+                  onPressed: _groupName == null
+                      ? null
+                      : () => shareInvite(groupName: _groupName!),
+                ),
+              ],
               const SizedBox(height: 12),
               // The crew page is where a player lands every day after
               // posting, and it had no way back but the iOS swipe.
@@ -368,6 +420,53 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // You are in and nobody else is. An empty crew page reads as a broken
+  // app, so it names what happened and offers the two moves that fix it:
+  // pull the crew in, or arm the daily nudge so tomorrow is not missed.
+  Widget _firstSpotterPanel(TextTheme text) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+      decoration: BoxDecoration(
+        color: SpotColors.surfaceDark,
+        borderRadius: BorderRadius.circular(SpotRadius.button),
+      ),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Text('First spot of the day.\nYours.', style: text.titleLarge),
+          const SizedBox(height: 10),
+          Text(
+            'Nobody else is in yet. Your crew shows up right here the '
+            'second they post.',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: 18),
+          SpotButton(
+            label: 'Go wake up your crew',
+            // Yellow once the nudge is already armed, since inviting is then
+            // the only move left on this screen.
+            intent: _remindersOn ? SpotIntent.self : SpotIntent.spot,
+            onPressed: _groupName == null
+                ? null
+                : () => shareInvite(groupName: _groupName!),
+          ),
+          if (!_remindersOn) ...[
+            const SizedBox(height: 12),
+            // Deliberately not "tell me when they post": the only
+            // notification this app has is the daily reminder, and copy that
+            // promises more than the build does is a lie to a tester.
+            SpotButton(
+              label: 'Turn on my daily nudge',
+              intent: SpotIntent.self,
+              onPressed: _enableReminders,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -406,6 +505,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
+          childAspectRatio: SpotSizes.tileAspect,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           children: [
@@ -432,10 +532,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   String _dayLabel(String date) {
-    final now = DateTime.now();
-    final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-'
-        '${now.day.toString().padLeft(2, '0')}';
-    if (date == today) return 'Today';
+    if (date == _todayKey()) return 'Today';
     final parts = date.split('-');
     if (parts.length != 3) return date;
     const months = [

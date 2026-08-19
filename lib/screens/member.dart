@@ -450,11 +450,12 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
           icon: Icons.cancel_outlined,
           onTap: _busy ? null : _confirmDelete,
         ),
-      _railButton(
-        icon: _fav ? Icons.favorite : Icons.favorite_border,
-        onTap: _toggleFavorite,
-        activeColor: _fav ? SpotColors.billiesGreen : null,
-      ),
+      if (kFavoritesEnabled)
+        _railButton(
+          icon: _fav ? Icons.favorite : Icons.favorite_border,
+          onTap: _toggleFavorite,
+          activeColor: _fav ? SpotColors.billiesGreen : null,
+        ),
       // Upvote for the best spot on this prompt. Gone on a free spot: with
       // no prompt there is no contest to win.
       if (!m.isFree)
@@ -495,8 +496,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     Color? activeColor,
   }) {
     return SizedBox(
-      width: SpotSizes.buttonHeight,
-      height: SpotSizes.buttonHeight,
+      width: SpotSizes.iconButton,
+      height: SpotSizes.iconButton,
       child: Material(
         color: SpotColors.blackBrat.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(SpotRadius.button),

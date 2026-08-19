@@ -24,37 +24,48 @@ class ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titleStyle = Theme.of(context).textTheme.titleLarge;
-    return Column(
-      crossAxisAlignment: .start,
+    // The badge is pinned to the top right corner rather than sitting in a
+    // Row with the title, which used to centre it on the title and drop it
+    // whenever the title wrapped. Same Stack the capture screens use.
+    return Stack(
       children: [
-        Row(
+        Column(
+          crossAxisAlignment: .start,
           children: [
-            Text.rich(
-              TextSpan(
-                text: label,
-                style: titleStyle,
-                children: labelRest == null
-                    ? null
-                    : [
-                        TextSpan(
-                          text: ' $labelRest',
-                          style: titleStyle?.copyWith(color: SpotColors.white),
-                        ),
-                      ],
+            Padding(
+              // Keeps the title clear of the badge above it.
+              padding: const EdgeInsets.only(right: 48),
+              child: Text.rich(
+                TextSpan(
+                  text: label,
+                  style: titleStyle,
+                  children: labelRest == null
+                      ? null
+                      : [
+                          TextSpan(
+                            text: ' $labelRest',
+                            style:
+                                titleStyle?.copyWith(color: SpotColors.white),
+                          ),
+                        ],
+                ),
               ),
             ),
-            const Spacer(),
-            SvgPicture.asset(
-              reverse
-                  ? 'assets/brand/spot_a_reverse.svg'
-                  : 'assets/brand/spot_a_default.svg',
-              width: 32,
-              height: 32,
-            ),
+            const SizedBox(height: 12),
+            const Zigzag(),
           ],
         ),
-        const SizedBox(height: 12),
-        const Zigzag(),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: SvgPicture.asset(
+            reverse
+                ? 'assets/brand/spot_a_reverse.svg'
+                : 'assets/brand/spot_a_default.svg',
+            width: 36,
+            height: 36,
+          ),
+        ),
       ],
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../screens/member.dart';
 import '../theme.dart';
 
@@ -27,7 +28,7 @@ class SpotTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final selfieUrl = spot.selfieUrl;
-    final frame = SpotDistinctions.colorsFor(spot.distinction);
+    final frame = SpotDistinctions.colorFor(spot.distinction);
     final tile = ClipRRect(
         borderRadius: BorderRadius.circular(SpotRadius.image),
         child: Stack(
@@ -112,7 +113,7 @@ class SpotTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (favorite)
+            if (kFavoritesEnabled && favorite)
               const Positioned(
                 right: 8,
                 bottom: 8,
@@ -135,11 +136,7 @@ class SpotTile extends StatelessWidget {
           : Container(
               padding: const EdgeInsets.all(SpotDistinctions.borderWidth),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: frame,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: frame,
                 borderRadius: BorderRadius.circular(
                   SpotRadius.image + SpotDistinctions.borderWidth,
                 ),
@@ -166,32 +163,13 @@ class SpotTile extends StatelessWidget {
     );
   }
 
-  // Distinction badge: both the label and the gradient come from tokens.
-  Widget _distinctionChip(SpotDistinction d, TextTheme text) {
-    return _gradientChip(
-      SpotDistinctions.labelFor(d)!,
-      SpotDistinctions.colorsFor(d)!,
-      text,
-    );
-  }
-
-  // Distinction badge: same gradient as the frame, black text.
-  Widget _gradientChip(String label, List<Color> colors, TextTheme text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: text.bodySmall?.copyWith(
-          color: SpotColors.blackBrat,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
+  // Distinction badge: label and colour both come from tokens, and it is
+  // the same colour the frame wears.
+  Widget _distinctionChip(SpotDistinction d, TextTheme text) => _chip(
+        SpotDistinctions.labelFor(d)!,
+        SpotDistinctions.colorFor(d)!,
+        text,
+      );
 
   Widget _darkChip(String label, TextTheme text) {
     return Container(
