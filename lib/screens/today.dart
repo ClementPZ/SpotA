@@ -159,7 +159,7 @@ class _TodayScreenState extends State<TodayScreen> {
       TextSpan(
         text: '$_crewSpotted',
         style: text.bodyMedium?.copyWith(
-          color: SpotColors.bratLime,
+          color: SpotColors.electricViolet,
           fontWeight: FontWeight.w800,
         ),
         children: [
@@ -181,7 +181,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (_loading) {
       body = const Expanded(
         child: Center(
-          child: CircularProgressIndicator(color: SpotColors.bratLime),
+          child: CircularProgressIndicator(color: SpotColors.electricViolet),
         ),
       );
     } else if (promptText == null) {
@@ -247,10 +247,10 @@ class _TodayScreenState extends State<TodayScreen> {
                 child: TextButton.icon(
                   onPressed: _openProfile,
                   icon: const Icon(Icons.person, size: 16,
-                      color: SpotColors.billiesGreen),
+                      color: SpotColors.bratLime),
                   label: Text('Profile',
                       style: text.bodySmall
-                          ?.copyWith(color: SpotColors.billiesGreen)),
+                          ?.copyWith(color: SpotColors.bratLime)),
                 ),
               ),
               const SizedBox(height: 20),

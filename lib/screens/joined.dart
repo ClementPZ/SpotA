@@ -87,7 +87,7 @@ class _JoinedScreenState extends State<JoinedScreen> {
                   Text(
                     widget.isJoin ? 'Joined!' : 'Created!',
                     style: text.displayMedium
-                        ?.copyWith(color: SpotColors.bratLime),
+                        ?.copyWith(color: SpotColors.electricViolet),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -131,7 +131,7 @@ class _JoinedScreenState extends State<JoinedScreen> {
 }
 
 const _confettiColors = [
+  SpotColors.electricViolet,
   SpotColors.bratLime,
-  SpotColors.billiesGreen,
   SpotColors.pureWhite,
 ];

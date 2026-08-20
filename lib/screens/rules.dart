@@ -59,7 +59,7 @@ class RulesScreen extends StatelessWidget {
                     const SizedBox(height: 28),
                     Text('On someone else\'s spot',
                         style: text.titleLarge
-                            ?.copyWith(color: SpotColors.billiesGreen)),
+                            ?.copyWith(color: SpotColors.bratLime)),
                     const SizedBox(height: 14),
                     _legend(text, Icons.check, 'Yeah, that is the thing.'),
                     _legend(text, Icons.stars,
@@ -89,7 +89,7 @@ class RulesScreen extends StatelessWidget {
           SizedBox(
             width: 34,
             child: Text(n,
-                style: text.titleLarge?.copyWith(color: SpotColors.bratLime)),
+                style: text.titleLarge?.copyWith(color: SpotColors.electricViolet)),
           ),
           Expanded(
             child: Column(

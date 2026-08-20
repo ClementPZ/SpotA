@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-// The "lime opener, white remainder" title from the mockups (Join your
+// The "violet opener, white remainder" title from the mockups (Join your
 // community, I'm older than 13 yo, today's prompt...). Pulled out on the
 // third time the pattern showed up.
 class SpotTitle extends StatelessWidget {
@@ -13,7 +13,7 @@ class SpotTitle extends StatelessWidget {
     this.style,
   });
 
-  // The Brat Lime part, trailing space included when needed.
+  // The Electric Violet part, trailing space included when needed.
   final String lead;
   final String rest;
   // Base title style, displayMedium unless overridden.
@@ -27,7 +27,7 @@ class SpotTitle extends StatelessWidget {
         children: [
           TextSpan(
             text: lead,
-            style: const TextStyle(color: SpotColors.bratLime),
+            style: const TextStyle(color: SpotColors.electricViolet),
           ),
           TextSpan(text: rest),
         ],

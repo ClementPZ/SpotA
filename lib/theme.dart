@@ -6,10 +6,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 // An element's semantic role. Declare THIS at the call site, never a raw
 // colour. The design system rules:
-// - spot   -> Brat Lime: anything about the spot itself and the invite-led
-//             signup path (Join crew, Spot it, Retake spot, Share with
-//             community).
-// - self   -> Billie's Green: anything about you, selfies, creating a crew
+// - spot   -> Electric Violet: anything about the spot itself and the
+//             invite-led signup path (Join crew, Spot it, Retake spot,
+//             Share with community).
+// - self   -> Brat Lime: anything about you, selfies, creating a crew
 //             and inviting a friend (Add selfy, Create crew, Invite a
 //             friend, Share invite).
 // - system -> Pure White: system CTAs that sit outside the product
@@ -18,8 +18,8 @@ enum SpotIntent { spot, self, system }
 
 abstract final class SpotColors {
   // Brand palette
-  static const Color billiesGreen = Color(0xFFCAFE00);
-  static const Color bratLime = Color(0xFF9922FF);
+  static const Color bratLime = Color(0xFFCAFE00);
+  static const Color electricViolet = Color(0xFF9922FF);
   static const Color blackBrat = Color(0xFF000000);
   static const Color pureWhite = Color(0xFFFFFFFF);
 
@@ -39,8 +39,8 @@ abstract final class SpotColors {
 
   // Colour for a semantic role, the single entry point for the rules above.
   static Color forIntent(SpotIntent intent) => switch (intent) {
-        SpotIntent.spot => bratLime,
-        SpotIntent.self => billiesGreen,
+        SpotIntent.spot => electricViolet,
+        SpotIntent.self => bratLime,
         SpotIntent.system => pureWhite,
       };
 }
@@ -80,8 +80,8 @@ abstract final class SpotDistinctions {
   // Null means no frame. Single entry point, like SpotColors.forIntent.
   static Color? colorFor(SpotDistinction d) => switch (d) {
         SpotDistinction.none => null,
-        SpotDistinction.firstSpot => SpotColors.bratLime,
-        SpotDistinction.topSpot => SpotColors.billiesGreen,
+        SpotDistinction.firstSpot => SpotColors.electricViolet,
+        SpotDistinction.topSpot => SpotColors.bratLime,
       };
 
   static String? labelFor(SpotDistinction d) => switch (d) {
@@ -102,7 +102,7 @@ InputDecoration spotInputDecoration(
     hintText: hint,
     hintStyle: body?.copyWith(color: SpotColors.textFaint),
     prefixText: prefixText,
-    prefixStyle: body?.copyWith(color: SpotColors.bratLime),
+    prefixStyle: body?.copyWith(color: SpotColors.electricViolet),
     filled: true,
     fillColor: SpotColors.surfaceDark,
     border: OutlineInputBorder(
@@ -114,9 +114,9 @@ InputDecoration spotInputDecoration(
 
 ThemeData spotTheme() {
   const scheme = ColorScheme.dark(
-    primary: SpotColors.bratLime,
+    primary: SpotColors.electricViolet,
     onPrimary: SpotColors.black,
-    secondary: SpotColors.billiesGreen,
+    secondary: SpotColors.bratLime,
     onSecondary: SpotColors.black,
     surface: SpotColors.black,
     onSurface: SpotColors.white,
@@ -133,7 +133,7 @@ ThemeData spotTheme() {
       thumbColor: const WidgetStatePropertyAll(SpotColors.white),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? SpotColors.billiesGreen
+            ? SpotColors.bratLime
             : null,
       ),
     ),
@@ -143,7 +143,7 @@ ThemeData spotTheme() {
         fontSize: 64,
         fontWeight: FontWeight.w800,
         letterSpacing: 6,
-        color: SpotColors.bratLime,
+        color: SpotColors.electricViolet,
       ),
       // Screen headlines (Join Clement's community, a happy dog...)
       displayMedium: GoogleFonts.tikTokSans(
@@ -173,7 +173,7 @@ ThemeData spotTheme() {
       titleLarge: GoogleFonts.tikTokSans(
         fontSize: 28,
         fontWeight: FontWeight.w800,
-        color: SpotColors.bratLime,
+        color: SpotColors.electricViolet,
       ),
       bodyMedium: GoogleFonts.tikTokSans(fontSize: 16, color: SpotColors.white),
       bodySmall:
@@ -221,8 +221,8 @@ class SpotButton extends StatelessWidget {
             backgroundColor: color,
             foregroundColor: SpotColors.blackBrat,
             // The design system's disabled state: the colour melted toward
-            // the dark surface (lime to olive, green to dark green, white to
-            // grey).
+            // the dark surface (violet to dark violet, lime to olive, white
+            // to grey).
             disabledBackgroundColor:
                 Color.lerp(color, SpotColors.surfaceButton, 0.55),
             disabledForegroundColor: SpotColors.blackBrat,
@@ -272,7 +272,7 @@ class SpotButton extends StatelessWidget {
 class Zigzag extends StatelessWidget {
   const Zigzag({
     super.key,
-    this.color = SpotColors.bratLime,
+    this.color = SpotColors.electricViolet,
     this.height = 15,
   });
 

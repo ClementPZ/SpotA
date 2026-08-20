@@ -394,7 +394,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: SpotColors.bratLime,
+        color: SpotColors.electricViolet,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -454,7 +454,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         _railButton(
           icon: _fav ? Icons.favorite : Icons.favorite_border,
           onTap: _toggleFavorite,
-          activeColor: _fav ? SpotColors.billiesGreen : null,
+          activeColor: _fav ? SpotColors.bratLime : null,
         ),
       // Upvote for the best spot on this prompt. Gone on a free spot: with
       // no prompt there is no contest to win.

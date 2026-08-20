@@ -343,12 +343,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     icon: const Icon(
                       Icons.favorite,
                       size: 16,
-                      color: SpotColors.billiesGreen,
+                      color: SpotColors.bratLime,
                     ),
                     label: Text(
                       'Favorites',
                       style: text.bodySmall
-                          ?.copyWith(color: SpotColors.billiesGreen),
+                          ?.copyWith(color: SpotColors.bratLime),
                     ),
                   ),
                 )
@@ -358,11 +358,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 child: _loading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: SpotColors.bratLime,
+                          color: SpotColors.electricViolet,
                         ),
                       )
                     : RefreshIndicator(
-                        color: SpotColors.bratLime,
+                        color: SpotColors.electricViolet,
                         onRefresh: _refresh,
                         child: _spots.isEmpty
                             ? ListView(
@@ -392,7 +392,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                           height: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: SpotColors.bratLime,
+                                            color: SpotColors.electricViolet,
                                           ),
                                         ),
                                       ),

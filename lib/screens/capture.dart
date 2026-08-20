@@ -486,7 +486,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       child: Column(
         mainAxisAlignment: .center,
         children: [
-          const CircularProgressIndicator(color: SpotColors.bratLime),
+          const CircularProgressIndicator(color: SpotColors.electricViolet),
           const SizedBox(height: 16),
           Text(label, style: text.bodyMedium),
         ],

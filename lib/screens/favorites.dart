@@ -168,7 +168,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 child: _loading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: SpotColors.bratLime,
+                          color: SpotColors.electricViolet,
                         ),
                       )
                     : _spots.isEmpty

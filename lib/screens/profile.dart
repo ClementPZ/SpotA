@@ -119,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: _loading
               ? const Center(
-                  child: CircularProgressIndicator(color: SpotColors.bratLime),
+                  child: CircularProgressIndicator(color: SpotColors.electricViolet),
                 )
               : Column(
                   crossAxisAlignment: .start,

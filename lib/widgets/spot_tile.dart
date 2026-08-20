@@ -49,7 +49,7 @@ class SpotTile extends StatelessWidget {
                   height: 56,
                   padding: const EdgeInsets.all(1.5),
                   decoration: BoxDecoration(
-                    color: SpotColors.billiesGreen,
+                    color: SpotColors.bratLime,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: ClipRRect(
@@ -86,7 +86,7 @@ class SpotTile extends StatelessWidget {
                     // Below it the chip stays dark and the count is still
                     // climbing.
                     if (spot.isValidated)
-                      _chip('✓ ${spot.validationCount}', SpotColors.bratLime,
+                      _chip('✓ ${spot.validationCount}', SpotColors.electricViolet,
                           text)
                     else
                       _darkChip('✓ ${spot.validationCount}', text),
@@ -120,7 +120,7 @@ class SpotTile extends StatelessWidget {
                 child: Icon(
                   Icons.favorite,
                   size: 18,
-                  color: SpotColors.billiesGreen,
+                  color: SpotColors.bratLime,
                 ),
               ),
           ],
@@ -181,7 +181,7 @@ class SpotTile extends StatelessWidget {
       child: Text(
         label,
         style: text.bodySmall?.copyWith(
-          color: SpotColors.bratLime,
+          color: SpotColors.electricViolet,
           fontWeight: FontWeight.w700,
         ),
       ),

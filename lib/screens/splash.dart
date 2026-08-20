@@ -7,7 +7,7 @@ import '../theme.dart';
 import 'invitation.dart';
 import 'today.dart';
 
-// Brand splash: Brat Lime background plus the brand icon
+// Brand splash: Electric Violet background plus the brand icon
 // (assets/brand/spot_a_icon.svg).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -74,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SpotColors.bratLime,
+      backgroundColor: SpotColors.electricViolet,
       body: Center(
         child: Column(
           mainAxisAlignment: .center,
@@ -89,8 +89,8 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
             const SizedBox(height: 32),
-            // The brand icon as is. Its lime square melts into the
-            // background, leaving the "a" and its green pin.
+            // The brand icon as is. Its violet square melts into the
+            // background, leaving the "a" and its lime pin.
             SvgPicture.asset(
               'assets/brand/spot_a_icon.svg',
               width: 240,
