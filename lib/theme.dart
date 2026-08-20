@@ -133,7 +133,7 @@ ThemeData spotTheme() {
       thumbColor: const WidgetStatePropertyAll(SpotColors.white),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? SpotColors.bratLime
+            ? SpotColors.electricViolet
             : null,
       ),
     ),
