@@ -4,17 +4,23 @@ import 'package:google_fonts/google_fonts.dart';
 // DESIGN TOKENS for Spot a, from the July 2026 Figma design system.
 // One file to touch to retint the whole app.
 
-// An element's semantic role. Declare THIS at the call site, never a raw
-// colour. The design system rules:
-// - spot   -> Electric Violet: anything about the spot itself and the
-//             invite-led signup path (Join crew, Spot it, Retake spot,
-//             Share with community).
-// - self   -> Brat Lime: anything about you, selfies, creating a crew
-//             and inviting a friend (Add selfy, Create crew, Invite a
-//             friend, Share invite).
-// - system -> Pure White: system CTAs that sit outside the product
-//             (Restart demo).
+// An ACCENT's subject. Declare THIS at the call site, never a raw colour.
+// It tints what a decoration is about, never how loud a button is: that is
+// SpotEmphasis below.
+// - spot   -> Electric Violet: anything about the spot itself (prompt
+//             banner, rear crosshair, spot inset frame, 1ST SPOT).
+// - self   -> Brat Lime: anything about you (selfie crosshair, selfie
+//             inset frame, TOP SPOT).
+// - system -> Pure White: chrome that belongs to neither.
 enum SpotIntent { spot, self, system }
+
+// A CTA's WEIGHT on the page. A button declares only this, because a
+// button's colour says what to press, not what the screen is about.
+// - primary   -> Brat Lime: the one action the page exists for. At most
+//                one per screen.
+// - secondary -> Electric Violet: the alternative offered next to it.
+// - system    -> Pure White: CTAs outside the product (Back, Retry).
+enum SpotEmphasis { primary, secondary, system }
 
 abstract final class SpotColors {
   // Brand palette
@@ -42,6 +48,13 @@ abstract final class SpotColors {
         SpotIntent.spot => electricViolet,
         SpotIntent.self => bratLime,
         SpotIntent.system => pureWhite,
+      };
+
+  // Colour for a CTA's weight. Second entry point, same shape as forIntent.
+  static Color forEmphasis(SpotEmphasis emphasis) => switch (emphasis) {
+        SpotEmphasis.primary => bratLime,
+        SpotEmphasis.secondary => electricViolet,
+        SpotEmphasis.system => pureWhite,
       };
 }
 
@@ -190,25 +203,25 @@ ThemeData spotTheme() {
 enum SpotButtonVariant { filled, outlined, text }
 
 // Full-width CTA, per the Figma component: radius 12, height 46, padding
-// 10x40. Callers never pass a colour, it follows from the role (SpotIntent),
-// which is what keeps the colour rules coherent.
+// 10x40. Callers never pass a colour, it follows from the weight
+// (SpotEmphasis), which is what keeps the colour rules coherent.
 class SpotButton extends StatelessWidget {
   const SpotButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.intent = SpotIntent.spot,
+    this.emphasis = SpotEmphasis.primary,
     this.variant = SpotButtonVariant.filled,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final SpotIntent intent;
+  final SpotEmphasis emphasis;
   final SpotButtonVariant variant;
 
   @override
   Widget build(BuildContext context) {
-    final color = SpotColors.forIntent(intent);
+    final color = SpotColors.forEmphasis(emphasis);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(SpotRadius.button),
     );

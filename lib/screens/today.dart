@@ -195,7 +195,7 @@ class _TodayScreenState extends State<TodayScreen> {
             const Spacer(),
             SpotButton(
               label: 'Retry',
-              intent: SpotIntent.system,
+              emphasis: SpotEmphasis.system,
               variant: SpotButtonVariant.outlined,
               onPressed: _load,
             ),

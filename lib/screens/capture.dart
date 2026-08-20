@@ -539,7 +539,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 const Spacer(),
                 SpotButton(
                   label: isRear ? 'Spot it' : 'Spot me',
-                  intent: intent,
+                  emphasis: SpotEmphasis.primary,
                   onPressed: _shutter,
                 ),
                 const SizedBox(height: 12),
@@ -547,7 +547,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 // opened the rear camera by mistake was stuck.
                 SpotButton(
                   label: 'Back',
-                  intent: SpotIntent.system,
+                  emphasis: SpotEmphasis.system,
                   variant: SpotButtonVariant.text,
                   onPressed: isRear
                       ? () => Navigator.of(context).pop()
@@ -609,13 +609,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 if (showSelfie)
                   SpotButton(
                     label: 'Retake selfy',
-                    intent: SpotIntent.self,
+                    emphasis: SpotEmphasis.secondary,
                     variant: SpotButtonVariant.outlined,
                     onPressed: _openSelfieCam,
                   )
                 else
                   SpotButton(
                     label: 'Retake spot',
+                    emphasis: SpotEmphasis.secondary,
                     variant: SpotButtonVariant.outlined,
                     onPressed: _retakeSpot,
                   ),
@@ -657,7 +658,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                     Expanded(
                       child: SpotButton(
                         label: 'Back',
-                        intent: SpotIntent.system,
+                        emphasis: SpotEmphasis.system,
                         variant: SpotButtonVariant.text,
                         onPressed: _discardSelfie,
                       ),
@@ -666,7 +667,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                     Expanded(
                       child: SpotButton(
                         label: 'Retake',
-                        intent: SpotIntent.self,
+                        emphasis: SpotEmphasis.secondary,
                         variant: SpotButtonVariant.outlined,
                         onPressed: _openSelfieCam,
                       ),
@@ -676,7 +677,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 const SizedBox(height: 12),
                 SpotButton(
                   label: 'Add',
-                  intent: SpotIntent.self,
+                  emphasis: SpotEmphasis.primary,
                   onPressed: _acceptSelfie,
                 ),
               ],
@@ -711,7 +712,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
             const SizedBox(height: 12),
             SpotButton(
               label: 'Back',
-              intent: SpotIntent.system,
+              emphasis: SpotEmphasis.system,
               variant: SpotButtonVariant.text,
               onPressed: () => Navigator.of(context).pop(),
             ),

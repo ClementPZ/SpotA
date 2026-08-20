@@ -198,7 +198,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               const SizedBox(height: 16),
               SpotButton(
                 label: 'Back to crew',
-                intent: SpotIntent.system,
+                emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed: () => Navigator.of(context).pop(),
               ),

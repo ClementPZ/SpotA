@@ -145,6 +145,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 12),
                           SpotButton(
                             label: _saving ? 'Saving...' : 'Save name',
+                            emphasis: SpotEmphasis.secondary,
                             variant: SpotButtonVariant.outlined,
                             onPressed:
                                 _dirty && !_saving ? _savePseudo : null,
@@ -177,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 32),
                           SpotButton(
                             label: 'Read the rules again',
-                            intent: SpotIntent.self,
+                            emphasis: SpotEmphasis.secondary,
                             variant: SpotButtonVariant.outlined,
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute(
@@ -192,7 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     SpotButton(
                       label: 'Back',
-                      intent: SpotIntent.system,
+                      emphasis: SpotEmphasis.system,
                       variant: SpotButtonVariant.text,
                       onPressed: () => Navigator.of(context).pop(),
                     ),

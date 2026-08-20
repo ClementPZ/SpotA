@@ -52,7 +52,7 @@ class CommunityScreen extends StatelessWidget {
               const SizedBox(height: 24),
               SpotButton(
                 label: 'Share invite',
-                intent: SpotIntent.self,
+                emphasis: SpotEmphasis.secondary,
                 onPressed: () =>
                     shareInvite(groupName: groupName, inviteCode: inviteCode),
               ),

@@ -49,7 +49,7 @@ class InvitationScreen extends StatelessWidget {
               const SizedBox(height: 12),
               SpotButton(
                 label: 'Share invite',
-                intent: SpotIntent.self,
+                emphasis: SpotEmphasis.secondary,
                 onPressed: () => shareInvite(groupName: demoCrewName),
               ),
             ],

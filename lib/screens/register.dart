@@ -161,7 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // Tertiary system CTA, centred under Join crew.
               SpotButton(
                 label: 'Back',
-                intent: SpotIntent.system,
+                emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed:
                     _submitting ? null : () => Navigator.of(context).pop(),

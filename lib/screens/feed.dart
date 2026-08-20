@@ -415,7 +415,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 const SizedBox(height: 12),
                 SpotButton(
                   label: 'Invite a friend',
-                  intent: SpotIntent.self,
+                  emphasis: SpotEmphasis.secondary,
                   onPressed: _groupName == null
                       ? null
                       : () => shareInvite(groupName: _groupName!),
@@ -426,7 +426,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               // posting, and it had no way back but the iOS swipe.
               SpotButton(
                 label: 'Back to today',
-                intent: SpotIntent.system,
+                emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed: () => Navigator.of(context).pop(),
               ),
@@ -461,9 +461,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           const SizedBox(height: 18),
           SpotButton(
             label: 'Go wake up your crew',
-            // Lime once the nudge is already armed, since inviting is then
-            // the only move left on this screen.
-            intent: _remindersOn ? SpotIntent.self : SpotIntent.spot,
+            // Secondary, not primary: the page already has one primary at
+            // the bottom (Free spot), and two limes on a screen is no
+            // hierarchy at all.
+            emphasis: SpotEmphasis.secondary,
             onPressed: _groupName == null
                 ? null
                 : () => shareInvite(groupName: _groupName!),
@@ -475,7 +476,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             // promises more than the build does is a lie to a tester.
             SpotButton(
               label: 'Turn on my daily nudge',
-              intent: SpotIntent.self,
+              emphasis: SpotEmphasis.secondary,
               onPressed: _enableReminders,
             ),
           ],
