@@ -1,5 +1,5 @@
-// Smoke test: l'app se construit, le splash s'affiche puis route vers
-// l'onboarding (Supabase non initialise en test, le fallback est Invitation).
+// Smoke test: the app builds, the splash shows, then it routes to onboarding
+// (Supabase is not initialized in test, so the fallback is Invitation).
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,9 +13,26 @@ void main() {
     await tester.pumpWidget(const SpotAApp());
     expect(find.byType(SplashScreen), findsOneWidget);
 
-    // Declenche le timer du splash (1,8 s) puis laisse la navigation finir.
+    // Let the splash play its second, then the navigation finish.
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
+    expect(find.byType(InvitationScreen), findsOneWidget);
+  });
+
+  testWidgets('a tap cuts the splash short', (WidgetTester tester) async {
+    await tester.pumpWidget(const SpotAApp());
+
+    // Untouched, the splash is still there a fifth of the way in.
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    // Tapped, it routes without waiting out the rest of the beat. Pumped by
+    // hand rather than settled: pumpAndSettle would run the splash's own
+    // controller to its end and pass whether the tap worked or not. 200 plus
+    // 400 ms never reaches the 1000 ms beat.
+    await tester.tap(find.byType(SplashScreen));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(InvitationScreen), findsOneWidget);
   });
 }
