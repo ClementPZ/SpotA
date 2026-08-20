@@ -18,3 +18,21 @@ Future<void> shareInvite({
     ),
   );
 }
+
+// Nudge for a crew that already exists, sent from the crew page. NOT the
+// invite: telling somebody already in the crew to "join" it sends them looking
+// for a screen they went through weeks ago. This one carries the dare instead,
+// which is the only thing that gets anyone to open the app today.
+Future<void> shareNudge({
+  required String groupName,
+  String? promptText,
+}) {
+  final dare = promptText == null || promptText.isEmpty
+      ? 'a dare'
+      : '"spot $promptText"';
+  return SharePlus.instance.share(
+    ShareParams(
+      text: 'Today on Spot a: $dare. I am in. Your turn, $groupName.',
+    ),
+  );
+}

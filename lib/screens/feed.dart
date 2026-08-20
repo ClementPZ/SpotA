@@ -379,10 +379,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                 controller: _scroll,
                                 children: [
                                   ..._sections(text),
-                                  if (_firstToday) ...[
-                                    _firstSpotterPanel(text),
-                                    const SizedBox(height: 12),
-                                  ],
                                   if (_loadingMore)
                                     const Padding(
                                       padding: EdgeInsets.all(16),
@@ -403,24 +399,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               ),
               const SizedBox(height: 16),
               // Free capture to share with the crew, off today's prompt.
-              // Capped at kFreeSpotsPerDay, see config.
+              // Capped at kFreeSpotsPerDay, see config. SECONDARY: the crew
+              // panel closing today's section is the primary now, and two
+              // limes on a screen is no hierarchy at all.
               SpotButton(
                 label: _freeSpotLabel,
+                emphasis: SpotEmphasis.secondary,
                 onPressed:
                     _freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot,
               ),
-              // The first-spotter panel already carries the invite, so it
-              // is not repeated down here.
-              if (!_firstToday) ...[
-                const SizedBox(height: 12),
-                SpotButton(
-                  label: 'Invite a friend',
-                  emphasis: SpotEmphasis.secondary,
-                  onPressed: _groupName == null
-                      ? null
-                      : () => shareInvite(groupName: _groupName!),
-                ),
-              ],
               const SizedBox(height: 12),
               // The crew page is where a player lands every day after
               // posting, and it had no way back but the iOS swipe.
@@ -437,10 +424,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // You are in and nobody else is. An empty crew page reads as a broken
-  // app, so it names what happened and offers the two moves that fix it:
-  // pull the crew in, or arm the daily nudge so tomorrow is not missed.
-  Widget _firstSpotterPanel(TextTheme text) {
+  // Closes today's section, every day, not only when you are first. The app
+  // has no notification for "somebody posted" (SPEC section 11), so the only
+  // thing that fills a crew page is a player telling the others. This is the
+  // one place that asks, and it sits where the eye lands after today's grid.
+  Widget _crewPanel(TextTheme text, String? promptText) {
+    final first = _firstToday;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
@@ -451,23 +440,30 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text('First spot of the day.\nYours.', style: text.titleLarge),
+          Text(
+            first ? 'First spot of the day.\nYours.' : 'That is your crew,\nso far.',
+            style: text.titleLarge,
+          ),
           const SizedBox(height: 10),
           Text(
-            'Nobody else is in yet. Your crew shows up right here the '
-            'second they post.',
+            first
+                ? 'Nobody else is in yet. Your crew shows up right here the '
+                    'second they post.'
+                : 'The ones missing are not going to be reminded by the app. '
+                    'That part is yours.',
             style: text.bodySmall,
           ),
           const SizedBox(height: 18),
+          // Two different messages behind two different labels. Somebody who
+          // never joined is invited; somebody already in is handed the dare.
           SpotButton(
-            label: 'Go wake up your crew',
-            // Secondary, not primary: the page already has one primary at
-            // the bottom (Free spot), and two limes on a screen is no
-            // hierarchy at all.
-            emphasis: SpotEmphasis.secondary,
+            label: first ? 'Go wake up your crew' : 'Ping your crew',
             onPressed: _groupName == null
                 ? null
-                : () => shareInvite(groupName: _groupName!),
+                : () => first
+                    ? shareInvite(groupName: _groupName!)
+                    : shareNudge(
+                        groupName: _groupName!, promptText: promptText),
           ),
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
@@ -532,8 +528,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        if (date == _todayKey()) ...[
+          // The real dare, or null. _sectionText answers "Freestyle" for a day
+          // of free spots alone, and a nudge reading 'spot Freestyle' is worse
+          // than one carrying no dare at all.
+          _crewPanel(text, _todayPromptText(byDate[date]!)),
+          const SizedBox(height: 12),
+        ],
       ],
     ];
+  }
+
+  // That day's dare, or null when the section holds free spots alone.
+  String? _todayPromptText(List<MemberSpot> spots) {
+    for (final s in spots) {
+      if (!s.isFree) return s.promptText;
+    }
+    return null;
   }
 
   // The section label is that day's prompt, or Freestyle when the section

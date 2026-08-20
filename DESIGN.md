@@ -52,13 +52,19 @@ stops at the annotated screens.
 
 - **Got it** on How it works, **Free spot** and **go spot it**: violet to lime,
   each being the one action of its page.
-- **Go wake up your crew**, inside the first-spotter card on the crew page:
-  lime to violet. The page already carries a primary at the bottom, and the
-  card's old conditional tint (`_remindersOn ? self : spot`) is gone with it.
-  **This is the one that contradicts its mockup**, pages 9 to 11, where the
-  card CTA is lime. Deliberate: two limes on a page is no hierarchy.
-- **Turn on my daily nudge** and **Invite a friend**, same reasoning, lime to
-  violet.
+- **Turn on my daily nudge** and **Invite a friend**: lime to violet, the
+  card's old conditional tint (`_remindersOn ? self : spot`) gone with them.
+
+The crew card CTA went lime to violet the same day and **came back to lime on
+21 Aug**, which is where the mockup had it all along (pages 9 to 11). The rule
+that moved it, one lime per page, is not broken by the return: **Free spot
+stepped down to violet** in the same change, so the page still carries exactly
+one primary. What moved is which action deserves it. A crew page that nobody
+else has posted to is the failure this test is trying to avoid, and the only
+cure the app has is a player telling the others, so that is the loud button.
+The card also stopped being a first-spotter special case: it closes today's
+section every day, reading "Go wake up your crew" when you are alone and "Ping
+your crew" when you are not, behind two different share messages.
 
 ### Never seen running
 
