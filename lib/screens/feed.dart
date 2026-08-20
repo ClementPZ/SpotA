@@ -378,11 +378,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                             : ListView(
                                 controller: _scroll,
                                 children: [
+                                  ..._sections(text),
                                   if (_firstToday) ...[
                                     _firstSpotterPanel(text),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 12),
                                   ],
-                                  ..._sections(text),
                                   if (_loadingMore)
                                     const Padding(
                                       padding: EdgeInsets.all(16),
