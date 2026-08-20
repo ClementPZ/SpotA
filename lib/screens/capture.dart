@@ -343,8 +343,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
         crossAxisAlignment: centered ? .center : .start,
         children: [
           Padding(
-            // Right margin so the text never runs under the badge.
-            padding: EdgeInsets.only(right: centered ? 0 : 40),
+            // No margin reserved for the badge any more, it sits above the
+            // panel, so the title runs the full width.
+            padding: EdgeInsets.zero,
             child: Text.rich(
               TextSpan(
                 text: lead,
@@ -368,13 +369,16 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Top banner: full-width panel with the brand badge overlaid top right,
-  // as in the mockups, so the title can run edge to edge.
+  // Top banner: the brand badge on its OWN line above the panel, right
+  // aligned, as in the mockups. Overlaid on the panel it read as part of the
+  // title block and pinned itself to the top of the TITLE, not of the screen.
   Widget _header(Widget headerBox) {
-    return Stack(
+    return Column(
+      crossAxisAlignment: .stretch,
       children: [
+        Align(alignment: Alignment.centerRight, child: _badge()),
+        const SizedBox(height: 10),
         headerBox,
-        Positioned(top: 0, right: 0, child: _badge()),
       ],
     );
   }

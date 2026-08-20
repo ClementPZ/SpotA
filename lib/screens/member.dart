@@ -271,25 +271,22 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  // Full-width panel, badge overlaid top right.
-                  Stack(
-                    children: [
-                      _headerBox(text, m, intent),
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        // The badge follows the screen colour: the lime
-                        // variant on the selfy view, violet otherwise.
-                        child: SvgPicture.asset(
-                          _showSelfie
-                              ? 'assets/brand/spot_a_green.svg'
-                              : 'assets/brand/spot_a_default.svg',
-                          width: 36,
-                          height: 36,
-                        ),
-                      ),
-                    ],
+                  // The badge on its own line above the panel, right aligned.
+                  // Overlaid on the panel it read as part of the title block.
+                  // It follows the screen colour: the lime variant on the
+                  // selfy view, violet otherwise.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SvgPicture.asset(
+                      _showSelfie
+                          ? 'assets/brand/spot_a_lime.svg'
+                          : 'assets/brand/spot_a_default.svg',
+                      width: 36,
+                      height: 36,
+                    ),
                   ),
+                  const SizedBox(height: 10),
+                  _headerBox(text, m, intent),
                   // The counters moved up here once the CTA row became an
                   // icon rail: the icon carries MY vote, the chip carries the
                   // crew total.
@@ -345,8 +342,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         crossAxisAlignment: .start,
         children: [
           Padding(
-            // Right margin so the text never runs under the badge.
-            padding: const EdgeInsets.only(right: 40),
+            // No margin reserved for the badge any more, it sits above the
+            // panel, so the title runs the full width.
+            padding: EdgeInsets.zero,
             child: Text.rich(
               TextSpan(
                 text: "${m.displayName}'s ",
