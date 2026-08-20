@@ -40,6 +40,106 @@ Organizer. Every upload needs a build number nobody has used before, bump
 `version:` in pubspec.yaml. Everything App Store Connect asks for, from the
 privacy label to the age rating, is answered in [TESTFLIGHT.md](TESTFLIGHT.md).
 
+## Supabase
+
+Project `drirmimfzehlmsgeryys`, https://drirmimfzehlmsgeryys.supabase.co, set
+in [config.dart:5](lib/config.dart:5). The publishable key sits beside it and
+is safe client-side. **Never the service_role key, never the DB password.**
+
+### Migrations
+
+**Migrations go through the CLI from 20 Aug 2026 on**, `supabase db push`,
+never the SQL editor again. Seeds stay hand-pasted, they are data and not
+schema.
+
+- `supabase/migrations/` is CLI-timestamped from here on.
+  `20260820144030_baseline.sql` is 788 lines, the `db dump` plus the `spots`
+  bucket and its four `storage.objects` policies picked out by hand. The rest
+  of the `storage` schema is Supabase-managed and deliberately absent.
+- `supabase/_archive/migrations/` holds the twelve hand-pasted originals, 0001
+  to 0011, that the baseline replaced. **Worth reading**, they carry reasoning
+  a dump cannot express, in particular 0005 on the RLS recursion (Postgres
+  42P17) that `current_group_id()` exists to break. What each did: 0001 tables,
+  0002 RLS and RPCs, 0003 storage, 0004 create_group fix, 0005 players
+  recursion fix, 0006 spots delete, 0007 selfie_url, 0008 location and
+  favourites, 0009 free spot and validations, 0010 upvotes, 0011 feed index.
+- **The two files numbered 0005 were the same fix written twice**, same
+  `current_group_id()`, same four policies, one qualifying with `public.` and
+  the other not, both idempotent. Whichever was pasted, the resulting state is
+  identical, so which one is live has no answer and needs none. The baseline
+  absorbs both.
+- **The base had not drifted** when it was dumped: 7 tables, 4 functions, 21
+  policies (17 in `public`, 4 in `storage`), 3 indexes, identical to the twelve
+  files object by object. The one apparent gap, `spots.prompt_id` nullable in
+  the base against `not null` in 0001, is 0009 dropping the constraint for free
+  spots.
+- After a new migration, re-check over curl **as an authenticated user**: the
+  anon key alone reads nothing, every policy is `to authenticated`.
+
+CLI traps, met in order:
+
+- **`supabase link` needs `supabase login` first**, they are separate. The
+  login is a browser flow, the token lands in `~/.supabase/`, never the repo.
+- **`link` does NOT ask for the database password.** CLI 2.107 links off the
+  access token alone. Do not go regenerating the DB password for this.
+- **`migration repair` failed once on a keychain refusal**, "Access token not
+  provided" right after a successful `migration list`. The same command a
+  second time went through. Retry before debugging.
+- **Docker is required.** The first dump pulls the `supabase/postgres` image, a
+  few minutes. `db diff` needs it too for its shadow database.
+- CLI is 2.107.0 against 2.115.0 available. Not blocking, worth doing.
+
+### Seeds
+
+Seeds live in `supabase/seed/`. **Check the date range before every test run**,
+an empty Today screen reads like a feed bug.
+
+- `seed_crew.sql` is the demo crew "Clement's crew", code **C7B9C6**.
+- The English dares are `seed_prompts_august.sql` and
+  `seed_prompts_september.sql`, 62 rows covering 2026-08-15 to 2026-10-15 with
+  no gap, plus the older July files.
+- `seed_prompts_2026-08-15_2026-10-15.sql` is the three-language seed, 62 rows,
+  **written and not applied**. It is not additive: it rewrites the English
+  `text` of those rows, its English being a rewrite and not a copy (capitals
+  normalised, "one minute" became "60 seconds"). Clement reads the English
+  before it goes anywhere. See [I18N.md](I18N.md).
+- **These seeds upsert** (`on conflict (date) do update set text`). Re-pasting
+  an edited seed rewrites that day's prompt even if testers played it. Spots
+  survive, they key on prompt_id, but the dare they answered changes under
+  them. **Append a new file rather than editing a played day.**
+
+### Archive and purge
+
+`scripts/archive_and_purge.py`, stdlib only, reads the key from
+`SUPABASE_SERVICE_ROLE` and never writes it anywhere. `archive` dumps the seven
+tables plus every photo, `purge` refuses to run unless it re-verifies that
+archive file by file. It keeps `prompts` and drops the rest, auth users
+included: those outlive their player row and would pile up as ghosts.
+**Clement runs it, not Claude**, the key lives only in his shell. Archives land
+in `~/Documents/SpotA-archive-<timestamp>`.
+
+**The purge takes the demo crew with it.** Re-paste `seed_crew.sql` straight
+after, or the home screen has no crew left to join.
+
+## Devices
+
+- iPhone 17 simulator (iOS 26.5, `6A5D88E5-30EC-4755-84D4-0ACAB6F0CEE1`), the
+  dev surface. Screenshot with `xcrun simctl io booted screenshot <path>`.
+- iPhone "CPZ iPhone 16.2", `00008140-001E41AC3430801C`, bundle id
+  `com.spota.spota`. **CD5YW9T737 is the PAID team id**, it carried over when
+  the membership went paid, proof in [TESTFLIGHT.md](TESTFLIGHT.md). The
+  distribution certificate is invisible to `security find-identity`, which is
+  normal for cloud managed signing.
+- **To check an animation, record it and cut it into frames.** A screenshot
+  cannot catch a one second reveal and `simctl io tap` does not exist. What
+  works: `xcrun simctl io <udid> recordVideo --codec h264 --force out.mov` in
+  the background, launch, stop, then
+  `ffmpeg -i out.mov -vf "fps=24,scale=150:-1,tile=8x4" sheet.png` for a
+  contact sheet. To find the interesting window first, dump one averaged pixel
+  per frame with `-vf "fps=20,scale=1:1" -f rawvideo -pix_fmt rgb24` and look
+  for the colour. A debug build needs about two seconds before Flutter's first
+  frame, so record long and trim after.
+
 ## Traps (learned the hard way)
 
 - Supabase free tier PAUSES after roughly 7 idle days and the domain goes
@@ -73,7 +173,14 @@ Agent tooling, same lesson:
 | [SPEC.md](SPEC.md) | The product and its rules, timeless |
 | [HANDOFF.md](HANDOFF.md) | Current state and what to do next |
 | [TESTFLIGHT.md](TESTFLIGHT.md) | Distribution: submission answers and review triggers |
+| [DESIGN.md](DESIGN.md) | The visual system, the colour tokens and the open design calls |
+| [I18N.md](I18N.md) | The three-language plan, shipping in build 3 |
 | [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
 | `supabase/migrations/` | Source of truth for the schema, applied with `supabase db push` |
 | `supabase/_archive/migrations/` | The twelve hand-pasted migrations the baseline replaced, kept for their reasoning |
 | `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |
+| `supabase/seed/` | Demo crew and the daily dares, hand-pasted, never through the CLI |
+| `scripts/archive_and_purge.py` | Backs the base up and empties it, run by Clement only |
+
+`lib/screens/community.dart` and `lib/screens/smoke_test.dart` are **orphans**,
+nothing imports them. Kept, not deleted, and not worth exploring.

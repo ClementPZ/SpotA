@@ -1,0 +1,185 @@
+# DESIGN, the visual system and its open questions
+
+How Spot a looks and why. The calls that are settled, and the ones that are
+not. Product in [SPEC.md](SPEC.md), current state in [HANDOFF.md](HANDOFF.md),
+build and run in [README.md](README.md), languages in [I18N.md](I18N.md).
+
+## Two colour tokens, two different questions
+
+Both live in [theme.dart](lib/theme.dart), and they are the only names for
+these two colours anywhere, in code comments and in these docs alike: "violet"
+for `electricViolet` (`9922FF`, hue 272) and "lime" for `bratLime` (`CAFE00`,
+hue 72).
+
+- `SpotIntent { spot, self, system }`, violet / lime / white,
+  [theme.dart:15](lib/theme.dart:15). Accents only: prompt banner, crosshairs,
+  inset frames, distinctions. It answers "what is this about".
+- `SpotEmphasis { primary, secondary, system }`, lime / violet / white,
+  [theme.dart:23](lib/theme.dart:23). `SpotButton` takes this and nothing else,
+  default `primary`. It answers "how loud is this".
+
+The second enum landed on 20 Aug (`367ea53`, `a64cc37`, `ac9f918`) instead of
+a flip of the existing values, because the Design fix PDF inverts the two CTA
+colours without inverting the accents: on its pages 7 and 8 the prompt banner
+stays violet, the selfie inset frame stays lime, the spot inset frame stays
+violet, the 1ST SPOT badge stays violet. The inversion belongs to buttons alone.
+
+Because the default flipped from violet to lime, every outlined secondary has
+to say `secondary` out loud. Two did not before and now do: Retake spot in
+[capture.dart](lib/screens/capture.dart) and Save name in
+[profile.dart](lib/screens/profile.dart).
+
+## The Design fix pass, 20 Aug
+
+Source `~/Desktop/Design fix .pdf`, 11 pages, one phone screenshot per page
+with handwriting on top. Pages 5, 6, 9, 10 and 11 carry no annotation. The
+eight that do:
+
+| Page | Screen | Annotation | Outcome |
+|---|---|---|---|
+| 1 | Splash | animate the lime pin full screen | already built, `aad0327` and before |
+| 2 | Join the crew | "Inverser color token" | `a64cc37` |
+| 3 | Register, empty | "Yellow" on Join crew | `a64cc37` |
+| 4 | Register, filled | "Inverser bloc", toggle violet, CTA yellow | `ac9f918` and `367ea53` |
+| 7 | Capture, rear | "Check Accessibility AA minimum" | frozen, see below |
+| 7 | Capture, rear | "Yellow" on Share with crew | `a64cc37` |
+| 8 | Capture, selfie | "Yellow" then "Violet" on the two CTAs | `a64cc37` |
+
+### Four screens the PDF never annotated
+
+Confirmed with Clement on 20 Aug, a design system being worth nothing if it
+stops at the annotated screens.
+
+- **Got it** on How it works, **Free spot** and **go spot it**: violet to lime,
+  each being the one action of its page.
+- **Go wake up your crew**, inside the first-spotter card on the crew page:
+  lime to violet. The page already carries a primary at the bottom, and the
+  card's old conditional tint (`_remindersOn ? self : spot`) is gone with it.
+  **This is the one that contradicts its mockup**, pages 9 to 11, where the
+  card CTA is lime. Deliberate: two limes on a page is no hierarchy.
+- **Turn on my daily nudge** and **Invite a friend**, same reasoning, lime to
+  violet.
+
+### Never seen running
+
+No part of this pass has been on a phone or in a simulator. It is colour and
+ordering, so it carries little risk, but the Register reorder changes what the
+keyboard covers and that is worth one look.
+
+## Accessibility on the capture banner: measured, frozen, not fixed
+
+Page 7 asks for AA minimum on the translucent prompt panel. It fails today,
+and Clement chose on 20 Aug to leave it as is for now. The measurements, worst
+case being a white photo under the panel, so black at 45 percent gives a mid
+grey:
+
+| scrim | violet 9922FF | white | lime CAFE00 |
+|---|---|---|---|
+| 45 percent, today | **1.55:1** | 3.36:1 | 2.83:1 |
+| 55 percent | 1.10:1 | **4.74:1** | 3.99:1 |
+| opaque black | 4.03:1 | 21:1 | 17.69:1 |
+
+AA wants 4.5:1 for normal text and 3:1 for large. The panel title is 28px w800,
+so large. The "Add location" chip is 13px, so normal, and it fails too at
+3.36:1.
+
+**The violet cannot be saved by retinting it.** A lighter violet was tried
+across the whole ramp to white and peaks around 2:1 on that scrim, because the
+scrim is a mid grey and nothing violet separates from a mid grey. The fork is
+real, and none of the three options is chosen:
+
+1. Title all white, scrim to 55 percent, violet kept on the zigzag only, which
+   is decorative and out of scope for the criterion. White reaches 4.74:1.
+2. Accent in lime, scrim to 55 percent. 3.99:1, passes large text, but lime now
+   means "press me" two centimetres lower.
+3. Opaque black panel, violet kept. 4.03:1, passes large text and nothing else,
+   and the photo stops showing through.
+
+In all three the scrim goes to 55 percent, which fixes the chip on the way.
+
+## The violet and lime retint, committed but still a test
+
+Committed 19 Aug as `863dea8`, and still a test rather than a settled
+decision. The spot colour took `9922FF` and the self colour took the old lime
+`CAFE00`. The 6 SVGs in `assets/brand` were remapped the same way, C8FF00 and
+CAFE00 to 9922FF, 00F500 to CAFE00. Three things to weigh before judging it:
+
+- **The 15 AppIcon PNGs are done**, regenerated 19 Aug in `224f526`. A pixel
+  remap is clean here: every one of the 1024's 478 colours sits on the
+  lime-black or green-black axis, worst fit error 1/255. **Saved in RGB on
+  purpose**, the 1024 marketing icon is rejected at upload if it carries an
+  alpha channel.
+- **The token names were fixed 20 Aug** (`7167070`). `billiesGreen` became
+  `bratLime` and the old `bratLime` became `electricViolet`. The name
+  `bratLime` changes colour, so the rename ran in a forced order,
+  `bratLime` to `electricViolet` first, with a check that none survived in
+  between: the other order repaints the app with no analyzer error. 48
+  insertions for 48 deletions, no colour moved. The prose caught up the same
+  day in `aad0327`, and the last asset name in `670407b`.
+- **Contrast is the real cost.** Black on 9922FF is 4.0:1 against 14:1 for the
+  old green: fine on 20px bold CTAs, under the 4.5:1 AA floor for small violet
+  text. The two offenders went out with `kFavoritesEnabled`, so nothing violet
+  under 20px ships today. Violet also muddies faster than lime when the
+  disabled state lerps toward `surfaceButton`.
+
+Backing it out is `git revert 863dea8`, which also takes the launch screen back
+to white. The cheapest window is before build 2 is uploaded: a build number is
+consumed on upload and not on build, so a retint rebuilds as 1.0.0+2 with
+nothing lost.
+
+## The splash reveal
+
+`8b41c41`, 20 Aug. The splash opens full lime, which is the pin of the brand
+mark blown up past the screen edges, then shrinks and travels from the centre
+into its place in the icon over one second, uncovering the finished page. The
+page below is composed on the first frame and never moves, nothing crossfades.
+
+- [pin_path.dart](lib/pin_path.dart) carries the droplet outline lifted from
+  `spot_a_icon.svg`, **without the small counter inside the head**: that
+  counter is a hole, and a hole big enough to cover a phone shows the page
+  through it. The painted pin is never taken away either, so the counter is
+  absent for as long as the splash lives, which is the price of having no
+  visible swap.
+- The reveal **interpolates log k rather than k**, otherwise a thirty fold
+  collapse spends four fifths of its range in the first quarter and snaps.
+- The splash beat drops 1800 to 1000 ms, a tap cuts it short, and routing waits
+  on a completer rather than a timer so the tap can short it.
+- **Lottie was studied and turned down**: the reveal is a track matte, the weak
+  spot of the Flutter port, a fixed composition size moves the logo's landing
+  point across screen ratios, and a JSON freezes the colours away from
+  theme.dart.
+
+Seen frame by frame off an iPhone 17 simulator recording, never on the device.
+The recording recipe is in [README.md](README.md).
+
+## Headers, three of them not one
+
+`a7c4d2e`. The brand badge left the title block:
+[screen_header.dart](lib/widgets/screen_header.dart) covers
+the seven screens on black, and the translucent panel in both capture (review,
+selfy) and member (a crew member's spot) places its badge itself. It used to be
+`Positioned` in a Stack around the title, which pins it to the top of the TITLE
+and not of the screen, so it moved whenever the title wrapped. Now alone on a
+right aligned line above it, mockup position, and the 40 and 48 point right
+margins that only existed to keep text from under it are gone, so a long dare
+or pseudo runs full width. Costs about 48 points of height everywhere. All five
+headers were validated on the phone, 20 Aug.
+
+## Still open
+
+- **`logo.svg` has a violet pin** where `applogo.svg`, `spot_a_default.svg` and
+  `spot_a_icon.svg` all carry a lime one. It looks like a casualty of the
+  19 Aug remap, which sent `CAFE00` to `9922FF`. **Nothing in `lib` references
+  it**, so no screen is wrong today, but if it is a source for the AppIcon or
+  for an export it is the odd one out. Found in the 20 Aug naming audit,
+  deliberately not changed.
+- **Never seen running**: the member page action rail (24 gap between icons,
+  picked over the mockup's 30) and the two p.3 changes, `cancel_outlined` at
+  the top of the rail and no FREE badge on a free spot's tile.
+- The "Validated spot" chip stays violet even in the selfy view.
+- **Launch screen white flash is fixed**, 19 Aug with the retint.
+  `backgroundColor` in
+  [LaunchScreen.storyboard](ios/Runner/Base.lproj/LaunchScreen.storyboard) is
+  0.6/0.133/1, matching [splash.dart](lib/screens/splash.dart) painting with
+  `electricViolet`. The three LaunchImage PNGs are still Flutter 1x1
+  placeholders, so the first frame is a flat colour with no logo.

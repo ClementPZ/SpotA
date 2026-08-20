@@ -1,7 +1,8 @@
 # SpotA, product spec
 
 What the product is and the rules that do not move. Current state lives in
-HANDOFF.md, working rules in CLAUDE.md.
+[HANDOFF.md](HANDOFF.md), working rules in [CLAUDE.md](CLAUDE.md), the visual
+system in [DESIGN.md](DESIGN.md), the language plan in [I18N.md](I18N.md).
 
 ## 1. Concept
 
@@ -39,6 +40,12 @@ a decision before the app reaches external testers.
 - **In-session capture only.** No gallery import, the point is that you went.
 - **Two separate images, not a composite.** `spot_url` and `selfie_url`, and
   a tap swaps which one is full screen.
+- **The selfie is mandatory**, decided 19 Aug 2026. Two images is the concept,
+  and the review screen used to offer "Add selfy" as a choice, so half of it
+  was skippable. The rear shot now chains straight into the front camera and
+  Share is guarded on the pair. The cost is real and worth watching over a
+  14 day test: a player too shy to shoot themselves used to post anyway, and
+  now does not.
 - **UI copy is English**, including for French-speaking players.
 
 ## 5. Screens
@@ -53,6 +60,11 @@ a decision before the app reaches external testers.
 - **Member page**: one photo full screen, the other inset, a tap swaps them.
   The selfy view turns the whole screen lime while the spot view stays violet,
   so the screen takes the colour of whatever it is showing.
+- **Rules**, between Joined and Today, and again from the profile. The game
+  used to be explained only in the invite message, which nobody re-reads once
+  they are in.
+- **Profile**, off Today: pseudo, crew, daily nudge, rules. A mistyped pseudo
+  used to be carried for the whole test with no way to fix it.
 
 ## 6. Game mechanics
 
@@ -61,14 +73,31 @@ preference. That last one is what favourites are for.
 
 - **Peer validation** answers "is this really today's prompt?". One vote per
   player per spot, never on your own. My vote and the crew's verdict are
-  deliberately separate, a threshold turns the second one on.
+  deliberately separate, a threshold turns the second one on. **The threshold
+  is 2**: 10 testers at half participation leave 4 possible voters, so 2 is
+  reachable without being automatic.
 - **`1ST SPOT`**: first in the community to spot a given prompt.
 - **`TOP SPOT`**: most upvoted on a prompt. One upvote per player per prompt,
   and casting it elsewhere moves it rather than adding a second.
 - A spot can earn both badges but wears a single frame, `TOP SPOT` winning.
 - **Favourite**: a private bookmark, invisible to everyone else.
 - **Free spot**: a capture outside today's prompt. Excluded from every
-  distinction, since without a prompt there is no contest to win.
+  distinction, since without a prompt there is no contest to win. **Two a
+  day.** The button carries the allowance, "Free spot (0/2)", then a real
+  countdown once spent. The reset is local midnight, so a flat "24 hours"
+  would be wrong for anyone who did not spend their last one at midnight.
+- **The crew counter on Today**: how many crew members are already in on
+  today's prompt, hidden at zero. It reads BEFORE you post, which is the
+  point, and it is the lever the whole test is meant to measure. It does make
+  the client-side-only gate visible, which is accepted.
+
+Every implementation call lives as a comment next to the code it explains, the
+one place it cannot go stale: the ranking queries and the tie break in
+[rankings.dart](lib/rankings.dart), the atomic `set_upvote` RPC in
+[member.dart](lib/screens/member.dart), the threshold and the two caps in
+[config.dart](lib/config.dart), and the two-stage permission dance in
+[notifications.dart](lib/notifications.dart). **None of it has been tested
+with real players.**
 
 ## 7. Data
 
@@ -116,6 +145,21 @@ today, but the duty of care stands regardless.
 - **Streak**: intended from day one, never implemented. No trace in the code.
 - **Clue**: a hint in white under the prompt title. Needs a migration and
   hand-written content for every day.
+
+Open technical work, none of it started:
+
+- **No image cache**, and `cached_network_image` is NOT the drop-in fix it
+  looks like: the feed signs a fresh URL per photo per refresh, so a
+  URL-keyed cache never hits. Keying on the storage path is real work.
+- **No in-app account deletion, and no leaving a crew.** Tolerated in
+  TestFlight, refused at App Store submission for any app that creates
+  accounts. Deletion is by email today and the privacy policy says so. The
+  profile screen is the obvious home for both.
+- **Notification when a crew member posts**, asked for 19 Aug 2026 and not
+  built. It cannot be local: the device has no way to learn that somebody
+  else posted. It needs an APNs key, a device token stored per install, an
+  Edge Function on insert into `spots`, and an App Privacy label update, a
+  push token being an identifier. The crew counter on Today stands in for it.
 
 ## 11. Out of MVP scope
 
