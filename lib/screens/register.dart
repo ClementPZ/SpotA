@@ -112,24 +112,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 labelRest: 'the crew',
               ),
               const SizedBox(height: 32),
-              TextField(
-                controller: _pseudoController,
-                onChanged: (_) => setState(() {}),
-                autocorrect: false,
-                style: text.bodyMedium,
-                decoration: spotInputDecoration(
-                  context,
-                  hint: 'Your pseudo',
-                  prefixText: '@',
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Your username, visible by your crew. '
-                'No personal info needed.',
-                style: text.bodySmall,
-              ),
-              const SizedBox(height: 40),
+              // Age gate first, pseudo second. The gate is a condition to
+              // read and accept, the pseudo is a choice to make: reading
+              // then choosing is the order the screen is played in, and it
+              // leaves the last field the player touches right above the
+              // CTA it unlocks.
               SpotTitle(
                 lead: "I'm ",
                 rest: 'older than\n13 yo',
@@ -151,6 +138,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onChanged: (v) => setState(() => _ageConfirmed = v),
                   ),
                 ],
+              ),
+              const SizedBox(height: 40),
+              TextField(
+                controller: _pseudoController,
+                onChanged: (_) => setState(() {}),
+                autocorrect: false,
+                style: text.bodyMedium,
+                decoration: spotInputDecoration(
+                  context,
+                  hint: 'Your pseudo',
+                  prefixText: '@',
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Your username, visible by your crew. '
+                'No personal info needed.',
+                style: text.bodySmall,
               ),
               const Spacer(),
               SpotButton(
