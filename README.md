@@ -74,5 +74,6 @@ Agent tooling, same lesson:
 | [HANDOFF.md](HANDOFF.md) | Current state and what to do next |
 | [TESTFLIGHT.md](TESTFLIGHT.md) | Distribution: submission answers and review triggers |
 | [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
-| `supabase/migrations/` | Source of truth for the schema, applied by hand |
+| `supabase/migrations/` | Source of truth for the schema, applied with `supabase db push` |
+| `supabase/_archive/migrations/` | The twelve hand-pasted migrations the baseline replaced, kept for their reasoning |
 | `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |
