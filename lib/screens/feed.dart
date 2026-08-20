@@ -399,12 +399,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               ),
               const SizedBox(height: 16),
               // Free capture to share with the crew, off today's prompt.
-              // Capped at kFreeSpotsPerDay, see config. SECONDARY: the crew
-              // panel closing today's section is the primary now, and two
-              // limes on a screen is no hierarchy at all.
+              // Capped at kFreeSpotsPerDay, see config. PRIMARY: it is the one
+              // thing this page lets you make, and the crew card above sends a
+              // message rather than opening a camera.
               SpotButton(
                 label: _freeSpotLabel,
-                emphasis: SpotEmphasis.secondary,
                 onPressed:
                     _freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot,
               ),
@@ -456,8 +455,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           const SizedBox(height: 18),
           // Two different messages behind two different labels. Somebody who
           // never joined is invited; somebody already in is handed the dare.
+          // Secondary: the page keeps its one primary at the bottom, and the
+          // lime version was tried on 21 Aug and read worse.
           SpotButton(
             label: first ? 'Go wake up your crew' : 'Ping your crew',
+            emphasis: SpotEmphasis.secondary,
             onPressed: _groupName == null
                 ? null
                 : () => first
