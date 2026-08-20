@@ -74,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen>
   void _measureAndStart() {
     final box = _iconKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) {
-      // Nothing to aim at. Better a splash with no reveal than a yellow
+      // Nothing to aim at. Better a splash with no reveal than a lime
       // screen that never opens.
       debugPrint('[splash] icon not laid out, skipping the reveal');
       _finish();
@@ -226,7 +226,7 @@ class _PinRevealPainter extends CustomPainter {
       ..isAntiAlias = true;
 
     // Before the icon has been laid out there is nothing to aim at, so the
-    // screen is plain yellow. That IS the reveal's first frame.
+    // screen is plain lime. That IS the reveal's first frame.
     final head = restingHead;
     if (head == null) {
       canvas.drawRect(Offset.zero & size, paint);
@@ -241,7 +241,7 @@ class _PinRevealPainter extends CustomPainter {
 
     // log k, not k. A thirty fold collapse interpolated on k spends four
     // fifths of its range in the first quarter of the beat and reads as a
-    // snap. On log k the yellow edge keeps a steady apparent speed, which
+    // snap. On log k the lime edge keeps a steady apparent speed, which
     // is what makes one second enough.
     final scale = math.exp((1 - progress) * math.log(maxScale));
     final at = Offset.lerp(centre, head, progress)!;

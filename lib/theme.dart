@@ -76,7 +76,7 @@ abstract final class SpotDistinctions {
 
   // One flat brand colour each, replacing the five-stop gradients. At tile
   // size a gradient read as a smudge, and the mockups call for a plain
-  // yellow border on the top spot.
+  // lime border on the top spot.
   // Null means no frame. Single entry point, like SpotColors.forIntent.
   static Color? colorFor(SpotDistinction d) => switch (d) {
         SpotDistinction.none => null,

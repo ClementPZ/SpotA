@@ -12,8 +12,8 @@ import '../theme.dart';
 
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
-// The flow: full-screen rear camera with a lime reticle, then the front
-// camera straight away ("Spot ... yourself", green reticle, "Spot me" CTA),
+// The flow: full-screen rear camera with a violet reticle, then the front
+// camera straight away ("Spot ... yourself", lime reticle, "Spot me" CTA),
 // then "Spotted!" shows the selfie with Add / Back / Retake, then the review
 // holding both, the selfie inset, tap to swap.
 // THE SELFIE IS NOT OPTIONAL. Two images is the concept (SPEC section 4), and
@@ -21,7 +21,7 @@ import '../theme.dart';
 // camera is the next step rather than an offer, the review is only ever
 // reached with both photos in hand, and Share cannot fire without them.
 // On the review, Retake always applies to whichever photo is large.
-// Colours: the spot is lime, the selfie is green, Back is system.
+// Colours: the spot is violet, the selfie is lime, Back is system.
 // The simulator has no camera, so it generates sample photos.
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key, this.prompt, required this.groupId});
@@ -290,7 +290,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.dispose();
   }
 
-  // "Spot ... a" in lime, remainder white (rear camera). Free spot reads
+  // "Spot ... a" in violet, remainder white (rear camera). Free spot reads
   // freestyle.
   (String, String) _promptParts() {
     final promptText = widget.prompt?['text'] as String? ?? '';
@@ -303,7 +303,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return (lead, rest);
   }
 
-  // "Spotted a" in lime, remainder white (review). Free spot reads
+  // "Spotted a" in violet, remainder white (review). Free spot reads
   // freestyle.
   (String, String) _spottedParts() {
     final promptText = widget.prompt?['text'] as String? ?? '';
@@ -437,7 +437,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   // Tappable inset on the review: the other photo, its border coloured by
-  // what it holds (green for a selfie, lime for a spot). That border is the
+  // what it holds (lime for a selfie, violet for a spot). That border is the
   // container background showing through the padding, so the clip can never
   // eat it.
   Widget _inset(Uint8List bytes, SpotIntent intent) {
@@ -498,7 +498,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   Widget _cameraBody() {
     final controller = _controller!;
     final isRear = _stage == _Stage.rear;
-    // Target screen lime, selfie screen green, per the colour rules.
+    // Target screen violet, selfie screen lime, per the colour rules.
     final intent = isRear ? SpotIntent.spot : SpotIntent.self;
     final (lead, rest) = _promptParts();
     return Stack(
@@ -749,7 +749,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 }
 
 // The reticle from the Capture / Selfy mockups: a thin cross in the screen
-// colour, lime on the target and green on the selfie.
+// colour, violet on the target and lime on the selfie.
 class _Crosshair extends StatelessWidget {
   const _Crosshair({required this.color});
 

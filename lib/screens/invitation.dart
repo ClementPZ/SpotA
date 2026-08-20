@@ -10,8 +10,8 @@ import 'register.dart';
 // Landing screen ("Join the crew" mockup). You arrive as if you had just
 // tapped Clement's invite link, so the crew is already known (seeded) and
 // there is no code to type.
-// CTAs: join, which runs the signup flow, in lime, and share the invite, in
-// green. A player only sees this screen once, the splash sends them to Today
+// CTAs: join, which runs the signup flow, in violet, and share the invite,
+// in lime. A player only sees this screen once, the splash sends them to Today
 // on every later launch.
 class InvitationScreen extends StatelessWidget {
   const InvitationScreen({super.key});

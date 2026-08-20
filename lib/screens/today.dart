@@ -203,7 +203,7 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
       );
     } else {
-      // First word in lime, as in the mockup (a | happy dog doing...).
+      // First word in violet, as in the mockup (a | happy dog doing...).
       final space = promptText.indexOf(' ');
       final lead =
           space == -1 ? promptText : promptText.substring(0, space + 1);
@@ -219,7 +219,7 @@ class _TodayScreenState extends State<TodayScreen> {
             ],
             const Spacer(),
             if (_spotted) ...[
-              // Viewing the crew's spots is about the spot, so lime.
+              // Viewing the crew's spots is about the spot, so violet.
               SpotButton(
                 label: 'See crew spots',
                 onPressed: _openFeed,
@@ -239,7 +239,7 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
-              // Same slot the crew page used for its album entry. Yellow
+              // Same slot the crew page used for its album entry. Lime
               // because the profile is about you, and because violet at this
               // size sits under the contrast floor.
               Align(

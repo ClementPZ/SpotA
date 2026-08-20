@@ -334,7 +334,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Your crew', reverse: true),
-              // Favourites album. Private bookmarks, so green for self.
+              // Favourites album. Private bookmarks, so lime for self.
               if (kFavoritesEnabled)
                 Align(
                   alignment: Alignment.centerRight,
@@ -461,7 +461,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           const SizedBox(height: 18),
           SpotButton(
             label: 'Go wake up your crew',
-            // Yellow once the nudge is already armed, since inviting is then
+            // Lime once the nudge is already armed, since inviting is then
             // the only move left on this screen.
             intent: _remindersOn ? SpotIntent.self : SpotIntent.spot,
             onPressed: _groupName == null

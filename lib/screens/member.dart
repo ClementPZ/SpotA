@@ -64,8 +64,8 @@ class MemberSpot {
 // screen, the other inset, and a tap swaps them. The display name carries
 // the member colour. A favourite is a private bookmark. Your own spot can be
 // deleted, row and files together.
-// The selfy view turns EVERYTHING green (title, zigzag, brand badge, icons)
-// while the spot view stays lime: the screen takes the colour of whatever it
+// The selfy view turns EVERYTHING lime (title, zigzag, brand badge, icons)
+// while the spot view stays violet: the screen takes the colour of whatever
 // is showing.
 class MemberSpotScreen extends StatefulWidget {
   const MemberSpotScreen({
@@ -278,8 +278,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
                       Positioned(
                         top: 0,
                         right: 0,
-                        // The badge follows the screen colour: the green
-                        // variant on the selfy view, lime otherwise.
+                        // The badge follows the screen colour: the lime
+                        // variant on the selfy view, violet otherwise.
                         child: SvgPicture.asset(
                           _showSelfie
                               ? 'assets/brand/spot_a_green.svg'
@@ -388,7 +388,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     );
   }
 
-  // The spot cleared kValidationThreshold, so the crew validated it. Lime,
+  // The spot cleared kValidationThreshold, so the crew validated it. Violet,
   // because this is a fact about the target, not about you.
   Widget _validatedChip(TextTheme text, int count) {
     return Container(
@@ -415,7 +415,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   }
 
   // The crew total while the threshold is still out of reach. Neutral on
-  // purpose: this is a running count, not yet a fact about play. The lime
+  // purpose: this is a running count, not yet a fact about play. The violet
   // chip is.
   Widget _countChip(TextTheme text, IconData icon, int count) {
     return Container(
