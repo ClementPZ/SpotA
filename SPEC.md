@@ -51,7 +51,7 @@ a decision before the app reaches external testers.
   front camera flips to you, then review and share. Geotag optional.
 - **Crew page**: the feed, grouped by day.
 - **Member page**: one photo full screen, the other inset, a tap swaps them.
-  The selfy view turns the whole screen green while the spot view stays lime,
+  The selfy view turns the whole screen lime while the spot view stays violet,
   so the screen takes the colour of whatever it is showing.
 
 ## 6. Game mechanics
