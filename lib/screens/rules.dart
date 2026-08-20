@@ -56,6 +56,11 @@ class RulesScreen extends StatelessWidget {
                     _rule(text, '3', 'Post to see.',
                         'The crew page stays shut until your own spot '
                         'is in.'),
+                    // Written off the constant so the rule cannot drift from
+                    // the cap the crew page actually enforces.
+                    _rule(text, '4', 'Bonus spots.',
+                        'Off-dare, any time, $kFreeSpotsPerDay a day. They '
+                        'land on the crew page all the same.'),
                     const SizedBox(height: 28),
                     Text('On someone else\'s spot',
                         style: text.titleLarge
@@ -67,7 +72,7 @@ class RulesScreen extends StatelessWidget {
                     if (kFavoritesEnabled)
                       _legend(text, Icons.favorite, 'Keep it in your album.'),
                     _legend(text, Icons.cancel_outlined,
-                        'Bin it. Only ever your own.'),
+                        'Delete your post. Never anyone else\'s.'),
                   ],
                 ),
               ),

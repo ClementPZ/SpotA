@@ -14,7 +14,7 @@ import '../theme.dart';
 // mockups).
 // The flow: full-screen rear camera with a violet reticle, then the front
 // camera straight away ("Spot ... yourself", lime reticle, "Spot me" CTA),
-// then "Spotted!" shows the selfie with Add / Back / Retake, then the review
+// then "Spotted!" shows the selfie with Validate / Back / Retake, then review
 // holding both, the selfie inset, tap to swap.
 // THE SELFIE IS NOT OPTIONAL. Two images is the concept (SPEC section 4), and
 // an Add selfy button on the review made half of it skippable. So the front
@@ -49,7 +49,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   String? _cameraError;
   Uint8List? _rear;
   Uint8List? _selfie;
-  // The selfie just taken, waiting on Add / Retake / Back.
+  // The selfie just taken, waiting on Validate / Retake / Back.
   Uint8List? _pendingSelfie;
   // Review state: the selfie is the large one, after tapping the inset.
   bool _showSelfieBig = false;
@@ -676,7 +676,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 ),
                 const SizedBox(height: 12),
                 SpotButton(
-                  label: 'Add',
+                  // "Add" read as one more optional step, which the selfie
+                  // stopped being on 19 Aug. It confirms a shot now.
+                  label: 'Validate selfy',
                   emphasis: SpotEmphasis.primary,
                   onPressed: _acceptSelfie,
                 ),
