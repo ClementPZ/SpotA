@@ -14,7 +14,13 @@ import 'rules.dart';
 // Not spotted yet, the CTA sends them to capture. Already spotted, the crew
 // feed unlocks. That gate is enforced app-side only, see RLS 0002.
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, this.autoOpenFeed = false});
+
+  // Set by the splash on a cold start. A player who already posted today
+  // has nothing left to answer here, so the crew page is where they belong.
+  // Today still mounts UNDERNEATH rather than being skipped, which is what
+  // keeps the crew page's "Back to today" from popping into nothing.
+  final bool autoOpenFeed;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -28,6 +34,10 @@ class _TodayScreenState extends State<TodayScreen> {
   // How many OTHER crew members are already in on today's prompt. This is
   // the whole lever: seeing it before you have posted is the point.
   int _crewSpotted = 0;
+  // autoOpenFeed fires once and only once. _openFeed() calls _load() again
+  // on the way back, so without this flag closing the crew page would just
+  // reopen it.
+  bool _autoOpened = false;
 
   @override
   void initState() {
@@ -105,6 +115,11 @@ class _TodayScreenState extends State<TodayScreen> {
     // gone: Today is the dare, not a settings page. The switch lives in the
     // profile.
     await syncReminder();
+    if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
+      _autoOpened = true;
+      if (!mounted) return;
+      await _openFeed();
+    }
   }
 
   Future<void> _openFeed() async {

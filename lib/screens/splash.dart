@@ -110,13 +110,20 @@ class _SplashScreenState extends State<SplashScreen>
   // the invite screen. The lookup runs UNDER the reveal rather than after
   // it, so a fast network costs nothing. A slow one holds the last frame,
   // which a tap cannot shorten.
+  //
+  // autoOpenFeed hands a player who ALREADY posted today straight on to the
+  // crew page: the dare has nothing left to ask them, and Today would just
+  // be a screen to tap through. Today decides it, not the splash, because
+  // Today already runs that query. Nothing extra happens here.
   Future<void> _route() async {
     final results = await Future.wait<Object?>([_done.future, _hasCrew()]);
     if (!mounted) return;
     final resume = results[1] == true;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => resume ? const TodayScreen() : const InvitationScreen(),
+        builder: (_) => resume
+            ? const TodayScreen(autoOpenFeed: true)
+            : const InvitationScreen(),
       ),
     );
   }
