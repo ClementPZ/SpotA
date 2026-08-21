@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../config.dart';
+import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/spot_title.dart';
 
 // One crew spot: signed photos from the private bucket, plus what the feed
 // needs (day and prompt text), what deletion needs (bucket paths), and what
@@ -124,7 +126,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       if (!mounted) return;
       setState(() => _fav = !next);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Favorite failed: $e')));
+          .showSnackBar(SnackBar(
+              content: Text(
+                  AppLocalizations.of(context)!.memberFavoriteFailed('$e'))));
     }
   }
 
@@ -159,7 +163,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         _valCount += next ? -1 : 1;
       });
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Validation failed: $e')));
+          .showSnackBar(SnackBar(
+              content: Text(
+                  AppLocalizations.of(context)!.memberValidationFailed('$e'))));
     }
   }
 
@@ -195,7 +201,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
         _upCount += next ? -1 : 1;
       });
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Upvote failed: $e')));
+          .showSnackBar(SnackBar(
+              content: Text(
+                  AppLocalizations.of(context)!.memberUpvoteFailed('$e'))));
     }
   }
 
@@ -203,16 +211,16 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this spot?'),
-        content: const Text('Removes your spot and its photos for the crew.'),
+        title: Text(AppLocalizations.of(context)!.memberDeleteTitle),
+        content: Text(AppLocalizations.of(context)!.memberDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context)!.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context)!.commonDelete),
           ),
         ],
       ),
@@ -233,7 +241,9 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+          .showSnackBar(SnackBar(
+              content: Text(
+                  AppLocalizations.of(context)!.memberDeleteFailed('$e'))));
       return;
     }
     if (!mounted) return;
@@ -330,6 +340,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   // Translucent full-width panel: name in white, spot/selfy in the accent.
   Widget _headerBox(TextTheme text, MemberSpot m, SpotIntent intent) {
     final accent = SpotColors.forIntent(intent);
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -347,14 +358,13 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
             padding: EdgeInsets.zero,
             child: Text.rich(
               TextSpan(
-                text: "${m.displayName}'s ",
-                style: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
-                children: [
-                  TextSpan(
-                    text: _showSelfie ? 'selfy' : 'spot',
-                    style: text.titleLarge?.copyWith(color: accent),
-                  ),
-                ],
+                children: spotSpans(
+                  _showSelfie
+                      ? l10n.memberSelfieTitle(m.displayName)
+                      : l10n.memberSpotTitle(m.displayName),
+                  base: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
+                  accent: text.titleLarge?.copyWith(color: accent),
+                ),
               ),
             ),
           ),
@@ -389,6 +399,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   // The spot cleared kValidationThreshold, so the crew validated it. Violet,
   // because this is a fact about the target, not about you.
   Widget _validatedChip(TextTheme text, int count) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -401,7 +412,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
           const Icon(Icons.check, size: 16, color: SpotColors.blackBrat),
           const SizedBox(width: 6),
           Text(
-            'Validated spot · $count',
+            l10n.memberValidated(count),
             style: text.bodySmall?.copyWith(
               color: SpotColors.blackBrat,
               fontWeight: FontWeight.w700,

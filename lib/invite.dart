@@ -1,21 +1,23 @@
 import 'package:share_plus/share_plus.dart';
 
+import 'l10n/app_localizations.dart';
+
 // Invite message sent through the share sheet (WhatsApp, SMS, copy...).
 // The message carries NO code: there is no code entry screen in the beta,
 // the app joins the seeded crew on its own, so telling someone to type one
 // sends them hunting for a field that does not exist. inviteCode stays in
 // the signature for the day joining becomes real, alongside the deep link
 // that comes with the domain and universal links.
+// Both messages leave the app, so they follow the SENDER's language. The
+// caller hands over its AppLocalizations rather than this file reaching for
+// a BuildContext it does not have.
 Future<void> shareInvite({
+  required AppLocalizations l10n,
   required String groupName,
   String? inviteCode,
 }) {
   return SharePlus.instance.share(
-    ShareParams(
-      text: 'Join "$groupName" on Spot a! One dare a day: find it, shoot it, '
-          'post it to the crew. Nobody sees anyone else\'s spot until '
-          'theirs is in.',
-    ),
+    ShareParams(text: l10n.inviteMessage(groupName)),
   );
 }
 
@@ -24,15 +26,14 @@ Future<void> shareInvite({
 // for a screen they went through weeks ago. This one carries the dare instead,
 // which is the only thing that gets anyone to open the app today.
 Future<void> shareNudge({
+  required AppLocalizations l10n,
   required String groupName,
   String? promptText,
 }) {
   final dare = promptText == null || promptText.isEmpty
-      ? 'a dare'
-      : '"spot $promptText"';
+      ? l10n.nudgeDareFallback
+      : l10n.nudgeDare(promptText);
   return SharePlus.instance.share(
-    ShareParams(
-      text: 'Today on Spot a: $dare. I am in. Your turn, $groupName.',
-    ),
+    ShareParams(text: l10n.nudgeMessage(dare, groupName)),
   );
 }

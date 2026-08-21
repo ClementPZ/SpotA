@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 import '../rankings.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_tile.dart';
@@ -93,6 +94,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     });
   }
 
+  // Read through a getter rather than captured up front: _toSpot runs after
+  // an await, and State.context stays valid as long as the screen is mounted.
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
+
   MemberSpot _toSpot(
     Map<String, dynamic> r,
     Map<String, String> signed,
@@ -113,7 +118,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       id: id,
       playerId: r['player_id'] as String,
       displayName:
-          (r['players'] as Map?)?['display_name'] as String? ?? 'A mate',
+          (r['players'] as Map?)?['display_name'] as String? ??
+              _l10n.commonAMate,
       spotUrl: signed[r['photo_url'] as String]!,
       spotPath: r['photo_url'] as String,
       selfieUrl:
@@ -122,7 +128,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       location: r['location'] as String?,
       promptDate: (prompt?['date'] as String?) ??
           (created.length >= 10 ? created.substring(0, 10) : ''),
-      promptText: (prompt?['text'] as String?) ?? 'Freestyle',
+      promptText: (prompt?['text'] as String?) ?? _l10n.commonFreestyle,
       isFree: prompt == null,
       validationCount: voters.length,
       validatedByMe: voters.contains(uid),
@@ -152,6 +158,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -162,7 +169,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'Favorites', reverse: true),
+              ScreenHeader(label: l10n.favoritesHeader, reverse: true),
               const SizedBox(height: 16),
               Expanded(
                 child: _loading
@@ -174,8 +181,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     : _spots.isEmpty
                         ? Center(
                             child: Text(
-                              'No favorites yet.\nTap the heart on a spot '
-                              'to keep it here.',
+                              l10n.favoritesEmpty,
                               style: text.bodyMedium,
                               textAlign: TextAlign.center,
                             ),
@@ -197,7 +203,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
               const SizedBox(height: 16),
               SpotButton(
-                label: 'Back to crew',
+                label: l10n.favoritesBack,
                 emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed: () => Navigator.of(context).pop(),

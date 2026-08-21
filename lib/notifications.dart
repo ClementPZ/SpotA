@@ -10,10 +10,13 @@
 // fires either way. Accepted for the closed test.
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
+import 'l10n/app_localizations.dart';
 
 // When the reminder fires, local time. One edit to move the whole ritual.
 const int kReminderHour = 12;
@@ -143,22 +146,37 @@ Future<void> openNotificationSettings() async {
   }
 }
 
+// The reminder is scheduled outside any widget, so there is no BuildContext
+// to read the copy from. Resolve the device languages against what the app
+// actually ships, then load the delegate by hand. Going through
+// supportedLocales rather than taking the first device locale is what keeps
+// a phone set to German on English instead of throwing.
+Future<AppLocalizations> _strings() {
+  final locale = basicLocaleListResolution(
+    WidgetsBinding.instance.platformDispatcher.locales,
+    AppLocalizations.supportedLocales,
+  );
+  return AppLocalizations.delegate.load(locale);
+}
+
 Future<void> _scheduleDailyReminder() async {
   try {
+    final l10n = await _strings();
     await _plugin.zonedSchedule(
       id: _kReminderId,
+      // Brand name, never translated.
       title: 'Spot a',
-      body: "Today's spot is live. Go find it.",
+      body: l10n.notificationBody,
       scheduledDate: _nextReminder(),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _kChannelId,
-          'Daily reminder',
-          channelDescription: 'The one nudge a day, when the new spot opens.',
+          l10n.notificationChannelName,
+          channelDescription: l10n.notificationChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: DarwinNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
       ),
       // Inexact keeps us clear of SCHEDULE_EXACT_ALARM, which Google reviews
       // and which needs a runtime grant. A nudge drifting a few minutes costs

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme.dart';
+import 'spot_title.dart';
 
 // Shared header for the screens on black: violet label, logo badge, zigzag.
 // The default badge is the Figma "Type=Default" component (violet square,
@@ -11,15 +12,15 @@ class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
     super.key,
     required this.label,
-    this.labelRest,
     this.reverse = false,
     this.trailing,
   });
 
+  // Marked title: what sits between asterisks is violet, the rest is white.
+  // Per the "Join the crew" mockups: Join in violet, the remainder in white,
+  // written '*Join* the crew'. One string rather than two, so a translator
+  // can move the violet word instead of being stuck with the English order.
   final String label;
-  // Rest of the label, in white. Per the "Join the crew" mockups: Join in
-  // violet, the remainder in white.
-  final String? labelRest;
   final bool reverse;
   // Optional entry point parked at the right end of the title line, the
   // profile on the crew page being the first one. Null everywhere else,
@@ -56,18 +57,12 @@ class ScreenHeader extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  text: label,
                   style: titleStyle,
-                  children: labelRest == null
-                      ? null
-                      : [
-                          TextSpan(
-                            text: ' $labelRest',
-                            style: titleStyle?.copyWith(
-                              color: SpotColors.white,
-                            ),
-                          ),
-                        ],
+                  children: spotSpans(
+                    label,
+                    base: titleStyle?.copyWith(color: SpotColors.white),
+                    accent: titleStyle,
+                  ),
                 ),
               ),
             ),

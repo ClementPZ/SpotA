@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../invite.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
@@ -28,6 +29,7 @@ class InvitationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -38,19 +40,20 @@ class InvitationScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'Join', labelRest: 'the crew'),
+              ScreenHeader(label: l10n.invitationHeader),
               const SizedBox(height: 32),
-              const SpotTitle(lead: 'Join ', rest: demoCrewName),
+              SpotTitle.marked(l10n.invitationTitle(demoCrewName)),
               const Spacer(),
               SpotButton(
-                label: 'Join crew',
+                label: l10n.invitationJoinCta,
                 onPressed: () => _join(context),
               ),
               const SizedBox(height: 12),
               SpotButton(
-                label: 'Share invite',
+                label: l10n.commonShareInvite,
                 emphasis: SpotEmphasis.secondary,
-                onPressed: () => shareInvite(groupName: demoCrewName),
+                onPressed: () =>
+                    shareInvite(l10n: l10n, groupName: demoCrewName),
               ),
             ],
           ),

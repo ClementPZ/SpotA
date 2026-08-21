@@ -6,9 +6,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../photo.dart';
 import '../theme.dart';
+import '../widgets/spot_title.dart';
 
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
@@ -97,7 +99,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     } catch (e) {
       if (!mounted) return;
       debugPrint('[capture] camera init failed: $e');
-      setState(() => _cameraError = _cameraMessage(e));
+      setState(() => _cameraError = _cameraMessage(_l10n, e));
       return;
     }
     if (!mounted) return;
@@ -109,14 +111,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   // A refused permission reads differently from a camera that merely failed:
   // one is fixed in Settings, the other by trying again.
-  static String _cameraMessage(Object e) {
+  static String _cameraMessage(AppLocalizations l10n, Object e) {
     final denied = e is CameraException &&
         e.code.toLowerCase().contains('accessdenied');
-    return denied
-        ? 'Spot a needs the camera to play.\nTurn it on in Settings, '
-            'Spot a, Camera, then come back.'
-        : 'The camera could not start.\nTry again.';
+    return denied ? l10n.captureCameraDenied : l10n.captureCameraFailed;
   }
+
+  // Read through a getter rather than captured up front: most of these run
+  // after an await, and State.context stays valid while mounted.
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
   Future<void> _retryCamera() async {
     setState(() => _cameraError = null);
@@ -158,7 +161,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         _stage = _Stage.selfieReview;
       });
     } catch (e) {
-      _snack('Capture failed: $e');
+      _snack(_l10n.captureFailed('$e'));
     }
   }
 
@@ -274,7 +277,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      _snack('Could not share your spot: $e');
+      _snack(_l10n.captureShareFailed('$e'));
       setState(() => _stage = _Stage.review);
     }
   }
@@ -290,30 +293,34 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.dispose();
   }
 
-  // "Spot ... a" in violet, remainder white (rear camera). Free spot reads
-  // freestyle.
-  (String, String) _promptParts() {
+  // Splits the dare into its first word and the remainder. The first word
+  // rides with the accented prefix, the rest stays white, as in the mockups.
+  // The dare comes from the database and is never translated.
+  (String, String) _dareParts() {
     final promptText = widget.prompt?['text'] as String? ?? '';
-    if (promptText.isEmpty) return ('Spot ... ', 'freestyle');
     final space = promptText.indexOf(' ');
-    final lead = space == -1
-        ? 'Spot ... $promptText'
-        : 'Spot ... ${promptText.substring(0, space + 1)}';
-    final rest = space == -1 ? '' : promptText.substring(space + 1);
-    return (lead, rest);
+    if (space == -1) return (promptText, '');
+    return (promptText.substring(0, space + 1), promptText.substring(space + 1));
   }
 
-  // "Spotted a" in violet, remainder white (review). Free spot reads
+  // "Spot ... a" accented, remainder white (rear camera). Free spot reads
   // freestyle.
-  (String, String) _spottedParts() {
-    final promptText = widget.prompt?['text'] as String? ?? '';
-    if (promptText.isEmpty) return ('Spotted ', 'freestyle');
-    final space = promptText.indexOf(' ');
-    final lead = space == -1
-        ? 'Spotted $promptText'
-        : 'Spotted ${promptText.substring(0, space + 1)}';
-    final rest = space == -1 ? '' : promptText.substring(space + 1);
-    return (lead, rest);
+  String _promptTitle() {
+    if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
+      return _l10n.captureSpotTitleFree;
+    }
+    final (lead, rest) = _dareParts();
+    return _l10n.captureSpotTitle(lead, rest);
+  }
+
+  // "Spotted a" accented, remainder white (review). Free spot reads
+  // freestyle.
+  String _spottedTitle() {
+    if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
+      return _l10n.captureSpottedTitleFree;
+    }
+    final (lead, rest) = _dareParts();
+    return _l10n.captureSpottedTitle(lead, rest);
   }
 
   Widget _badge() => SvgPicture.asset(
@@ -324,8 +331,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   // The mockups' translucent panel: two-tone title with a matching zigzag.
   Widget _headerBox({
-    required String lead,
-    String rest = '',
+    required String marked,
     required SpotIntent intent,
     bool centered = false,
   }) {
@@ -348,16 +354,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
             padding: EdgeInsets.zero,
             child: Text.rich(
               TextSpan(
-                text: lead,
-                style: text.titleLarge?.copyWith(color: accent),
-                children: [
-                  if (rest.isNotEmpty)
-                    TextSpan(
-                      text: rest,
-                      style: text.titleLarge
-                          ?.copyWith(color: SpotColors.pureWhite),
-                    ),
-                ],
+                children: spotSpans(
+                  marked,
+                  base: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
+                  accent: text.titleLarge?.copyWith(color: accent),
+                ),
               ),
               textAlign: centered ? TextAlign.center : TextAlign.start,
             ),
@@ -400,7 +401,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
             const Icon(Icons.place, size: 16, color: SpotColors.pureWhite),
             const SizedBox(width: 6),
             Text(
-              _location ?? 'Add location',
+              _location ?? _l10n.captureAddLocation,
               style: text.bodySmall?.copyWith(color: SpotColors.pureWhite),
             ),
           ],
@@ -414,23 +415,23 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add a location'),
+        title: Text(_l10n.captureLocationDialogTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            hintText: 'Where did you spot it?',
+          decoration: InputDecoration(
+            hintText: _l10n.captureLocationHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(_l10n.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Save'),
+            child: Text(_l10n.commonSave),
           ),
         ],
       ),
@@ -467,7 +468,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   Widget build(BuildContext context) {
     Widget body;
     if (_stage == _Stage.sharing) {
-      body = _centered('Sharing your spot...');
+      body = _centered(_l10n.captureSharing);
     } else if (_stage == _Stage.review) {
       body = _reviewBody();
     } else if (_stage == _Stage.selfieReview) {
@@ -477,7 +478,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     } else if (_cameraError != null) {
       body = _cameraErrorBody(_cameraError!);
     } else if (!_ready) {
-      body = _centered('Starting camera...');
+      body = _centered(_l10n.captureStarting);
     } else {
       body = _cameraBody();
     }
@@ -504,7 +505,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final isRear = _stage == _Stage.rear;
     // Target screen violet, selfie screen lime, per the colour rules.
     final intent = isRear ? SpotIntent.spot : SpotIntent.self;
-    final (lead, rest) = _promptParts();
+    final title = _promptTitle();
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -529,16 +530,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
               children: [
                 _header(
                   isRear
-                      ? _headerBox(lead: lead, rest: rest, intent: intent)
+                      ? _headerBox(marked: title, intent: intent)
                       : _headerBox(
-                          lead: 'Spot ... ',
-                          rest: 'yourself',
+                          marked: _l10n.captureSelfieTitle,
                           intent: intent,
                         ),
                 ),
                 const Spacer(),
                 SpotButton(
-                  label: isRear ? 'Spot it' : 'Spot me',
+                  label: isRear
+                      ? _l10n.captureShutterSpot
+                      : _l10n.captureShutterSelfie,
                   emphasis: SpotEmphasis.primary,
                   onPressed: _shutter,
                 ),
@@ -546,7 +548,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 // Only the selfie stage used to carry this, so a player who
                 // opened the rear camera by mistake was stuck.
                 SpotButton(
-                  label: 'Back',
+                  label: _l10n.commonBack,
                   emphasis: SpotEmphasis.system,
                   variant: SpotButtonVariant.text,
                   onPressed: isRear
@@ -567,7 +569,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final selfie = _selfie;
     final showSelfie = _showSelfieBig && selfie != null;
     final big = showSelfie ? selfie : _rear!;
-    final (lead, rest) = _spottedParts();
+    final title = _spottedTitle();
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -582,7 +584,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               crossAxisAlignment: .stretch,
               children: [
                 _header(
-                  _headerBox(lead: lead, rest: rest, intent: SpotIntent.spot),
+                  _headerBox(marked: title, intent: SpotIntent.spot),
                 ),
                 const Spacer(),
                 Row(
@@ -602,20 +604,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 // with a selfie in hand, and this keeps it true if a new
                 // path into it ever appears.
                 SpotButton(
-                  label: 'Share with crew',
+                  label: _l10n.captureShareWithCrew,
                   onPressed: selfie == null ? null : _finish,
                 ),
                 const SizedBox(height: 12),
                 if (showSelfie)
                   SpotButton(
-                    label: 'Retake selfy',
+                    label: _l10n.captureRetakeSelfie,
                     emphasis: SpotEmphasis.secondary,
                     variant: SpotButtonVariant.outlined,
                     onPressed: _openSelfieCam,
                   )
                 else
                   SpotButton(
-                    label: 'Retake spot',
+                    label: _l10n.captureRetakeSpot,
                     emphasis: SpotEmphasis.secondary,
                     variant: SpotButtonVariant.outlined,
                     onPressed: _retakeSpot,
@@ -647,7 +649,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               children: [
                 _header(
                   _headerBox(
-                    lead: 'Spotted!',
+                    marked: _l10n.captureSelfieDone,
                     intent: SpotIntent.self,
                     centered: true,
                   ),
@@ -657,7 +659,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   children: [
                     Expanded(
                       child: SpotButton(
-                        label: 'Back',
+                        label: _l10n.commonBack,
                         emphasis: SpotEmphasis.system,
                         variant: SpotButtonVariant.text,
                         onPressed: _discardSelfie,
@@ -666,7 +668,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: SpotButton(
-                        label: 'Retake',
+                        label: _l10n.captureRetake,
                         emphasis: SpotEmphasis.secondary,
                         variant: SpotButtonVariant.outlined,
                         onPressed: _openSelfieCam,
@@ -678,7 +680,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 SpotButton(
                   // "Add" read as one more optional step, which the selfie
                   // stopped being on 19 Aug. It confirms a shot now.
-                  label: 'Validate selfy',
+                  label: _l10n.captureValidateSelfie,
                   emphasis: SpotEmphasis.primary,
                   onPressed: _acceptSelfie,
                 ),
@@ -694,7 +696,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // spinner that never resolves.
   Widget _cameraErrorBody(String message) {
     final text = Theme.of(context).textTheme;
-    final (lead, rest) = _promptParts();
+    final title = _promptTitle();
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -705,15 +707,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
           crossAxisAlignment: .stretch,
           children: [
             _header(
-              _headerBox(lead: lead, rest: rest, intent: SpotIntent.spot),
+              _headerBox(marked: title, intent: SpotIntent.spot),
             ),
             const Spacer(),
             Text(message, style: text.bodyMedium, textAlign: TextAlign.center),
             const SizedBox(height: 24),
-            SpotButton(label: 'Try again', onPressed: _retryCamera),
+            SpotButton(label: _l10n.captureTryAgain, onPressed: _retryCamera),
             const SizedBox(height: 12),
             SpotButton(
-              label: 'Back',
+              label: _l10n.commonBack,
               emphasis: SpotEmphasis.system,
               variant: SpotButtonVariant.text,
               onPressed: () => Navigator.of(context).pop(),
@@ -726,7 +728,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Widget _sampleBody() {
     final text = Theme.of(context).textTheme;
-    final (lead, rest) = _promptParts();
+    final title = _promptTitle();
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -737,17 +739,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
           crossAxisAlignment: .stretch,
           children: [
             _header(
-              _headerBox(lead: lead, rest: rest, intent: SpotIntent.spot),
+              _headerBox(marked: title, intent: SpotIntent.spot),
             ),
             const Spacer(),
             Text(
-              'This device has no camera (simulator).\n'
-              'Use a sample photo to demo the flow.',
+              _l10n.captureNoCamera,
               style: text.bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            SpotButton(label: 'Use a sample photo', onPressed: _useSample),
+            SpotButton(
+                label: _l10n.captureUseSample, onPressed: _useSample),
           ],
         ),
       ),

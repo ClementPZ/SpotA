@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../invite.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import 'today.dart';
@@ -30,6 +31,7 @@ class CommunityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -37,7 +39,9 @@ class CommunityScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'Your crew'),
+              // ORPHAN screen, left in English on purpose: nothing imports
+              // it, so no player ever reads these strings. See I18N.md.
+              const ScreenHeader(label: '*Your crew*'),
               const SizedBox(height: 32),
               Text(groupName, style: text.displayMedium),
               const SizedBox(height: 40),
@@ -54,7 +58,8 @@ class CommunityScreen extends StatelessWidget {
                 label: 'Share invite',
                 emphasis: SpotEmphasis.secondary,
                 onPressed: () =>
-                    shareInvite(groupName: groupName, inviteCode: inviteCode),
+                    shareInvite(l10n: l10n, groupName: groupName,
+                        inviteCode: inviteCode),
               ),
               const SizedBox(height: 4),
               TextButton.icon(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 import '../notifications.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
@@ -158,10 +159,12 @@ class _TodayScreenState extends State<TodayScreen> {
       // The crew lookup failed, which is a network problem rather than a
       // player who never joined. The bare message was a dead end, so it
       // carries a retry now.
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Could not reach your crew.'),
-          action: SnackBarAction(label: 'Retry', onPressed: () { _load(); }),
+          content: Text(l10n.todayCrewError),
+          action: SnackBarAction(
+              label: l10n.commonRetry, onPressed: () { _load(); }),
         ),
       );
       return;
@@ -181,20 +184,17 @@ class _TodayScreenState extends State<TodayScreen> {
   // How many of the crew are already in, shown under the dare. Nothing at
   // zero: "0 of your crew" reads as a dead app on day one, and the empty
   // case has its own screen on the crew page.
-  Widget _crewLine(TextTheme text) {
+  Widget _crewLine(TextTheme text, AppLocalizations l10n) {
     return Text.rich(
       TextSpan(
-        text: '$_crewSpotted',
-        style: text.bodyMedium?.copyWith(
-          color: SpotColors.electricViolet,
-          fontWeight: FontWeight.w800,
-        ),
-        children: [
-          TextSpan(
-            text: ' of your crew already spotted it.',
-            style: text.bodyMedium,
+        children: spotSpans(
+          l10n.todayCrewSpotted(_crewSpotted),
+          base: text.bodyMedium,
+          accent: text.bodyMedium?.copyWith(
+            color: SpotColors.electricViolet,
+            fontWeight: FontWeight.w800,
           ),
-        ],
+        ),
       ),
     );
   }
@@ -202,6 +202,7 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     final promptText = _prompt?['text'] as String?;
 
     Widget body;
@@ -216,12 +217,12 @@ class _TodayScreenState extends State<TodayScreen> {
         child: Column(
           crossAxisAlignment: .start,
           children: [
-            Text('Nothing to\nspot today', style: text.displayMedium),
+            Text(l10n.todayEmptyTitle, style: text.displayMedium),
             const SizedBox(height: 12),
-            Text('Check back tomorrow.', style: text.bodySmall),
+            Text(l10n.todayEmptyBody, style: text.bodySmall),
             const Spacer(),
             SpotButton(
-              label: 'Retry',
+              label: l10n.commonRetry,
               emphasis: SpotEmphasis.system,
               variant: SpotButtonVariant.outlined,
               onPressed: _load,
@@ -242,17 +243,17 @@ class _TodayScreenState extends State<TodayScreen> {
             SpotTitle(lead: lead, rest: rest),
             if (_crewSpotted > 0) ...[
               const SizedBox(height: 20),
-              _crewLine(text),
+              _crewLine(text, l10n),
             ],
             const Spacer(),
             if (_spotted) ...[
               // Viewing the crew's spots is about the spot, so violet.
               SpotButton(
-                label: 'See crew spots',
+                label: l10n.todaySeeCrewSpots,
                 onPressed: _openFeed,
               ),
             ] else
-              SpotButton(label: 'Go spot it', onPressed: _spotIt),
+              SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
           ],
         ),
       );
@@ -265,7 +266,7 @@ class _TodayScreenState extends State<TodayScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'Today, spot ...', reverse: true),
+              ScreenHeader(label: l10n.todayHeader, reverse: true),
               // Same slot the crew page used for its album entry, two
               // entries wide now. Not on the title line like the crew page:
               // 'Today, spot ...' at 28px leaves no room beside it. Both
@@ -278,7 +279,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     onPressed: _openRules,
                     icon: const Icon(Icons.help_outline, size: 16,
                         color: SpotColors.pureWhite),
-                    label: Text('Rules',
+                    label: Text(l10n.commonRules,
                         style: text.bodySmall
                             ?.copyWith(color: SpotColors.pureWhite)),
                   ),
@@ -286,7 +287,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     onPressed: _openProfile,
                     icon: const Icon(Icons.person, size: 16,
                         color: SpotColors.pureWhite),
-                    label: Text('Profile',
+                    label: Text(l10n.commonProfile,
                         style: text.bodySmall
                             ?.copyWith(color: SpotColors.pureWhite)),
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
@@ -49,9 +50,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool get _canSubmit => _pseudo.isNotEmpty && _ageConfirmed && !_submitting;
 
-  String get _submitLabel {
-    if (_submitting) return widget.intent.isJoin ? 'Joining...' : 'Creating...';
-    return widget.intent.isJoin ? 'Join crew' : 'Create crew';
+  String _submitLabel(AppLocalizations l10n) {
+    if (_submitting) {
+      return widget.intent.isJoin
+          ? l10n.registerSubmittingJoin
+          : l10n.registerSubmittingCreate;
+    }
+    return widget.intent.isJoin
+        ? l10n.registerSubmitJoin
+        : l10n.registerSubmitCreate;
   }
 
   Future<void> _createAccount() async {
@@ -87,10 +94,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       final message = e is PostgrestException &&
               e.message.contains('invalid invite code')
-          ? 'Invalid invite code, check with your friends.'
-          : 'Something went wrong, try again. ($e)';
+          ? l10n.registerInvalidCode
+          : l10n.registerGenericError('$e');
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
       setState(() => _submitting = false);
@@ -100,6 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -108,8 +117,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: .start,
             children: [
               ScreenHeader(
-                label: widget.intent.isJoin ? 'Join' : 'Create',
-                labelRest: 'the crew',
+                label: widget.intent.isJoin
+                    ? l10n.registerHeaderJoin
+                    : l10n.registerHeaderCreate,
               ),
               const SizedBox(height: 32),
               // Age gate first, pseudo second. The gate is a condition to
@@ -117,21 +127,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // then choosing is the order the screen is played in, and it
               // leaves the last field the player touches right above the
               // CTA it unlocks.
-              SpotTitle(
-                lead: "I'm ",
-                rest: 'older than\n13 yo',
+              SpotTitle.marked(
+                l10n.registerAgeTitle,
                 style: text.displaySmall,
               ),
               const SizedBox(height: 12),
-              Text(
-                'You must be at least 13 years old to use Spot a '
-                'and join crews.',
-                style: text.bodySmall,
-              ),
+              Text(l10n.registerAgeBody, style: text.bodySmall),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Text('I confirm', style: text.bodyMedium),
+                  Text(l10n.registerAgeConfirm, style: text.bodyMedium),
                   const Spacer(),
                   Switch(
                     value: _ageConfirmed,
@@ -147,25 +152,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: text.bodyMedium,
                 decoration: spotInputDecoration(
                   context,
-                  hint: 'Your pseudo',
+                  hint: l10n.registerPseudoHint,
                   prefixText: '@',
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Your username, visible by your crew. '
-                'No personal info needed.',
-                style: text.bodySmall,
-              ),
+              Text(l10n.registerPseudoHelp, style: text.bodySmall),
               const Spacer(),
               SpotButton(
-                label: _submitLabel,
+                label: _submitLabel(l10n),
                 onPressed: _canSubmit ? _createAccount : null,
               ),
               const SizedBox(height: 12),
               // Tertiary system CTA, centred under Join crew.
               SpotButton(
-                label: 'Back',
+                label: l10n.commonBack,
                 emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed:

@@ -6,6 +6,7 @@ import '../invite.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../rankings.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_tile.dart';
@@ -185,14 +186,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // countdown rather than a flat "24 hours": the cap resets at local
   // midnight, so "24 hours" would be wrong for everyone who did not spend
   // their last one at midnight exactly.
+  // Read through a getter rather than captured up front: several builders
+  // below run after an await, and State.context stays valid while mounted.
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
+
   String get _freeSpotLabel {
     if (_freeSpotsUsed < kFreeSpotsPerDay) {
-      return 'Free spot ($_freeSpotsUsed/$kFreeSpotsPerDay)';
+      return _l10n.feedFreeSpot(_freeSpotsUsed, kFreeSpotsPerDay);
     }
     final now = DateTime.now();
     final left = DateTime(now.year, now.month, now.day + 1).difference(now);
-    final away = left.inHours >= 1 ? '${left.inHours}h' : '${left.inMinutes}min';
-    return 'Next free spot in $away';
+    // Two messages rather than one with a unit glued on: 'h' and 'min' are
+    // not the same abbreviations in every language.
+    return left.inHours >= 1
+        ? _l10n.feedFreeSpotHours(left.inHours)
+        : _l10n.feedFreeSpotMinutes(left.inMinutes);
   }
 
   // One page of the group's spots, all days mixed and newest first, with
@@ -267,7 +275,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       id: id,
       playerId: r['player_id'] as String,
       displayName:
-          (r['players'] as Map?)?['display_name'] as String? ?? 'A mate',
+          (r['players'] as Map?)?['display_name'] as String? ??
+              _l10n.commonAMate,
       spotUrl: signed[r['photo_url'] as String]!,
       spotPath: r['photo_url'] as String,
       selfieUrl:
@@ -277,7 +286,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       // Free spot: no prompt, so it files under the day it was created.
       promptDate: (prompt?['date'] as String?) ??
           (created.length >= 10 ? created.substring(0, 10) : ''),
-      promptText: (prompt?['text'] as String?) ?? 'Freestyle',
+      promptText: (prompt?['text'] as String?) ?? _l10n.commonFreestyle,
       isFree: prompt == null,
       validationCount: voters.length,
       validatedByMe: voters.contains(_uid),
@@ -333,6 +342,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = _l10n;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -344,7 +354,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             crossAxisAlignment: .start,
             children: [
               ScreenHeader(
-                label: 'Your crew',
+                label: l10n.feedHeader,
                 reverse: true,
                 // The same entry Today carries, so the profile is one tap
                 // from both pages a player actually lives on. White like
@@ -353,7 +363,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   onPressed: _openProfile,
                   icon: const Icon(Icons.person, size: 16,
                       color: SpotColors.pureWhite),
-                  label: Text('Profile',
+                  label: Text(l10n.commonProfile,
                       style: text.bodySmall
                           ?.copyWith(color: SpotColors.pureWhite)),
                 ),
@@ -370,7 +380,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       color: SpotColors.bratLime,
                     ),
                     label: Text(
-                      'Favorites',
+                      l10n.feedFavorites,
                       style: text.bodySmall
                           ?.copyWith(color: SpotColors.bratLime),
                     ),
@@ -393,7 +403,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                 children: [
                                   const SizedBox(height: 80),
                                   Text(
-                                    'No spots yet.\nPull to refresh.',
+                                    l10n.feedEmpty,
                                     style: text.bodyMedium,
                                     textAlign: TextAlign.center,
                                   ),
@@ -435,7 +445,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               // The crew page is where a player lands every day after
               // posting, and it had no way back but the iOS swipe.
               SpotButton(
-                label: 'Back to today',
+                label: l10n.feedBackToToday,
                 emphasis: SpotEmphasis.system,
                 variant: SpotButtonVariant.text,
                 onPressed: () => Navigator.of(context).pop(),
@@ -453,6 +463,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // one place that asks, and it sits where the eye lands after today's grid.
   Widget _crewPanel(TextTheme text, String? promptText) {
     final first = _firstToday;
+    final l10n = _l10n;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
@@ -464,16 +475,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         crossAxisAlignment: .stretch,
         children: [
           Text(
-            first ? 'First spot of the day.\nYours.' : 'That is your crew,\nso far.',
+            first ? l10n.feedPanelFirstTitle : l10n.feedPanelTitle,
             style: text.titleMedium,
           ),
           const SizedBox(height: 10),
           Text(
-            first
-                ? 'Nobody else is in yet. Your crew shows up right here the '
-                    'second they post.'
-                : 'The ones missing are not going to be reminded by the app. '
-                    'That part is yours.',
+            first ? l10n.feedPanelFirstBody : l10n.feedPanelBody,
             style: text.bodySmall,
           ),
           const SizedBox(height: 18),
@@ -483,15 +490,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           // bottom, the lime version was tried on 21 Aug and read worse, and
           // filled violet still made the card the loudest thing on screen.
           SpotButton(
-            label: first ? 'Go wake up your crew' : 'Ping your crew',
+            label: first ? l10n.feedPanelFirstCta : l10n.feedPanelCta,
             emphasis: SpotEmphasis.secondary,
             variant: SpotButtonVariant.outlined,
             onPressed: _groupName == null
                 ? null
                 : () => first
-                    ? shareInvite(groupName: _groupName!)
+                    ? shareInvite(l10n: l10n, groupName: _groupName!)
                     : shareNudge(
-                        groupName: _groupName!, promptText: promptText),
+                        l10n: l10n,
+                        groupName: _groupName!,
+                        promptText: promptText),
           ),
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
@@ -499,7 +508,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             // notification this app has is the daily reminder, and copy that
             // promises more than the build does is a lie to a tester.
             SpotButton(
-              label: 'Turn on my daily nudge',
+              label: l10n.feedEnableNudge,
               emphasis: SpotEmphasis.secondary,
               onPressed: _enableReminders,
             ),
@@ -581,13 +590,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     for (final s in spots) {
       if (!s.isFree) return s.promptText;
     }
-    return 'Freestyle';
+    return _l10n.commonFreestyle;
   }
 
   String _dayLabel(String date) {
-    if (date == _todayKey()) return 'Today';
+    if (date == _todayKey()) return _l10n.feedToday;
     final parts = date.split('-');
     if (parts.length != 3) return date;
+    // Still English, deliberately. The right fix is intl's DateFormat, which
+    // changes the rendering ('21 Aug' becomes 'Aug 21' in English) and has no
+    // business riding along in a string extraction. I18N.md step 2.
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',

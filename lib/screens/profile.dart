@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 import '../notifications.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import 'rules.dart';
@@ -80,12 +81,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _savedPseudo = next;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Name updated.')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.profileNameUpdated)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+          .showSnackBar(SnackBar(
+              content:
+                  Text(AppLocalizations.of(context)!.profileSaveFailed('$e'))));
     }
     if (!mounted) return;
     setState(() => _saving = false);
@@ -109,6 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     final at = '$kReminderHour:${kReminderMinute.toString().padLeft(2, '0')}';
     return Scaffold(
       body: SafeArea(
@@ -124,12 +128,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               : Column(
                   crossAxisAlignment: .start,
                   children: [
-                    const ScreenHeader(label: 'Your', labelRest: 'profile'),
+                    ScreenHeader(label: l10n.profileHeader),
                     const SizedBox(height: 28),
                     Expanded(
                       child: ListView(
                         children: [
-                          Text('Your pseudo', style: text.bodySmall),
+                          Text(l10n.profilePseudoLabel, style: text.bodySmall),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _pseudoController,
@@ -138,22 +142,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: text.bodyMedium,
                             decoration: spotInputDecoration(
                               context,
-                              hint: 'Your pseudo',
+                              hint: l10n.profilePseudoHint,
                               prefixText: '@',
                             ),
                           ),
                           const SizedBox(height: 12),
                           SpotButton(
-                            label: _saving ? 'Saving...' : 'Save name',
+                            label:
+                                _saving ? l10n.profileSaving : l10n.profileSave,
                             emphasis: SpotEmphasis.secondary,
                             variant: SpotButtonVariant.outlined,
                             onPressed:
                                 _dirty && !_saving ? _savePseudo : null,
                           ),
                           const SizedBox(height: 32),
-                          Text('Your crew', style: text.bodySmall),
+                          Text(l10n.profileCrewLabel, style: text.bodySmall),
                           const SizedBox(height: 6),
-                          Text(_groupName ?? 'Unknown', style: text.bodyMedium),
+                          Text(_groupName ?? l10n.profileCrewUnknown,
+                              style: text.bodyMedium),
                           const SizedBox(height: 32),
                           Row(
                             children: [
@@ -161,10 +167,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: Column(
                                   crossAxisAlignment: .start,
                                   children: [
-                                    Text('Daily nudge',
+                                    Text(l10n.profileNudgeLabel,
                                         style: text.bodyMedium),
                                     const SizedBox(height: 2),
-                                    Text('One a day at $at, nothing else.',
+                                    Text(l10n.profileNudgeBody(at),
                                         style: text.bodySmall),
                                   ],
                                 ),
@@ -177,7 +183,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           const SizedBox(height: 32),
                           SpotButton(
-                            label: 'Read the rules again',
+                            label: l10n.profileReadRules,
                             emphasis: SpotEmphasis.secondary,
                             variant: SpotButtonVariant.outlined,
                             onPressed: () => Navigator.of(context).push(
@@ -192,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 16),
                     SpotButton(
-                      label: 'Back',
+                      label: l10n.commonBack,
                       emphasis: SpotEmphasis.system,
                       variant: SpotButtonVariant.text,
                       onPressed: () => Navigator.of(context).pop(),

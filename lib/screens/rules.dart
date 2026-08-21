@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import 'today.dart';
@@ -33,6 +34,7 @@ class RulesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -43,45 +45,38 @@ class RulesScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'How it', labelRest: 'works'),
+              ScreenHeader(label: l10n.rulesHeader),
               const SizedBox(height: 28),
               Expanded(
                 child: ListView(
                   children: [
-                    _rule(text, '1', 'One dare a day.',
-                        'The same one for your whole crew, every day.'),
-                    _rule(text, '2', 'Both cameras.',
-                        'What you spotted, then your face. Shot on the '
-                        'spot, never from your camera roll.'),
-                    _rule(text, '3', 'Post to see.',
-                        'The crew page stays shut until your own spot '
-                        'is in.'),
+                    _rule(text, '1', l10n.rulesOneTitle, l10n.rulesOneBody),
+                    _rule(text, '2', l10n.rulesTwoTitle, l10n.rulesTwoBody),
+                    _rule(text, '3', l10n.rulesThreeTitle, l10n.rulesThreeBody),
                     // Written off the constant so the rule cannot drift from
                     // the cap the crew page actually enforces.
-                    _rule(text, '4', 'Bonus spots.',
-                        'Off-dare, any time, $kFreeSpotsPerDay a day. They '
-                        'land on the crew page all the same.'),
+                    _rule(text, '4', l10n.rulesFourTitle,
+                        l10n.rulesFourBody(kFreeSpotsPerDay)),
                     const SizedBox(height: 28),
                     // Violet, not lime: the section is about somebody
                     // else's SPOT, and SpotIntent.spot is violet. Lime is
                     // the selfy colour, so it read as the wrong half of
                     // the pair here.
-                    Text('On someone else\'s spot',
+                    Text(l10n.rulesLegendTitle,
                         style: text.titleLarge
                             ?.copyWith(color: SpotColors.electricViolet)),
                     const SizedBox(height: 14),
-                    _legend(text, Icons.check, 'Yeah, that is the thing.'),
-                    _legend(text, Icons.stars,
-                        'Best of the day. One vote per dare, spend it well.'),
+                    _legend(text, Icons.check, l10n.rulesLegendValidate),
+                    _legend(text, Icons.stars, l10n.rulesLegendUpvote),
                     if (kFavoritesEnabled)
-                      _legend(text, Icons.favorite, 'Keep it in your album.'),
+                      _legend(text, Icons.favorite, l10n.rulesLegendFavorite),
                     _legend(text, Icons.cancel_outlined,
-                        'Delete your post. Never anyone else\'s.'),
+                        l10n.rulesLegendDelete),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              SpotButton(label: 'Got it', onPressed: () => _done(context)),
+              SpotButton(label: l10n.rulesCta, onPressed: () => _done(context)),
             ],
           ),
         ),

@@ -152,6 +152,10 @@ after, or the home screen has no crew left to join.
   Settings > General > VPN & Device Management > Apple Development.
 - Deploying over WiFi drops often (NWError 54). USB is close to mandatory,
   phone unlocked, Auto-Lock set to Never, Xcode closed.
+- **Reinstalling wipes the player.** `flutter install` uninstalls first, and
+  iOS clears NSUserDefaults with it, where the anonymous session lives. The
+  player loses their name, their crew and their spots, and comes back as a new
+  anonymous id.
 - PostgREST: from favourites, validations or upvotes there are several join
   paths to `spots` and `players`, which makes the embed ambiguous (PGRST201).
   Always name the FK: `players!spots_player_id_fkey(...)`.

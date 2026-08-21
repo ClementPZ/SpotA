@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../notifications.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'rules.dart';
 
@@ -62,6 +63,7 @@ class _JoinedScreenState extends State<JoinedScreen> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -85,7 +87,9 @@ class _JoinedScreenState extends State<JoinedScreen> {
                   ),
                   const Spacer(),
                   Text(
-                    widget.isJoin ? 'Joined!' : 'Created!',
+                    widget.isJoin
+                        ? l10n.joinedTitleJoin
+                        : l10n.joinedTitleCreate,
                     style: text.displayMedium
                         ?.copyWith(color: SpotColors.electricViolet),
                     textAlign: TextAlign.center,
