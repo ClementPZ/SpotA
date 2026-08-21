@@ -1,0 +1,244 @@
+{
+  "@@locale": "en",
+
+  "@_COMMON": {},
+  "commonBack": "Back",
+  "commonCancel": "Cancel",
+  "commonSave": "Save",
+  "commonRetry": "Retry",
+  "commonDelete": "Delete",
+  "commonProfile": "Profile",
+  "commonRules": "Rules",
+  "commonShareInvite": "Share invite",
+  "commonAMate": "A mate",
+  "@commonAMate": {
+    "description": "Stands in for a display name the database did not return."
+  },
+  "commonFreestyle": "Freestyle",
+  "@commonFreestyle": {
+    "description": "Stands in for the dare on a day of free spots alone."
+  },
+
+  "@_INVITATION": {},
+  "invitationHeader": "*Join* the crew",
+  "@invitationHeader": {
+    "description": "Marked title: what sits between asterisks is violet, the rest is white. Move the asterisks to keep the accent on the right word."
+  },
+  "invitationTitle": "*Join *{crew}",
+  "@invitationTitle": {
+    "placeholders": { "crew": { "type": "String" } }
+  },
+  "invitationJoinCta": "Join crew",
+
+  "@_REGISTER": {},
+  "registerHeaderJoin": "*Join* the crew",
+  "registerHeaderCreate": "*Create* the crew",
+  "registerAgeTitle": "*I'm *older than\n13 yo",
+  "registerAgeBody": "You must be at least 13 years old to use Spot a and join crews.",
+  "registerAgeConfirm": "I confirm",
+  "registerPseudoHint": "Your pseudo",
+  "registerPseudoHelp": "Your username, visible by your crew. No personal info needed.",
+  "registerSubmitJoin": "Join crew",
+  "registerSubmitCreate": "Create crew",
+  "registerSubmittingJoin": "Joining...",
+  "registerSubmittingCreate": "Creating...",
+  "registerInvalidCode": "Invalid invite code, check with your friends.",
+  "registerGenericError": "Something went wrong, try again. ({error})",
+  "@registerGenericError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "@_JOINED": {},
+  "joinedTitleJoin": "Joined!",
+  "joinedTitleCreate": "Created!",
+
+  "@_RULES": {},
+  "rulesHeader": "*How it* works",
+  "rulesOneTitle": "One dare a day.",
+  "rulesOneBody": "The same one for your whole crew, every day.",
+  "rulesTwoTitle": "Both cameras.",
+  "rulesTwoBody": "What you spotted, then your face. Shot on the spot, never from your camera roll.",
+  "rulesThreeTitle": "Post to see.",
+  "rulesThreeBody": "The crew page stays shut until your own spot is in.",
+  "rulesFourTitle": "Bonus spots.",
+  "rulesFourBody": "Off-dare, any time, {count} a day. They land on the crew page all the same.",
+  "@rulesFourBody": {
+    "description": "count comes from kFreeSpotsPerDay, so the rule cannot drift from the cap the crew page enforces.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "rulesLegendTitle": "On someone else's spot",
+  "rulesLegendValidate": "Yeah, that is the thing.",
+  "rulesLegendUpvote": "Best of the day. One vote per dare, spend it well.",
+  "rulesLegendFavorite": "Keep it in your album.",
+  "rulesLegendDelete": "Delete your post. Never anyone else's.",
+  "rulesCta": "Got it",
+
+  "@_TODAY": {},
+  "todayHeader": "*Today, spot ...*",
+  "todayCrewError": "Could not reach your crew.",
+  "todayEmptyTitle": "Nothing to\nspot today",
+  "todayEmptyBody": "Check back tomorrow.",
+  "todayCrewSpotted": "*{count}* of your crew already spotted it.",
+  "@todayCrewSpotted": {
+    "description": "The count is the accented part, violet and bold.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "todaySeeCrewSpots": "See crew spots",
+  "todayGoSpotIt": "Go spot it",
+
+  "@_CAPTURE": {},
+  "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
+  "captureCameraFailed": "The camera could not start.\nTry again.",
+  "captureFailed": "Capture failed: {error}",
+  "@captureFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "captureShareFailed": "Could not share your spot: {error}",
+  "@captureShareFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "captureSpotTitle": "*Spot ... {lead}*{rest}",
+  "@captureSpotTitle": {
+    "description": "lead is the first word of the dare and rest the remainder, both from the database and never translated. Only the prefix is yours.",
+    "placeholders": {
+      "lead": { "type": "String" },
+      "rest": { "type": "String" }
+    }
+  },
+  "captureSpotTitleFree": "*Spot ... *freestyle",
+  "captureSpottedTitle": "*Spotted {lead}*{rest}",
+  "@captureSpottedTitle": {
+    "placeholders": {
+      "lead": { "type": "String" },
+      "rest": { "type": "String" }
+    }
+  },
+  "captureSpottedTitleFree": "*Spotted *freestyle",
+  "captureSelfieTitle": "*Spot ... *yourself",
+  "captureSelfieDone": "*Spotted!*",
+  "captureAddLocation": "Add location",
+  "captureLocationDialogTitle": "Add a location",
+  "captureLocationHint": "Where did you spot it?",
+  "captureSharing": "Sharing your spot...",
+  "captureStarting": "Starting camera...",
+  "captureShutterSpot": "Spot it",
+  "captureShutterSelfie": "Spot me",
+  "captureShareWithCrew": "Share with crew",
+  "captureRetakeSelfie": "Retake selfy",
+  "captureRetakeSpot": "Retake spot",
+  "captureRetake": "Retake",
+  "captureValidateSelfie": "Validate selfy",
+  "captureTryAgain": "Try again",
+  "captureNoCamera": "This device has no camera (simulator).\nUse a sample photo to demo the flow.",
+  "captureUseSample": "Use a sample photo",
+
+  "@_FEED": {},
+  "feedHeader": "*Your crew*",
+  "feedFavorites": "Favorites",
+  "feedEmpty": "No spots yet.\nPull to refresh.",
+  "feedBackToToday": "Back to today",
+  "feedFreeSpot": "Free spot ({used}/{cap})",
+  "@feedFreeSpot": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "cap": { "type": "int" }
+    }
+  },
+  "feedFreeSpotHours": "Next free spot in {hours}h",
+  "@feedFreeSpotHours": {
+    "placeholders": { "hours": { "type": "int" } }
+  },
+  "feedFreeSpotMinutes": "Next free spot in {minutes}min",
+  "@feedFreeSpotMinutes": {
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "feedToday": "Today",
+  "feedPanelFirstTitle": "First spot of the day.\nYours.",
+  "feedPanelTitle": "That is your crew,\nso far.",
+  "feedPanelFirstBody": "Nobody else is in yet. Your crew shows up right here the second they post.",
+  "feedPanelBody": "The ones missing are not going to be reminded by the app. That part is yours.",
+  "feedPanelFirstCta": "Go wake up your crew",
+  "feedPanelCta": "Ping your crew",
+  "feedEnableNudge": "Turn on my daily nudge",
+
+  "@_FAVORITES": {},
+  "favoritesHeader": "*Favorites*",
+  "favoritesEmpty": "No favorites yet.\nTap the heart on a spot to keep it here.",
+  "favoritesBack": "Back to crew",
+
+  "@_MEMBER": {},
+  "memberSpotTitle": "{name}'s *spot*",
+  "@memberSpotTitle": {
+    "description": "English accents the last word, French the first: 'Le *spot* de {name}'. Move the asterisks, do not reorder in code.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "memberSelfieTitle": "{name}'s *selfy*",
+  "@memberSelfieTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "memberValidated": "Validated spot · {count}",
+  "@memberValidated": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "memberDeleteTitle": "Delete this spot?",
+  "memberDeleteBody": "Removes your spot and its photos for the crew.",
+  "memberFavoriteFailed": "Favorite failed: {error}",
+  "@memberFavoriteFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "memberValidationFailed": "Validation failed: {error}",
+  "@memberValidationFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "memberUpvoteFailed": "Upvote failed: {error}",
+  "@memberUpvoteFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "memberDeleteFailed": "Delete failed: {error}",
+  "@memberDeleteFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "@_PROFILE": {},
+  "profileHeader": "*Your* profile",
+  "profilePseudoLabel": "Your pseudo",
+  "profilePseudoHint": "Your pseudo",
+  "profileSave": "Save name",
+  "profileSaving": "Saving...",
+  "profileNameUpdated": "Name updated.",
+  "profileSaveFailed": "Could not save: {error}",
+  "@profileSaveFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "profileCrewLabel": "Your crew",
+  "profileCrewUnknown": "Unknown",
+  "profileNudgeLabel": "Daily nudge",
+  "profileNudgeBody": "One a day at {time}, nothing else.",
+  "@profileNudgeBody": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "profileReadRules": "Read the rules again",
+
+  "@_NOTIFICATIONS": {},
+  "notificationBody": "Today's spot is live. Go find it.",
+  "notificationChannelName": "Daily reminder",
+  "notificationChannelDescription": "The one nudge a day, when the new spot opens.",
+
+  "@_SHARE": {},
+  "inviteMessage": "Join \"{crew}\" on Spot a! One dare a day: find it, shoot it, post it to the crew. Nobody sees anyone else's spot until theirs is in.",
+  "@inviteMessage": {
+    "placeholders": { "crew": { "type": "String" } }
+  },
+  "nudgeMessage": "Today on Spot a: {dare}. I am in. Your turn, {crew}.",
+  "@nudgeMessage": {
+    "placeholders": {
+      "dare": { "type": "String" },
+      "crew": { "type": "String" }
+    }
+  },
+  "nudgeDare": "\"spot {prompt}\"",
+  "@nudgeDare": {
+    "placeholders": { "prompt": { "type": "String" } }
+  },
+  "nudgeDareFallback": "a dare"
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'l10n/app_localizations.dart';
 import 'notifications.dart';
 import 'screens/splash.dart';
 import 'theme.dart';
@@ -27,8 +28,15 @@ class SpotAApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // Brand name, never translated. It is what Android shows in the task
+      // switcher.
       title: 'Spot a',
       theme: spotTheme(),
+      // Both lists come straight from gen_l10n, so adding an ARB file adds
+      // the language. Hand-writing supportedLocales is the classic way to
+      // ship three ARB files and an app that silently stays English.
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: const SplashScreen(),
     );
   }

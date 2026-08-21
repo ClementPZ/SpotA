@@ -1,0 +1,10 @@
+# gen_l10n config. English is the source of truth: a key lands in app_en.arb
+# first, and the generated lookup fails to compile when a call site asks for
+# a key the template does not carry.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+# A key missing from fr or es falls back to the English text rather than
+# throwing in front of a tester. untranslated-messages-file is what keeps
+# that fallback honest: it lists every hole after each build.
+untranslated-messages-file: lib/l10n/untranslated.json
