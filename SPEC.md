@@ -52,7 +52,7 @@ a decision before the app reaches external testers.
 
 - **Onboarding**: anonymous auth, display name, self-declared 13+ age gate,
   join crew.
-- **Today**: the prompt, large. Either not done yet, with a "go spot it" CTA,
+- **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the
   front camera flips to you, then review and share. Geotag optional.

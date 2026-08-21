@@ -347,15 +347,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 label: 'Your crew',
                 reverse: true,
                 // The same entry Today carries, so the profile is one tap
-                // from both pages a player actually lives on. Lime: it is
-                // about you.
+                // from both pages a player actually lives on. White like
+                // Rules, tried in lime and overruled on the device.
                 trailing: TextButton.icon(
                   onPressed: _openProfile,
                   icon: const Icon(Icons.person, size: 16,
-                      color: SpotColors.bratLime),
+                      color: SpotColors.pureWhite),
                   label: Text('Profile',
                       style: text.bodySmall
-                          ?.copyWith(color: SpotColors.bratLime)),
+                          ?.copyWith(color: SpotColors.pureWhite)),
                 ),
               ),
               // Favourites album. Private bookmarks, so lime for self.

@@ -237,7 +237,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 onPressed: _openFeed,
               ),
             ] else
-              SpotButton(label: 'go spot it', onPressed: _spotIt),
+              SpotButton(label: 'Go spot it', onPressed: _spotIt),
           ],
         ),
       );
@@ -253,12 +253,12 @@ class _TodayScreenState extends State<TodayScreen> {
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
               // Same slot the crew page used for its album entry, two
               // entries wide now. Not on the title line like the crew page:
-              // 'Today, spot ...' at 28px leaves no room beside it.
+              // 'Today, spot ...' at 28px leaves no room beside it. Both
+              // white, SpotIntent.system: neither entry is what the screen
+              // is for, and an accent at 13px fights the dare above it.
               Row(
                 mainAxisAlignment: .end,
                 children: [
-                  // White, the rules being chrome that is neither the spot
-                  // nor you, which is what SpotIntent.system covers.
                   TextButton.icon(
                     onPressed: _openRules,
                     icon: const Icon(Icons.help_outline, size: 16,
@@ -267,15 +267,13 @@ class _TodayScreenState extends State<TodayScreen> {
                         style: text.bodySmall
                             ?.copyWith(color: SpotColors.pureWhite)),
                   ),
-                  // Lime because the profile is about you, and because
-                  // violet at this size sits under the contrast floor.
                   TextButton.icon(
                     onPressed: _openProfile,
                     icon: const Icon(Icons.person, size: 16,
-                        color: SpotColors.bratLime),
+                        color: SpotColors.pureWhite),
                     label: Text('Profile',
                         style: text.bodySmall
-                            ?.copyWith(color: SpotColors.bratLime)),
+                            ?.copyWith(color: SpotColors.pureWhite)),
                   ),
                 ],
               ),

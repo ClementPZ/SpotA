@@ -50,7 +50,7 @@ eight that do:
 Confirmed with Clement on 20 Aug, a design system being worth nothing if it
 stops at the annotated screens.
 
-- **Got it** on How it works, **Free spot** and **go spot it**: violet to lime,
+- **Got it** on How it works, **Free spot** and **Go spot it**: violet to lime,
   each being the one action of its page.
 - **Turn on my daily nudge** and **Invite a friend**: lime to violet, the
   card's old conditional tint (`_remindersOn ? self : spot`) gone with them.
@@ -188,12 +188,16 @@ headers were validated on the phone, 20 Aug.
 **The header takes an optional trailing entry**, 21 Aug. `ScreenHeader` gained
 a `trailing` widget parked at the right end of the title line, null on every
 screen that passes none, so none of their headers moved. The crew page uses it
-for Profile, lime, level with "Your crew". Today does not: at 28 points
+for Profile, level with "Your crew". Today does not: at 28 points
 "Today, spot ..." leaves nothing beside it, so its entries stay on the line
-under the header, where Rules now sits next to Profile. Rules is white, being
-chrome that is neither the spot nor you. It was reachable through the profile
-alone until then, two taps deep, on the one screen a player opens every day.
-Neither entry has been seen running.
+under the header, where Rules now sits next to Profile. The rules were
+reachable through the profile alone until then, two taps deep, on the one
+screen a player opens every day. **Both entries are white**, tried in lime and
+overruled on the device: at 13 points an accent up there fights the title it
+sits beside, and neither entry is what its screen is for.
+
+**Every CTA is sentence case**, first letter up and the rest down. Only
+"go spot it" broke it, lowercase since the design review in `5e2b7d3`.
 
 ## Still open
 
