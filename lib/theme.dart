@@ -188,6 +188,13 @@ ThemeData spotTheme() {
         fontWeight: FontWeight.w800,
         color: SpotColors.electricViolet,
       ),
+      // Card title, one step under the section label (the crew card that
+      // closes today's section on the feed).
+      titleMedium: GoogleFonts.tikTokSans(
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        color: SpotColors.electricViolet,
+      ),
       bodyMedium: GoogleFonts.tikTokSans(fontSize: 16, color: SpotColors.white),
       bodySmall:
           GoogleFonts.tikTokSans(fontSize: 13, color: SpotColors.textMuted),

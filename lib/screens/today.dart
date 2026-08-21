@@ -8,6 +8,7 @@ import '../widgets/spot_title.dart';
 import 'capture.dart';
 import 'feed.dart';
 import 'profile.dart';
+import 'rules.dart';
 
 // Today screen: the prompt of the day plus where the player stands.
 // Not spotted yet, the CTA sends them to capture. Already spotted, the crew
@@ -121,6 +122,17 @@ class _TodayScreenState extends State<TodayScreen> {
     );
     // The pseudo or the reminder may have moved while we were in there.
     await _load();
+  }
+
+  // The rules were reachable through the profile alone, two taps deep, on
+  // the one screen a player opens every day. isOnboarding false, so this one
+  // pops back here instead of replacing itself with Today.
+  Future<void> _openRules() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const RulesScreen(isOnboarding: false),
+      ),
+    );
   }
 
   Future<void> _spotIt() async {
@@ -239,19 +251,33 @@ class _TodayScreenState extends State<TodayScreen> {
             crossAxisAlignment: .start,
             children: [
               const ScreenHeader(label: 'Today, spot ...', reverse: true),
-              // Same slot the crew page used for its album entry. Lime
-              // because the profile is about you, and because violet at this
-              // size sits under the contrast floor.
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: _openProfile,
-                  icon: const Icon(Icons.person, size: 16,
-                      color: SpotColors.bratLime),
-                  label: Text('Profile',
-                      style: text.bodySmall
-                          ?.copyWith(color: SpotColors.bratLime)),
-                ),
+              // Same slot the crew page used for its album entry, two
+              // entries wide now. Not on the title line like the crew page:
+              // 'Today, spot ...' at 28px leaves no room beside it.
+              Row(
+                mainAxisAlignment: .end,
+                children: [
+                  // White, the rules being chrome that is neither the spot
+                  // nor you, which is what SpotIntent.system covers.
+                  TextButton.icon(
+                    onPressed: _openRules,
+                    icon: const Icon(Icons.help_outline, size: 16,
+                        color: SpotColors.pureWhite),
+                    label: Text('Rules',
+                        style: text.bodySmall
+                            ?.copyWith(color: SpotColors.pureWhite)),
+                  ),
+                  // Lime because the profile is about you, and because
+                  // violet at this size sits under the contrast floor.
+                  TextButton.icon(
+                    onPressed: _openProfile,
+                    icon: const Icon(Icons.person, size: 16,
+                        color: SpotColors.bratLime),
+                    label: Text('Profile',
+                        style: text.bodySmall
+                            ?.copyWith(color: SpotColors.bratLime)),
+                  ),
+                ],
               ),
               const SizedBox(height: 20),
               body,

@@ -12,6 +12,7 @@ import '../widgets/spot_tile.dart';
 import 'capture.dart';
 import 'favorites.dart';
 import 'member.dart';
+import 'profile.dart';
 
 // Crew page: the group's spots as an endless list cut into days, where a
 // section is one day plus that day's prompt, paged in batches as you scroll.
@@ -302,6 +303,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     if (changed == true) await _refresh();
   }
 
+  // The profile. Reload on the way back: the pseudo it edits is the name
+  // printed on every tile of this page.
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    );
+    await _refresh();
+  }
+
   // Favourites album. Reload on return, favourites are editable in there.
   Future<void> _openFavorites() async {
     await Navigator.of(context).push(
@@ -333,7 +343,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              const ScreenHeader(label: 'Your crew', reverse: true),
+              ScreenHeader(
+                label: 'Your crew',
+                reverse: true,
+                // The same entry Today carries, so the profile is one tap
+                // from both pages a player actually lives on. Lime: it is
+                // about you.
+                trailing: TextButton.icon(
+                  onPressed: _openProfile,
+                  icon: const Icon(Icons.person, size: 16,
+                      color: SpotColors.bratLime),
+                  label: Text('Profile',
+                      style: text.bodySmall
+                          ?.copyWith(color: SpotColors.bratLime)),
+                ),
+              ),
               // Favourites album. Private bookmarks, so lime for self.
               if (kFavoritesEnabled)
                 Align(
@@ -441,7 +465,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         children: [
           Text(
             first ? 'First spot of the day.\nYours.' : 'That is your crew,\nso far.',
-            style: text.titleLarge,
+            style: text.titleMedium,
           ),
           const SizedBox(height: 10),
           Text(
@@ -455,11 +479,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           const SizedBox(height: 18),
           // Two different messages behind two different labels. Somebody who
           // never joined is invited; somebody already in is handed the dare.
-          // Secondary: the page keeps its one primary at the bottom, and the
-          // lime version was tried on 21 Aug and read worse.
+          // Secondary and outlined: the page keeps its one primary at the
+          // bottom, the lime version was tried on 21 Aug and read worse, and
+          // filled violet still made the card the loudest thing on screen.
           SpotButton(
             label: first ? 'Go wake up your crew' : 'Ping your crew',
             emphasis: SpotEmphasis.secondary,
+            variant: SpotButtonVariant.outlined,
             onPressed: _groupName == null
                 ? null
                 : () => first

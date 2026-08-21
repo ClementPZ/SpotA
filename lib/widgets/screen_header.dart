@@ -13,6 +13,7 @@ class ScreenHeader extends StatelessWidget {
     required this.label,
     this.labelRest,
     this.reverse = false,
+    this.trailing,
   });
 
   final String label;
@@ -20,6 +21,10 @@ class ScreenHeader extends StatelessWidget {
   // violet, the remainder in white.
   final String? labelRest;
   final bool reverse;
+  // Optional entry point parked at the right end of the title line, the
+  // profile on the crew page being the first one. Null everywhere else,
+  // which is what leaves those headers rendering exactly as before.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -43,19 +48,31 @@ class ScreenHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text.rich(
-          TextSpan(
-            text: label,
-            style: titleStyle,
-            children: labelRest == null
-                ? null
-                : [
-                    TextSpan(
-                      text: ' $labelRest',
-                      style: titleStyle?.copyWith(color: SpotColors.white),
-                    ),
-                  ],
-          ),
+        // The title still runs the full width when nothing trails it:
+        // Expanded hands back whatever the trailing entry does not take.
+        Row(
+          crossAxisAlignment: .center,
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  text: label,
+                  style: titleStyle,
+                  children: labelRest == null
+                      ? null
+                      : [
+                          TextSpan(
+                            text: ' $labelRest',
+                            style: titleStyle?.copyWith(
+                              color: SpotColors.white,
+                            ),
+                          ),
+                        ],
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
         ),
         const SizedBox(height: 12),
         const Zigzag(),

@@ -71,6 +71,15 @@ being a first-spotter special case and closes today's section every day, reading
 "Go wake up your crew" when you are alone and "Ping your crew" when you are not,
 behind two different share messages.
 
+**Then the card was turned down a notch, still 21 Aug.** The build sitting on
+the phone was cut at 00:55, one minute before the revert, so the card judged
+too prominent there was the lime filled one. The step down applies to the
+violet version anyway: the title drops from `titleLarge` to a new `titleMedium`
+token, 20 against 28, and the CTA goes from filled to outlined, dark surface
+with a violet border. The emphasis itself is untouched, the card keeps
+`secondary` and the page keeps its one primary at the bottom. The body copy was
+already `bodySmall` and did not move.
+
 ### Never seen running
 
 No part of this pass has been on a phone or in a simulator. It is colour and
@@ -175,6 +184,16 @@ right aligned line above it, mockup position, and the 40 and 48 point right
 margins that only existed to keep text from under it are gone, so a long dare
 or pseudo runs full width. Costs about 48 points of height everywhere. All five
 headers were validated on the phone, 20 Aug.
+
+**The header takes an optional trailing entry**, 21 Aug. `ScreenHeader` gained
+a `trailing` widget parked at the right end of the title line, null on every
+screen that passes none, so none of their headers moved. The crew page uses it
+for Profile, lime, level with "Your crew". Today does not: at 28 points
+"Today, spot ..." leaves nothing beside it, so its entries stay on the line
+under the header, where Rules now sits next to Profile. Rules is white, being
+chrome that is neither the spot nor you. It was reachable through the profile
+alone until then, two taps deep, on the one screen a player opens every day.
+Neither entry has been seen running.
 
 ## Still open
 
