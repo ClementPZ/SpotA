@@ -62,9 +62,13 @@ class RulesScreen extends StatelessWidget {
                         'Off-dare, any time, $kFreeSpotsPerDay a day. They '
                         'land on the crew page all the same.'),
                     const SizedBox(height: 28),
+                    // Violet, not lime: the section is about somebody
+                    // else's SPOT, and SpotIntent.spot is violet. Lime is
+                    // the selfy colour, so it read as the wrong half of
+                    // the pair here.
                     Text('On someone else\'s spot',
                         style: text.titleLarge
-                            ?.copyWith(color: SpotColors.bratLime)),
+                            ?.copyWith(color: SpotColors.electricViolet)),
                     const SizedBox(height: 14),
                     _legend(text, Icons.check, 'Yeah, that is the thing.'),
                     _legend(text, Icons.stars,
