@@ -211,9 +211,12 @@ sits beside, and neither entry is what its screen is for.
   picked over the mockup's 30) and the two p.3 changes, `cancel_outlined` at
   the top of the rail and no FREE badge on a free spot's tile.
 - The "Validated spot" chip stays violet even in the selfy view.
-- **Launch screen white flash is fixed**, 19 Aug with the retint.
-  `backgroundColor` in
-  [LaunchScreen.storyboard](ios/Runner/Base.lproj/LaunchScreen.storyboard) is
-  0.6/0.133/1, matching [splash.dart](lib/screens/splash.dart) painting with
-  `electricViolet`. The three LaunchImage PNGs are still Flutter 1x1
-  placeholders, so the first frame is a flat colour with no logo.
+- **The launch screen is lime**, 21 Aug, `CAFE00` in
+  [LaunchScreen.storyboard](ios/Runner/Base.lproj/LaunchScreen.storyboard). It
+  was violet from 19 Aug, matched to the splash Scaffold, which is the wrong
+  frame to match: the pin is blown up past the screen edges at t=0, so
+  [splash.dart:229](lib/screens/splash.dart:229) paints plain lime and calls it
+  the reveal's first frame. The violet under it is only uncovered as the pin
+  shrinks, so the old handoff jumped violet to lime on every cold start. The
+  three LaunchImage PNGs are still Flutter 1x1 placeholders, so it stays a flat
+  colour with no logo.
