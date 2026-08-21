@@ -15,9 +15,10 @@ const String demoCrewInviteCode = 'C7B9C6';
 
 // Free spots a player gets each day, outside the daily dare. The cap is
 // the point: the dare is the game and the free spot is the bonus, so an
-// uncapped one turns the crew page into a camera roll. Two rather than one
-// leaves room to answer a mate without spending your whole allowance.
-const int kFreeSpotsPerDay = 2;
+// uncapped one turns the crew page into a camera roll. One rather than two,
+// reverted 21 Aug: a second bonus was enough to answer a mate and never
+// touch the dare, which is the one thing the day is supposed to be about.
+const int kFreeSpotsPerDay = 1;
 
 // Favourites are off for the closed test. The album, the heart on a tile
 // and the heart on the member rail all disappear behind this one flag. The
