@@ -385,8 +385,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return (promptText.substring(0, space + 1), promptText.substring(space + 1));
   }
 
-  // "Spot ... a" accented, remainder white (rear camera). Free spot reads
-  // freestyle.
+  // The dare, its verb accented and the remainder white (rear camera). No
+  // prefix: the dare carries its own verb since 22 Aug, so "Spot ... " here
+  // read "Spot ... Spot something symmetrical". Free spot reads freestyle.
   String _promptTitle() {
     if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
       return _l10n.captureSpotTitleFree;
@@ -395,8 +396,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return _l10n.captureSpotTitle(lead, rest);
   }
 
-  // "Spotted a" accented, remainder white (review). Free spot reads
-  // freestyle.
+  // "Spotted!" then the dare, both verbs accented and the rest white
+  // (review). "Spotted {dare}" could not survive the dare carrying its own
+  // verb: it read "Spotted Stack five things". Free spot reads freestyle.
   String _spottedTitle() {
     if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
       return _l10n.captureSpottedTitleFree;

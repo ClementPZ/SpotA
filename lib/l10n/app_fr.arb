@@ -8,6 +8,7 @@
   "commonDelete": "Supprimer",
   "commonProfile": "Profil",
   "commonRules": "Règles",
+  "commonLanguage": "Langue",
   "commonShareInvite": "Partager l'invit",
   "commonAMate": "Un pote",
   "commonFreestyle": "Freestyle",
@@ -49,7 +50,7 @@
   "rulesLegendDelete": "Supprime ton post. Jamais celui d'un autre.",
   "rulesCta": "C'est bon",
 
-  "todayHeader": "*Aujourd'hui, spot ...*",
+  "todayHeader": "*Aujourd'hui ...*",
   "todayCrewError": "Impossible de joindre ta crew.",
   "todayEmptyTitle": "Rien à\nspotter aujourd'hui",
   "todayEmptyBody": "Reviens demain.",
@@ -61,9 +62,9 @@
   "captureCameraFailed": "La caméra n'a pas démarré.\nRéessaye.",
   "captureFailed": "Capture ratée : {error}",
   "captureShareFailed": "Impossible de partager ton spot : {error}",
-  "captureSpotTitle": "*Spot ... {lead}*{rest}",
+  "captureSpotTitle": "*{lead}*{rest}",
   "captureSpotTitleFree": "*Spot ... *freestyle",
-  "captureSpottedTitle": "*Spotté {lead}*{rest}",
+  "captureSpottedTitle": "*Spotté !* *{lead}*{rest}",
   "captureSpottedTitleFree": "*Spotté *freestyle",
   "captureSelfieTitle": "*Spot ... *toi",
   "captureSelfieDone": "*Spotté !*",
@@ -135,6 +136,6 @@
 
   "inviteMessage": "Rejoins \"{crew}\" sur Spot a ! Un défi par jour : trouve-le, prends-le en photo, poste-le à la crew. Personne ne voit le spot des autres tant que le sien n'est pas dedans.",
   "nudgeMessage": "Aujourd'hui sur Spot a : {dare}. J'y suis. À toi, {crew}.",
-  "nudgeDare": "\"spot {prompt}\"",
+  "nudgeDare": "\"{prompt}\"",
   "nudgeDareFallback": "un défi"
 }

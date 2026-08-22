@@ -192,9 +192,11 @@ headers were validated on the phone, 20 Aug.
 **The header takes an optional trailing entry**, 21 Aug. `ScreenHeader` gained
 a `trailing` widget parked at the right end of the title line, null on every
 screen that passes none, so none of their headers moved. The crew page uses it
-for Profile, level with "Your crew". Today does not: at 28 points
-"Today, spot ..." leaves nothing beside it, so its entries stay on the line
-under the header, where Rules now sits next to Profile. The rules were
+for Profile, level with "Your crew". Today does not: its entries stay on the
+line under the header, where Rules now sits next to Profile. The call was made
+at 28 points against "Today, spot ...", which left nothing beside it. The
+header dropped its verb on 22 Aug and reads "Today ..." now, so the slot is
+free again, but the entries stay where the device review put them. The rules were
 reachable through the profile alone until then, two taps deep, on the one
 screen a player opens every day. **Both entries are white**, tried in lime and
 overruled on the device: at 13 points an accent up there fights the title it

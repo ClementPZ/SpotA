@@ -573,8 +573,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         const SizedBox(height: 12),
         if (date == _todayKey()) ...[
           // The real dare, or null. _sectionText answers "Freestyle" for a day
-          // of free spots alone, and a nudge reading 'spot Freestyle' is worse
-          // than one carrying no dare at all.
+          // of free spots alone, and a nudge quoting "Freestyle" as the dare is
+          // worse than one carrying no dare at all, so it falls back instead.
           _crewPanel(text, _todayPromptText(byDate[date]!)),
           const SizedBox(height: 12),
         ],

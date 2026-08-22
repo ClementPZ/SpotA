@@ -29,10 +29,11 @@ A dare ships only if it passes all five.
    shop, no queue, no animal, no graffiti, no rain, no school run. A player
    who cannot go out must still be able to play.
 2. **Neither trivial nor impossible.** Not "a chair". Not "a golden eagle".
-3. **The reading.** The dare continues the words "Today, spot ..." on screen,
-   and it is set at 56px with its FIRST WORD in violet. That first word is the
-   loudest thing on the screen, so a dare opening on "the" or "something"
-   wastes it.
+3. **The reading.** The dare stands alone under the header "Today ...", set at
+   56px with its FIRST WORD in violet. That first word is the verb, and it is
+   the loudest thing on the screen, so the dare opens on the verb and on
+   nothing else: "Spot the bluest thing you can find", never "The bluest
+   thing you can find".
 4. **The face.** A post is two photos, not one: the spot with the rear camera,
    then the player's own face with the front one, both in session, no camera
    roll. The selfie is half of what the crew looks at, and the face on it
@@ -59,9 +60,13 @@ A dare ships only if it passes all five.
 
 ## Form
 
-- **Lowercase, and no leading article beyond what the dare itself needs.** The
-  dare renders straight under the fixed header "Today, spot ...", so a capital
-  reads as a second sentence starting mid-title.
+- **The dare carries its own verb and opens on a capital.** The header reads
+  "Today ..." and supplies nothing else, so the dare is a standalone
+  imperative sentence. FIND dares open on "Spot", the others already open on
+  their own verb (Ask, Draw, Stack, Make). The verb is what renders in violet.
+- **"Spot" is invariable across the three languages**, like "crew". The French
+  and Spanish FIND dares read "Spot quelque chose ..." and "Spot algo ...",
+  not "Spotte" or "Spotea". It is product vocabulary, not a translated verb.
 - **Spell numbers the short way.** "60 seconds" rather than "one minute": the
   dare is set at 56px and digits buy back a line.
 
@@ -102,9 +107,9 @@ Players find it in the real world, shoot it with the rear camera AND
 themselves with the front one, and post both to their crew. Nobody sees
 anyone else's spot until they have posted their own.
 
-The dare is read on screen right after the words "Today, spot ...", set at
-56px, first word in violet, the rest in white. So the dare continues that
-sentence, and its first word carries the whole screen.
+The dare is read on screen under the header "Today ...", set at 56px, first
+word in violet, the rest in white. The dare is a standalone imperative
+sentence, and its first word is the verb that carries the whole screen.
 
 ## What already exists
 
@@ -134,8 +139,8 @@ passes.
 1. THE FLAT. Playable by someone stuck at home, alone, in any weather. No
    shop, no queue, no animal, no graffiti, no school run.
 2. NEITHER TRIVIAL NOR IMPOSSIBLE. Not "a chair". Not "a golden eagle".
-3. THE READING. It must continue "Today, spot ..." and survive its first word
-   being the loudest thing on screen.
+3. THE READING. It sits under the header "Today ...", opens on its own verb,
+   and survives that verb being the loudest thing on screen.
 4. THE FACE. A post is two photos: the spot, then the player's own face, shot
    in session. The selfie is half of what the crew sees, and the face comes
    from whatever the dare just put them through. So: by the time they turn the
@@ -152,10 +157,10 @@ passes.
 
 ## Form
 
-Lowercase, no leading article beyond what the dare needs: it renders straight
-under the fixed header "Today, spot ...", so a capital reads as a second
-sentence starting mid-title. Prefer "60 seconds" to "one minute", digits buy
-back a line at 56px.
+The dare carries its own verb and opens on a capital: it renders under the
+header "Today ...", which supplies nothing else, so the dare is a standalone
+imperative sentence. FIND dares open on "Spot", the others on their own verb.
+Prefer "60 seconds" to "one minute", digits buy back a line at 56px.
 
 ## The game
 
@@ -183,8 +188,9 @@ at once.
 Rules:
 - Translate the intent, not the words. A dare that lands in English and
   reads flat in French is a failed translation, even if it is accurate.
-- The dare continues "Aujourd'hui, spot ..." and "Hoy, spot ...". Same
-  constraint as English, first word carries.
+- The dare sits under "Aujourd'hui ..." and "Hoy ...". Same constraint as
+  English, the verb opens the dare and carries it. "Spot" stays invariable on
+  FIND dares in both languages, like "crew".
 - Product vocabulary stays untranslated: crew stays crew. The verb is
   "spotter" in French, "spotear" in Spanish.
 - French and Spanish run 20 to 30 percent longer. The dare sits at 56px on a

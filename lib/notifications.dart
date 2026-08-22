@@ -10,13 +10,13 @@
 // fires either way. Accepted for the closed test.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n/app_localizations.dart';
+import 'locale.dart';
 
 // When the reminder fires, local time. One edit to move the whole ritual.
 const int kReminderHour = 12;
@@ -147,16 +147,13 @@ Future<void> openNotificationSettings() async {
 }
 
 // The reminder is scheduled outside any widget, so there is no BuildContext
-// to read the copy from. Resolve the device languages against what the app
-// actually ships, then load the delegate by hand. Going through
-// supportedLocales rather than taking the first device locale is what keeps
-// a phone set to German on English instead of throwing.
+// to read the copy from. resolvedLocale() answers the switcher's choice, and
+// falls back to the device resolved against what the app actually ships. It
+// has to be the switcher: a player who set the app to French and then gets an
+// English reminder at 12:30 reads it as a broken app, not as a setting that
+// only covers half of it.
 Future<AppLocalizations> _strings() {
-  final locale = basicLocaleListResolution(
-    WidgetsBinding.instance.platformDispatcher.locales,
-    AppLocalizations.supportedLocales,
-  );
-  return AppLocalizations.delegate.load(locale);
+  return AppLocalizations.delegate.load(resolvedLocale());
 }
 
 Future<void> _scheduleDailyReminder() async {

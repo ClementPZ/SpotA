@@ -9,6 +9,7 @@
   "commonDelete": "Delete",
   "commonProfile": "Profile",
   "commonRules": "Rules",
+  "commonLanguage": "Language",
   "commonShareInvite": "Share invite",
   "commonAMate": "A mate",
   "@commonAMate": {
@@ -74,7 +75,7 @@
   "rulesCta": "Got it",
 
   "@_TODAY": {},
-  "todayHeader": "*Today, spot ...*",
+  "todayHeader": "*Today ...*",
   "todayCrewError": "Could not reach your crew.",
   "todayEmptyTitle": "Nothing to\nspot today",
   "todayEmptyBody": "Check back tomorrow.",
@@ -97,7 +98,7 @@
   "@captureShareFailed": {
     "placeholders": { "error": { "type": "String" } }
   },
-  "captureSpotTitle": "*Spot ... {lead}*{rest}",
+  "captureSpotTitle": "*{lead}*{rest}",
   "@captureSpotTitle": {
     "description": "lead is the first word of the dare and rest the remainder, both from the database and never translated. Only the prefix is yours.",
     "placeholders": {
@@ -106,7 +107,7 @@
     }
   },
   "captureSpotTitleFree": "*Spot ... *freestyle",
-  "captureSpottedTitle": "*Spotted {lead}*{rest}",
+  "captureSpottedTitle": "*Spotted!* *{lead}*{rest}",
   "@captureSpottedTitle": {
     "placeholders": {
       "lead": { "type": "String" },
@@ -239,7 +240,7 @@
       "crew": { "type": "String" }
     }
   },
-  "nudgeDare": "\"spot {prompt}\"",
+  "nudgeDare": "\"{prompt}\"",
   "@nudgeDare": {
     "placeholders": { "prompt": { "type": "String" } }
   },
