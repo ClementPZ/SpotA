@@ -1,6 +1,6 @@
 -- SpotA, seed for the second crew, 22 Aug 2026.
 --
--- Crew A ("Clément's crew", code SPOTACLEMENT2026A, seed_crew.sql) keeps its
+-- Crew A ("Clément's crew", code SPOTAHAPPYCLEMENT, seed_crew.sql) keeps its
 -- own row. This adds the second one. Two rows in `groups` are two sealed
 -- crews on their own: every RLS policy reads through current_group_id(), so
 -- nothing else is needed to keep them watertight.
@@ -27,5 +27,5 @@ begin
 end $$;
 
 insert into groups (name, invite_code)
-values ('Clem''s crew', 'SPOTACLEMENT2026B')
+values ('Clem''s crew', 'SPOTACLEMENTFELIZ')
 on conflict (invite_code) do update set name = excluded.name;
