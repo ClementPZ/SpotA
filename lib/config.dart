@@ -19,6 +19,13 @@ const int kFreeSpotsPerDay = 1;
 // to true is the whole job of bringing the feature back.
 const bool kFavoritesEnabled = false;
 
+// Unlocks the crew switcher behind the long press on the crew page header.
+// NOT a secret and not a credential: it masks an interface, nothing else. The
+// invite codes are what actually let a device into a crew, RLS is unchanged,
+// and there is no admin flag anywhere in the schema. Its whole job is to keep
+// a tester from stumbling into a screen that is not for them.
+const String kCrewSwitchUnlockCode = 'SPOTASWITCH';
+
 // Peer validation: how many votes a spot needs before the community counts
 // it as validated. Set to 2 for the closed test: about 10 players at half
 // participation leave 4 possible voters per spot, so 2 is reachable without

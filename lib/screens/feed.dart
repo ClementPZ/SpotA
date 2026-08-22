@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../invite.dart';
+import '../joined_crews.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../rankings.dart';
@@ -47,6 +48,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   String? _groupCode;
   String? _groupId;
   String? _uid;
+  // The player's own name, kept so the switcher can re-join another crew
+  // without asking for it again. join_group() takes both or neither.
+  String? _displayName;
   // Free spots already taken today, against kFreeSpotsPerDay.
   int _freeSpotsUsed = 0;
   // Drives the first-spotter panel's second CTA. Starts true so the offer
@@ -85,12 +89,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _uid = uid;
       final player = await supabase
           .from('players')
-          .select('group_id, groups(name, invite_code)')
+          .select('group_id, display_name, groups(name, invite_code)')
           .eq('id', uid)
           .single();
       final group = player['groups'] as Map;
       _groupName = group['name'] as String;
       _groupCode = group['invite_code'] as String;
+      _displayName = player['display_name'] as String?;
       _groupId = player['group_id'] as String;
       _favorites = {};
       // The three leave together instead of one after the other, two fewer
@@ -350,6 +355,115 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _refresh();
   }
 
+  // The crew switcher, behind a long press on the header and a local unlock
+  // code. A tester never finds it by accident, and one who is told about it
+  // gets there in two gestures.
+  //
+  // Interface mask only, and it has to be read as one: the invite codes are
+  // what actually let a device into a crew, this list holds nothing the phone
+  // did not already join, join_group() still checks the code, and there is no
+  // policy or admin flag behind any of it. Decided 22 Aug, see HANDOFF.
+  Future<void> _askCrewSwitch() async {
+    if (!await _unlocked()) return;
+    final crews = await loadJoinedCrews();
+    if (!mounted) return;
+    final picked = await _pickCrew(crews);
+    if (picked == null || !mounted) return;
+    await _switchTo(picked);
+  }
+
+  // A wrong code closes the dialog and says nothing. Answering "wrong code"
+  // confirms there is a door, which is the one thing the mask is there to
+  // avoid.
+  Future<bool> _unlocked() async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: SpotColors.surfaceDark,
+        title: Text(_l10n.crewSwitchUnlockTitle,
+            style: Theme.of(ctx).textTheme.bodyMedium),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          style: Theme.of(ctx).textTheme.bodyMedium,
+          onSubmitted: (v) => Navigator.of(ctx)
+              .pop(v.trim().toUpperCase() == kCrewSwitchUnlockCode),
+          decoration:
+              spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_l10n.commonCancel),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return ok ?? false;
+  }
+
+  Future<JoinedCrew?> _pickCrew(List<JoinedCrew> crews) {
+    return showDialog<JoinedCrew>(
+      context: context,
+      builder: (ctx) {
+        final text = Theme.of(ctx).textTheme;
+        return SimpleDialog(
+          backgroundColor: SpotColors.surfaceDark,
+          title: Text(
+            crews.length < 2 ? _l10n.crewSwitchEmpty : _l10n.crewSwitchPick,
+            style: text.bodySmall,
+          ),
+          children: [
+            for (final crew in crews)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(ctx).pop(crew),
+                // The crew in force is marked rather than dropped from the
+                // list, so it reads as a place you are in and not as a menu
+                // of elsewheres.
+                child: Text(
+                  crew.name,
+                  style: text.bodyMedium?.copyWith(
+                    color: crew.code == _groupCode
+                        ? SpotColors.electricViolet
+                        : SpotColors.pureWhite,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  // Switching is join_group() again, with the name the player already has.
+  // Their row moves to the new group_id and every policy reads through
+  // current_group_id(), so the spots they posted in the other crew go out of
+  // reach until they switch back. Nothing is deleted, those spots belong to
+  // that crew's feed and stay in it.
+  Future<void> _switchTo(JoinedCrew crew) async {
+    final name = _displayName;
+    if (crew.code == _groupCode || name == null) return;
+    try {
+      final group = await supabase.rpc('join_group', params: {
+        'p_code': crew.code,
+        'p_display_name': name,
+      });
+      await rememberJoinedCrew(group);
+    } catch (e) {
+      debugPrint('[feed] crew switch failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_l10n.crewSwitchFailed)));
+      return;
+    }
+    if (!mounted) return;
+    await _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -364,19 +478,26 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              ScreenHeader(
-                label: l10n.feedHeader,
-                reverse: true,
-                // The same entry Today carries, so the profile is one tap
-                // from both pages a player actually lives on. White like
-                // Rules, tried in lime and overruled on the device.
-                trailing: TextButton.icon(
-                  onPressed: _openProfile,
-                  icon: const Icon(Icons.person, size: 16,
-                      color: SpotColors.pureWhite),
-                  label: Text(l10n.commonProfile,
-                      style: text.bodySmall
-                          ?.copyWith(color: SpotColors.pureWhite)),
+              // The long press is the crew switcher's only entry point. On
+              // the header rather than on a button: there is nothing to
+              // advertise, and a tester who has not been told is meant to go
+              // their whole test without meeting it.
+              GestureDetector(
+                onLongPress: _askCrewSwitch,
+                child: ScreenHeader(
+                  label: l10n.feedHeader,
+                  reverse: true,
+                  // The same entry Today carries, so the profile is one tap
+                  // from both pages a player actually lives on. White like
+                  // Rules, tried in lime and overruled on the device.
+                  trailing: TextButton.icon(
+                    onPressed: _openProfile,
+                    icon: const Icon(Icons.person, size: 16,
+                        color: SpotColors.pureWhite),
+                    label: Text(l10n.commonProfile,
+                        style: text.bodySmall
+                            ?.copyWith(color: SpotColors.pureWhite)),
+                  ),
                 ),
               ),
               // Favourites album. Private bookmarks, so lime for self.

@@ -222,6 +222,16 @@
   },
   "profileReadRules": "Read the rules again",
 
+  "@_CREW_SWITCH": {},
+  "crewSwitchUnlockTitle": "Switch crew",
+  "@crewSwitchUnlockTitle": {
+    "description": "Behind a long press on the crew page header, then a local unlock code. Interface mask, not a permission, see config.dart."
+  },
+  "crewSwitchUnlockHint": "Unlock code",
+  "crewSwitchPick": "Crews joined on this phone",
+  "crewSwitchEmpty": "This phone has only ever joined one crew.",
+  "crewSwitchFailed": "Could not switch crew.",
+
   "@_NOTIFICATIONS": {},
   "notificationBody": "Today's spot is live. Go find it.",
   "notificationChannelName": "Daily reminder",

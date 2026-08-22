@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../joined_crews.dart';
 import '../main.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
@@ -74,10 +75,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         await supabase.auth.signInAnonymously();
       }
       if (widget.intent.isJoin) {
-        await supabase.rpc('join_group', params: {
+        final group = await supabase.rpc('join_group', params: {
           'p_code': widget.intent.code,
           'p_display_name': _pseudo,
         });
+        // The switcher lists what THIS DEVICE has joined, and nothing in the
+        // base can answer that: a player row carries one group_id and no
+        // history. So the join is what feeds the list, joined_crews.dart.
+        await rememberJoinedCrew(group);
       } else {
         await supabase.rpc('create_group', params: {
           'p_name': widget.intent.communityName,

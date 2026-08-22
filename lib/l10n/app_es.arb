@@ -132,6 +132,12 @@
   "profileNudgeBody": "Uno al día a las {time}, nada más.",
   "profileReadRules": "Volver a leer las reglas",
 
+  "crewSwitchUnlockTitle": "Cambiar de crew",
+  "crewSwitchUnlockHint": "Código de desbloqueo",
+  "crewSwitchPick": "Las crews a las que te has unido en este móvil",
+  "crewSwitchEmpty": "Este móvil solo se ha unido a una crew.",
+  "crewSwitchFailed": "No se ha podido cambiar de crew.",
+
   "notificationBody": "El spot de hoy ya está. Ve a buscarlo.",
   "notificationChannelName": "Aviso diario",
   "notificationChannelDescription": "El único aviso del día, cuando abre el nuevo spot.",
