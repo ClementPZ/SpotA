@@ -6,13 +6,6 @@ const String supabaseUrl = 'https://drirmimfzehlmsgeryys.supabase.co';
 const String supabasePublishableKey =
     'sb_publishable_QvyRspSOsRZWpYSGI-U5Zw_8Nz-W9HP';
 
-// Demo: Clement's crew is seeded (supabase/seed/seed_crew.sql). The landing
-// screen offers to join it in one tap with no code to type, standing in for
-// arriving from Clement's invite link. Both values must stay in sync with
-// the seed.
-const String demoCrewName = "Clément's crew";
-const String demoCrewInviteCode = 'SPOTAHAPPYCLEMENT';
-
 // Free spots a player gets each day, outside the daily dare. The cap is
 // the point: the dare is the game and the free spot is the bonus, so an
 // uncapped one turns the crew page into a camera roll. One rather than two,

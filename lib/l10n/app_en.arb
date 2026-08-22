@@ -25,10 +25,9 @@
   "@invitationHeader": {
     "description": "Marked title: what sits between asterisks is violet, the rest is white. Move the asterisks to keep the accent on the right word."
   },
-  "invitationTitle": "*Join *{crew}",
-  "@invitationTitle": {
-    "placeholders": { "crew": { "type": "String" } }
-  },
+  "invitationTitle": "*Type *your crew code",
+  "invitationCodeHint": "Crew code",
+  "invitationCodeHelp": "The code is in the invite whoever brought you here sent you.",
   "invitationJoinCta": "Join crew",
 
   "@_REGISTER": {},

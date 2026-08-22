@@ -14,7 +14,9 @@
   "commonFreestyle": "Freestyle",
 
   "invitationHeader": "*Rejoins* la crew",
-  "invitationTitle": "*Rejoins *{crew}",
+  "invitationTitle": "*Entre *le code de ta crew",
+  "invitationCodeHint": "Code de la crew",
+  "invitationCodeHelp": "Le code est dans l'invit que t'a envoyée la personne qui t'amène ici.",
   "invitationJoinCta": "Rejoindre",
 
   "registerHeaderJoin": "*Rejoins* la crew",
