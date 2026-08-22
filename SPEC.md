@@ -104,7 +104,7 @@ with real players.**
 `supabase/migrations/` is the source of truth, not this document. The
 invariants:
 
-- One spot per player per prompt.
+- One spot per player per prompt, per crew.
 - One upvote per player per prompt.
 - A **private** Storage bucket served through signed URLs. Never a public
   bucket, the audience includes minors.
