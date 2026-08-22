@@ -11,7 +11,7 @@ const String supabasePublishableKey =
 // arriving from Clement's invite link. Both values must stay in sync with
 // the seed.
 const String demoCrewName = "Clément's crew";
-const String demoCrewInviteCode = 'C7B9C6';
+const String demoCrewInviteCode = 'SPOTACLEMENT2026A';
 
 // Free spots a player gets each day, outside the daily dare. The cap is
 // the point: the dare is the game and the free spot is the bonus, so an

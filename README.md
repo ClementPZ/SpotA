@@ -94,7 +94,8 @@ CLI traps, met in order:
 Seeds live in `supabase/seed/`. **Check the date range before every test run**,
 an empty Today screen reads like a feed bug.
 
-- `seed_crew.sql` is the demo crew "Clement's crew", code **C7B9C6**.
+- `seed_crew.sql` is crew A, "Clement's crew", code **SPOTACLEMENT2026A**.
+  `seed_crew_two.sql` is crew B, "Clem's crew", code **SPOTACLEMENT2026B**.
 - The English dares are `seed_prompts_august.sql` and
   `seed_prompts_september.sql`, 62 rows covering 2026-08-15 to 2026-10-15 with
   no gap, plus the older July files.

@@ -1,9 +1,9 @@
 -- SpotA, seed for the second crew, 22 Aug 2026.
 --
--- Crew A ("Clément's crew", code C7B9C6, seed_crew.sql) is left untouched.
--- This adds the second one. Two rows in `groups` are two sealed crews on
--- their own: every RLS policy reads through current_group_id(), so nothing
--- else is needed to keep them watertight.
+-- Crew A ("Clément's crew", code SPOTACLEMENT2026A, seed_crew.sql) keeps its
+-- own row. This adds the second one. Two rows in `groups` are two sealed
+-- crews on their own: every RLS policy reads through current_group_id(), so
+-- nothing else is needed to keep them watertight.
 --
 -- The code is stored UPPERCASE on purpose. join_group() matches on
 -- `invite_code = upper(p_code)`, so a lowercase row could never be joined,
@@ -27,5 +27,5 @@ begin
 end $$;
 
 insert into groups (name, invite_code)
-values ('Clem''s crew', 'SPOTACLEMENT2026')
+values ('Clem''s crew', 'SPOTACLEMENT2026B')
 on conflict (invite_code) do update set name = excluded.name;
