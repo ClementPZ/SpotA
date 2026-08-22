@@ -192,15 +192,23 @@ headers were validated on the phone, 20 Aug.
 **The header takes an optional trailing entry**, 21 Aug. `ScreenHeader` gained
 a `trailing` widget parked at the right end of the title line, null on every
 screen that passes none, so none of their headers moved. The crew page uses it
-for Profile, level with "Your crew". Today does not: its entries stay on the
-line under the header, where Rules now sits next to Profile. The call was made
-at 28 points against "Today, spot ...", which left nothing beside it. The
-header dropped its verb on 22 Aug and reads "Today ..." now, so the slot is
-free again, but the entries stay where the device review put them. The rules were
-reachable through the profile alone until then, two taps deep, on the one
+for Profile, level with "Your crew", and Today carries Rules and Profile there
+too. Today did not at first: at 28 points "Today, spot ..." left nothing beside
+it, so both entries sat on the line under the header. The header dropped its
+verb on 22 Aug and freed the slot, and the language switcher then needed that
+line to itself, three entries at 13 points not fitting under a French title.
+The two moved up **as icons with no label**, the name carried by the tooltip:
+the labels overflow beside "Aujourd'hui ..." at 28 points. The rules were
+reachable through the profile alone until 21 Aug, two taps deep, on the one
 screen a player opens every day. **Both entries are white**, tried in lime and
 overruled on the device: at 13 points an accent up there fights the title it
 sits beside, and neither entry is what its screen is for.
+
+**The crew page header answers a long press**, 22 Aug, and shows nothing to
+say so. It opens the crew switcher behind a local unlock code, an interface
+mask for Clement rather than a feature, HANDOFF.md. Deliberately not a
+control: anything visible up there would be a third entry on a line that
+already turned two labels into icons to fit.
 
 **Every CTA is sentence case**, first letter up and the rest down. Only
 "go spot it" broke it, lowercase since the design review in `5e2b7d3`.
