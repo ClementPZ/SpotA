@@ -131,6 +131,9 @@
   "captureTryAgain": "Try again",
   "captureNoCamera": "This device has no camera (simulator).\nUse a sample photo to demo the flow.",
   "captureUseSample": "Use a sample photo",
+  "captureFlashOn": "Flash on",
+  "captureFlashOff": "Flash off",
+  "captureFlashUnavailable": "This camera has no flash.",
 
   "@_FEED": {},
   "feedHeader": "*Your crew*",

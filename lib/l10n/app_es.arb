@@ -82,6 +82,9 @@
   "captureTryAgain": "Reintentar",
   "captureNoCamera": "Este dispositivo no tiene cámara (simulador).\nUsa una foto de ejemplo para la demo.",
   "captureUseSample": "Usar una foto de ejemplo",
+  "captureFlashOn": "Flash activado",
+  "captureFlashOff": "Flash desactivado",
+  "captureFlashUnavailable": "Esta cámara no tiene flash.",
 
   "feedHeader": "*Tu crew*",
   "feedFavorites": "Favoritos",

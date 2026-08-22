@@ -82,6 +82,9 @@
   "captureTryAgain": "Réessayer",
   "captureNoCamera": "Cet appareil n'a pas de caméra (simulateur).\nUtilise une photo d'exemple pour la démo.",
   "captureUseSample": "Utiliser une photo d'exemple",
+  "captureFlashOn": "Flash activé",
+  "captureFlashOff": "Flash désactivé",
+  "captureFlashUnavailable": "Cette caméra n'a pas de flash.",
 
   "feedHeader": "*Ta crew*",
   "feedFavorites": "Favoris",

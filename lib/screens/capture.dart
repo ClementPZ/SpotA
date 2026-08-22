@@ -49,6 +49,16 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // Camera refused, or broken. Without this the screen sat on "Starting
   // camera..." for good, the iOS swipe being the only way out.
   String? _cameraError;
+  // Flash, on both stages, and OFF on both every time one opens. Reset in
+  // _startCamera rather than only here: the two stages share this state and
+  // arming the target shot must not arm the selfie behind your back.
+  FlashMode _flash = FlashMode.off;
+  // Pinch zoom. The bounds come off the camera once it is up, and collapse
+  // to 1 on a lens that cannot zoom, which is what disables the gesture.
+  double _zoom = 1;
+  double _zoomBase = 1;
+  double _minZoom = 1;
+  double _maxZoom = 1;
   Uint8List? _rear;
   Uint8List? _selfie;
   // The selfie just taken, waiting on Validate / Retake / Back.
@@ -102,11 +112,83 @@ class _CaptureScreenState extends State<CaptureScreen> {
       setState(() => _cameraError = _cameraMessage(_l10n, e));
       return;
     }
+    // Flash off and no zoom, on every open of either camera.
+    // The plugin does NOT start there: it opens at FlashMode.auto on any
+    // camera reporting a flash, and on an iPhone the FRONT one does, iOS
+    // counting its screen-based Retina Flash as one. That is why the selfie
+    // stage was lighting the room on its own with nothing in this file
+    // asking for it.
+    // Their own try, deliberately, and not folded into the one above:
+    // setFlashMode throws on a camera with no flash and on a mode the photo
+    // output does not list, and neither is a reason to fail a camera the
+    // player is standing in front of. A refused reset leaves the plugin
+    // default armed, so it is logged rather than swallowed.
+    _flash = FlashMode.off;
+    _zoom = 1;
+    _zoomBase = 1;
+    try {
+      await controller.setFlashMode(_flash);
+    } catch (e) {
+      debugPrint('[capture] flash reset refused: $e');
+    }
+    try {
+      _minZoom = await controller.getMinZoomLevel();
+      _maxZoom = await controller.getMaxZoomLevel();
+      await controller.setZoomLevel(_zoom);
+    } catch (e) {
+      // Equal bounds, so _onZoomUpdate leaves the camera alone.
+      debugPrint('[capture] zoom unavailable: $e');
+      _minZoom = 1;
+      _maxZoom = 1;
+    }
     if (!mounted) return;
     setState(() {
       _ready = true;
       _cameraError = null;
     });
+  }
+
+  // On or off, nothing between. No auto on purpose: a flash deciding for
+  // itself is exactly what was firing here unasked, and a player aiming at a
+  // target should always know what the next shot will do.
+  Future<void> _toggleFlash() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    final next = _flash == FlashMode.off ? FlashMode.always : FlashMode.off;
+    try {
+      await controller.setFlashMode(next);
+    } catch (e) {
+      // Say so rather than flipping an icon that would then lie about the
+      // next shot.
+      debugPrint('[capture] flash $next refused: $e');
+      _snack(_l10n.captureFlashUnavailable);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _flash = next);
+  }
+
+  // Pinch to zoom. The camera does the zooming, not the layout, so the
+  // preview and the photo stay the same frame and the cover-crop above needs
+  // no arithmetic. Scale arrives relative to the pinch that began it, hence
+  // the base captured on start.
+  // No setState: nothing on screen is driven by _zoom, the preview comes
+  // from the camera, and rebuilding on every pinch frame would only cost.
+  void _onZoomStart(ScaleStartDetails details) => _zoomBase = _zoom;
+
+  Future<void> _onZoomUpdate(ScaleUpdateDetails details) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    if (_maxZoom <= _minZoom) return; // fixed lens, nothing to drive
+    final next = (_zoomBase * details.scale).clamp(_minZoom, _maxZoom);
+    // A pinch fires a stream of updates and most move the level by nothing.
+    if ((next - _zoom).abs() < 0.01) return;
+    _zoom = next;
+    try {
+      await controller.setZoomLevel(next);
+    } catch (e) {
+      debugPrint('[capture] zoom refused: $e');
+    }
   }
 
   // A refused permission reads differently from a camera that merely failed:
@@ -373,14 +455,50 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // Top banner: the brand badge on its OWN line above the panel, right
   // aligned, as in the mockups. Overlaid on the panel it read as part of the
   // title block and pinned itself to the top of the TITLE, not of the screen.
-  Widget _header(Widget headerBox) {
+  Widget _header(Widget headerBox, {Widget? leading}) {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        Align(alignment: Alignment.centerRight, child: _badge()),
+        // The badge keeps its line and its right edge. Leading rides the
+        // same line rather than taking one of its own, which would push the
+        // title down on the two stages that carry it.
+        Row(
+          children: [
+            ?leading,
+            const Spacer(),
+            _badge(),
+          ],
+        ),
         const SizedBox(height: 10),
         headerBox,
       ],
+    );
+  }
+
+  // Flash toggle, on the camera stages only. Translucent like the member
+  // rail so the frame stays readable behind it, and it takes the colour of
+  // the screen when armed: violet on the target, lime on the selfie.
+  Widget _flashButton(SpotIntent intent) {
+    final on = _flash != FlashMode.off;
+    return Semantics(
+      button: true,
+      label: on ? _l10n.captureFlashOn : _l10n.captureFlashOff,
+      child: SizedBox(
+        width: SpotSizes.iconButton,
+        height: SpotSizes.iconButton,
+        child: Material(
+          color: SpotColors.blackBrat.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(SpotRadius.button),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(SpotRadius.button),
+            onTap: _toggleFlash,
+            child: Icon(
+              on ? Icons.flash_on : Icons.flash_off,
+              color: on ? SpotColors.forIntent(intent) : SpotColors.pureWhite,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -509,13 +627,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        FittedBox(
-          fit: BoxFit.cover,
-          clipBehavior: Clip.hardEdge,
-          child: SizedBox(
-            width: controller.value.previewSize?.height ?? 1080,
-            height: controller.value.previewSize?.width ?? 1440,
-            child: CameraPreview(controller),
+        // The gesture wraps the PREVIEW alone. Around the whole Stack it
+        // would swallow the taps of the shutter and Back sitting on top.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: _onZoomStart,
+          onScaleUpdate: _onZoomUpdate,
+          child: FittedBox(
+            fit: BoxFit.cover,
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: controller.value.previewSize?.height ?? 1080,
+              height: controller.value.previewSize?.width ?? 1440,
+              child: CameraPreview(controller),
+            ),
           ),
         ),
         _Crosshair(color: SpotColors.forIntent(intent)),
@@ -535,6 +660,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                           marked: _l10n.captureSelfieTitle,
                           intent: intent,
                         ),
+                  leading: _flashButton(intent),
                 ),
                 const Spacer(),
                 SpotButton(
