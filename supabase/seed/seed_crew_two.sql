@@ -1,0 +1,31 @@
+-- SpotA, seed for the second crew, 22 Aug 2026.
+--
+-- Crew A ("Clément's crew", code C7B9C6, seed_crew.sql) is left untouched.
+-- This adds the second one. Two rows in `groups` are two sealed crews on
+-- their own: every RLS policy reads through current_group_id(), so nothing
+-- else is needed to keep them watertight.
+--
+-- The code is stored UPPERCASE on purpose. join_group() matches on
+-- `invite_code = upper(p_code)`, so a lowercase row could never be joined,
+-- whatever the tester types. The tester may type any case they like.
+--
+-- DO NOT PASTE THIS BEFORE 20260821115921_storage_crew_scope.sql IS APPLIED.
+-- Until that migration is live, spots_storage_select is `bucket_id = 'spots'`
+-- with no path condition, so a member of crew B could sign a URL for every
+-- one of crew A's photos. The guard below refuses to run rather than trusting
+-- whoever pastes this to remember the order.
+
+do $$
+begin
+  if not exists (
+    select 1 from supabase_migrations.schema_migrations
+    where version = '20260821115921'
+  ) then
+    raise exception
+      'storage_crew_scope is not applied, run supabase db push before seeding crew B';
+  end if;
+end $$;
+
+insert into groups (name, invite_code)
+values ('Clem''s crew', 'SPOTACLEMENT2026')
+on conflict (invite_code) do update set name = excluded.name;
