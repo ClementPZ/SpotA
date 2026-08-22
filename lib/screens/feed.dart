@@ -41,6 +41,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _groupName;
+  // The crew's own invite_code, for the invite to carry. groups_select_member
+  // scopes the row to the crew the player is in, so this reads their code and
+  // never anybody else's.
+  String? _groupCode;
   String? _groupId;
   String? _uid;
   // Free spots already taken today, against kFreeSpotsPerDay.
@@ -81,11 +85,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _uid = uid;
       final player = await supabase
           .from('players')
-          .select('group_id, groups(name)')
+          .select('group_id, groups(name, invite_code)')
           .eq('id', uid)
           .single();
       final group = player['groups'] as Map;
       _groupName = group['name'] as String;
+      _groupCode = group['invite_code'] as String;
       _groupId = player['group_id'] as String;
       _favorites = {};
       // The three leave together instead of one after the other, two fewer
@@ -499,10 +504,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             label: first ? l10n.feedPanelFirstCta : l10n.feedPanelCta,
             emphasis: SpotEmphasis.secondary,
             variant: SpotButtonVariant.outlined,
-            onPressed: _groupName == null
+            onPressed: _groupName == null || _groupCode == null
                 ? null
                 : () => first
-                    ? shareInvite(l10n: l10n, groupName: _groupName!)
+                    ? shareInvite(
+                        l10n: l10n,
+                        groupName: _groupName!,
+                        inviteCode: _groupCode!)
                     : shareNudge(
                         l10n: l10n,
                         groupName: _groupName!,

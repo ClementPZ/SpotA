@@ -3,21 +3,22 @@ import 'package:share_plus/share_plus.dart';
 import 'l10n/app_localizations.dart';
 
 // Invite message sent through the share sheet (WhatsApp, SMS, copy...).
-// The message carries NO code: there is no code entry screen in the beta,
-// the app joins the seeded crew on its own, so telling someone to type one
-// sends them hunting for a field that does not exist. inviteCode stays in
-// the signature for the day joining becomes real, alongside the deep link
-// that comes with the domain and universal links.
+//
+// It carries the code, and it is now the only way anybody gets one. The
+// landing asks for a code instead of joining a seeded crew in one tap, so an
+// invite without it is an invite to a screen the receiver cannot get past.
+// The deep link that would spare them the typing waits on the domain and
+// universal links.
 // Both messages leave the app, so they follow the SENDER's language. The
 // caller hands over its AppLocalizations rather than this file reaching for
 // a BuildContext it does not have.
 Future<void> shareInvite({
   required AppLocalizations l10n,
   required String groupName,
-  String? inviteCode,
+  required String inviteCode,
 }) {
   return SharePlus.instance.share(
-    ShareParams(text: l10n.inviteMessage(groupName)),
+    ShareParams(text: l10n.inviteMessage(groupName, inviteCode)),
   );
 }
 

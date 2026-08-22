@@ -136,7 +136,7 @@
   "notificationChannelName": "Rappel quotidien",
   "notificationChannelDescription": "Le seul rappel du jour, quand le nouveau spot ouvre.",
 
-  "inviteMessage": "Rejoins \"{crew}\" sur Spot a ! Un défi par jour : trouve-le, prends-le en photo, poste-le à la crew. Personne ne voit le spot des autres tant que le sien n'est pas dedans.",
+  "inviteMessage": "Rejoins \"{crew}\" sur Spot a ! Ton code : {code}. Un défi par jour : trouve-le, prends-le en photo, poste-le à la crew. Personne ne voit le spot des autres tant que le sien n'est pas dedans.",
   "nudgeMessage": "Aujourd'hui sur Spot a : {dare}. J'y suis. À toi, {crew}.",
   "nudgeDare": "\"{prompt}\"",
   "nudgeDareFallback": "un défi"
