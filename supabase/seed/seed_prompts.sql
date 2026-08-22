@@ -1,6 +1,7 @@
 -- Seed des prompts (un par jour, rempli a la main, cf. SPEC section prompts).
 -- A coller dans le SQL Editor Supabase. Rejouable: upsert par date.
 -- Le prompt du 13 juillet reprend la maquette Figma (a happy dog...).
+-- Editorial rules for any new dare: DARES.md.
 
 insert into prompts (date, text) values
   ('2026-07-13', 'a happy dog doing his thing'),

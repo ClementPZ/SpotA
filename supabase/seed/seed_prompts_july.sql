@@ -2,6 +2,7 @@
 -- Une ligne par jour, remplie a la main (convention SPEC). Idempotent.
 -- Adapte les textes a ta demo si tu veux, la date d'aujourd'hui est la seule
 -- indispensable.
+-- Editorial rules for any new dare: DARES.md.
 insert into prompts (date, text) values
   ('2026-07-28', 'your best reflection'),
   ('2026-07-29', 'something that should not be there'),

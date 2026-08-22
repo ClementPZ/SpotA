@@ -11,17 +11,9 @@
 -- here is a rewrite of them, not a copy: capitalisation is normalised, "one
 -- minute" became "60 seconds". The upsert replaces text on all 62 dates.
 --
--- Written lowercase with no leading article beyond what the dare needs,
--- because Today renders it straight under the fixed header "Today, spot ..."
--- with the first word in lime (today.dart). A capital reads as a second
--- sentence starting mid-title.
---
--- The category in the trailing comment is editorial only, there is no column
--- for it and the client never reads it. Weekdays alternate FIND and DO,
--- Saturday is SOCIAL, Sunday is CREATION.
---
--- SOCIAL dares always ask rather than instruct: the privacy policy promises
--- nobody is photographed against their will, so the asking is the game.
+-- Form, rotation, the five tests and the consent rule are in DARES.md, not
+-- repeated here. The category in the trailing comment is editorial only:
+-- there is no column for it and the client never reads it.
 --
 -- Strings are dollar-quoted so apostrophes and accents need no escaping.
 -- Idempotent on date, re-running is safe. Paste in the Supabase SQL editor.

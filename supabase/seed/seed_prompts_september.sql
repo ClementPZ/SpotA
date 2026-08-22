@@ -5,18 +5,9 @@
 -- One row per date, written by hand (SPEC section 8, no generator in v0).
 -- Paste in the Supabase SQL editor. Idempotent, re-running it is safe.
 --
--- Same rotation as the August file, continued without a break:
---   weekdays  alternate FIND (spot a thing) and DO (make it happen), the
---             alternation running across weekends rather than resetting
---   Saturday  SOCIAL, and consent is the dare itself, never "shoot someone"
---   Sunday    CREATION, the longer one
--- 15 Sept was a DO, so 16 Sept picks up on FIND.
--- SOCIAL prompts always start with "ask" or "get someone to". That is
--- deliberate: the privacy policy promises no photographing anyone who does
--- not want it, so the asking has to be the game rather than a footnote.
--- Rule for the closed test: a prompt must be findable by anyone, anywhere,
--- in any weather. Nothing that needs a shop, a queue, an animal, graffiti,
--- rain or a school run. A player stuck at home must still be able to play.
+-- Rules, rotation and the five tests are in DARES.md, not repeated here.
+-- The one thing this file has to carry: 15 Sept was a DO, so 16 Sept picks
+-- up on FIND and the alternation runs unbroken across the weekend.
 insert into prompts (date, text) values
   ('2026-09-16', 'the most worn-out thing near you'),
   ('2026-09-17', 'line up five things by size'),

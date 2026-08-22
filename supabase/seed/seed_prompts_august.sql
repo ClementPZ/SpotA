@@ -4,17 +4,10 @@
 -- Paste in the Supabase SQL editor. Idempotent, re-running it is safe.
 -- These are drafts, rewrite any line you do not like. Prompt design is the
 -- product, and today's date is the only indispensable row.
--- Rule for the closed test: a prompt must be findable by anyone, anywhere,
--- in any weather. Nothing that needs a shop, a queue, an animal, graffiti,
--- rain or a school run. A player stuck at home must still be able to play.
 --
--- Rotation, so the closed test can compare four kinds of dare:
---   weekdays  alternate FIND (spot a thing) and DO (make it happen)
---   Saturday  SOCIAL, and consent is the dare itself, never "shoot someone"
---   Sunday    CREATION, the longer one
--- SOCIAL prompts always start with "ask" or "get someone to". That is
--- deliberate: the privacy policy promises no photographing anyone who does
--- not want it, so the asking has to be the game rather than a footnote.
+-- The rotation, the five tests a dare has to pass and the consent rule on
+-- Saturdays all live in DARES.md. Read it before writing a line here: this
+-- header used to restate them, and a header is where rules go to be lost.
 insert into prompts (date, text) values
   ('2026-08-15', 'ask someone to pull their best face with you'),
   ('2026-08-16', 'draw what is in front of you, badly is fine'),

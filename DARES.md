@@ -42,6 +42,14 @@ A dare ships only if it passes all five.
    as "photograph someone" contradicts the privacy policy published at
    https://clementpz.com/spota/privacy. This one never bends, in any language.
 
+## Form
+
+- **Lowercase, and no leading article beyond what the dare itself needs.** The
+  dare renders straight under the fixed header "Today, spot ...", so a capital
+  reads as a second sentence starting mid-title.
+- **Spell numbers the short way.** "60 seconds" rather than "one minute": the
+  dare is set at 56px and digits buy back a line.
+
 ## Calibration
 
   FIND      the most worn-out thing near you
@@ -62,6 +70,10 @@ Translations come after the English set is closed, never in the same pass. The
 output is an `update prompts set text_fr = ...` file, never an edited seed:
 seeds upsert on date, so re-pasting an edited one moves a dare under a player
 who already answered it.
+
+Dollar-quote every string, `$$comme ça$$`. French and Spanish are full of
+apostrophes, and doubling them by hand is the one mistake an accented paste
+hides well.
 
 ```
 You are my editorial director on the daily dares for Spot a. Talk to me in
@@ -117,6 +129,13 @@ passes.
    reads as "photograph someone" breaks the published privacy policy. Never
    soften this one.
 
+## Form
+
+Lowercase, no leading article beyond what the dare needs: it renders straight
+under the fixed header "Today, spot ...", so a capital reads as a second
+sentence starting mid-title. Prefer "60 seconds" to "one minute", digits buy
+back a line at 56px.
+
 ## The game
 
 Rounds. Each round is one category. Per round:
@@ -158,13 +177,13 @@ Rules:
 Give me the Spanish flagged as a draft to be read by a native speaker, and
 tell me which lines you are least sure of.
 
-Output for translations, one file I can paste in the Supabase SQL editor:
+Output for translations, one file I can paste in the Supabase SQL editor,
+dollar-quoted so apostrophes and accents need no escaping:
 
-  update prompts set text_fr = '...' where date = '2026-09-16';
+  update prompts set text_fr = $$...$$ where date = '2026-09-16';
 
-Single quotes inside the text must be doubled ('arm''s reach'). Never rewrite
-a seed file, those upsert on date and would move a dare under a player who
-already answered it.
+Never rewrite a seed file, those upsert on date and would move a dare under a
+player who already answered it.
 
 ## Start
 
