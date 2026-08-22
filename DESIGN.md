@@ -143,9 +143,13 @@ CAFE00 to 9922FF, 00F500 to CAFE00. Three things to weigh before judging it:
   disabled state lerps toward `surfaceButton`.
 
 Backing it out is `git revert 863dea8`, which also takes the launch screen back
-to white. The cheapest window is before build 2 is uploaded: a build number is
-consumed on upload and not on build, so a retint rebuilds as 1.0.0+2 with
-nothing lost.
+to white. **That cheap window has closed**: it ran until build 2 was uploaded,
+and build 2 went up and was approved on 21 Aug. A revert now costs a build 3.
+
+It also costs a second repo. The portfolio carries the same palette since
+22 Aug, in `SpotaContent.tsx` and in the Spot a card, and one asset was
+recoloured to match, `public/spota/member-spot-retint.jpg`. Reverting here
+without reverting there leaves the landing page violet around a lime app.
 
 ## The splash reveal
 
