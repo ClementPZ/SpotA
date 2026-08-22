@@ -297,15 +297,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // Tapping a tile opens the member page. Reload on the way back if a
+  // Tapping a tile opens the member page on that spot, and the whole loaded
+  // list travels with it so a swipe moves to the next one. Matched on id
+  // rather than identity: the tile holds a reference off _spots today, and
+  // this keeps working the day one is rebuilt. Reload on the way back if a
   // favourite, a validation or a deletion changed anything.
   Future<void> _openMember(MemberSpot spot) async {
+    final index = _spots.indexWhere((s) => s.id == spot.id);
+    if (index < 0) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MemberSpotScreen(
-          member: spot,
-          isMine: spot.playerId == _uid,
-          isFavorite: _favorites.contains(spot.id),
+          spots: _spots,
+          initialIndex: index,
+          uid: _uid,
+          favorites: _favorites,
         ),
       ),
     );

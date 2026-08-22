@@ -139,13 +139,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  // Same pager as the feed, over the album instead of the crew page.
   Future<void> _openMember(MemberSpot spot) async {
+    final index = _spots.indexWhere((s) => s.id == spot.id);
+    if (index < 0) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MemberSpotScreen(
-          member: spot,
-          isMine: spot.playerId == _uid,
-          isFavorite: true,
+          spots: _spots,
+          initialIndex: index,
+          uid: _uid,
+          // Everything in the album is a favourite, that is what it is.
+          favorites: {for (final s in _spots) s.id},
         ),
       ),
     );

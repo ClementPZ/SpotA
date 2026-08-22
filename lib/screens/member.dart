@@ -62,30 +62,98 @@ class MemberSpot {
       : (isFirstSpot ? SpotDistinction.firstSpot : SpotDistinction.none);
 }
 
-// Member page ("Sammy's spot" / "Sammy's selfy" mockups): one photo full
-// screen, the other inset, and a tap swaps them. The display name carries
-// the member colour. A favourite is a private bookmark. Your own spot can be
-// deleted, row and files together.
-// The selfy view turns EVERYTHING lime (title, zigzag, brand badge, icons)
-// while the spot view stays violet: the screen takes the colour of whatever
-// is showing.
+// The pager. Swipe left for the next spot, right for the previous one, in
+// the order the calling page lists them: newest first, days descending, so
+// the swipe follows the grid you tapped. It pages across what the caller
+// already loaded and never fetches more, so it stops at both ends.
+// It owns the one thing that outlives a single spot: whether anything
+// changed, popped once for the whole session so the caller reloads once.
 class MemberSpotScreen extends StatefulWidget {
   const MemberSpotScreen({
     super.key,
-    required this.member,
-    required this.isMine,
-    required this.isFavorite,
+    required this.spots,
+    required this.initialIndex,
+    required this.uid,
+    required this.favorites,
   });
 
-  final MemberSpot member;
-  final bool isMine;
-  final bool isFavorite;
+  final List<MemberSpot> spots;
+  final int initialIndex;
+  // The player, to tell my own spots from everyone else's.
+  final String? uid;
+  // The spot ids I have favourited, read once per page.
+  final Set<String> favorites;
 
   @override
   State<MemberSpotScreen> createState() => _MemberSpotScreenState();
 }
 
 class _MemberSpotScreenState extends State<MemberSpotScreen> {
+  late final PageController _pages =
+      PageController(initialPage: widget.initialIndex);
+  // A favourite, a validation or a deletion, anywhere in the session.
+  bool _changed = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _close() => Navigator.of(context).pop(_changed);
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView.builder(
+      controller: _pages,
+      itemCount: widget.spots.length,
+      itemBuilder: (_, i) {
+        final spot = widget.spots[i];
+        return _MemberSpotView(
+          // Keyed on the spot. Without it Flutter reuses one State down the
+          // pager and the votes of the spot you left show on the next one.
+          key: ValueKey(spot.id),
+          member: spot,
+          isMine: spot.playerId == widget.uid,
+          isFavorite: widget.favorites.contains(spot.id),
+          onChanged: () => _changed = true,
+          onClose: _close,
+        );
+      },
+    );
+  }
+}
+
+// One spot, full screen ("Sammy's spot" / "Sammy's selfy" mockups): one photo
+// large, the other inset, and a tap swaps them. The display name carries the
+// member colour. A favourite is a private bookmark. Your own spot can be
+// deleted, row and files together.
+// The selfy view turns EVERYTHING lime (title, zigzag, brand badge, icons)
+// while the spot view stays violet: the screen takes the colour of whatever
+// is showing.
+class _MemberSpotView extends StatefulWidget {
+  const _MemberSpotView({
+    super.key,
+    required this.member,
+    required this.isMine,
+    required this.isFavorite,
+    required this.onChanged,
+    required this.onClose,
+  });
+
+  final MemberSpot member;
+  final bool isMine;
+  final bool isFavorite;
+  // Something worth a reload happened. Held by the pager rather than the
+  // page, so the caller reloads once on the way out instead of per spot.
+  final VoidCallback onChanged;
+  final VoidCallback onClose;
+
+  @override
+  State<_MemberSpotView> createState() => _MemberSpotViewState();
+}
+
+class _MemberSpotViewState extends State<_MemberSpotView> {
   // Gap between two rail icons, measured off the mockup.
   static const double _railGap = 24;
 
@@ -97,8 +165,6 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   bool get _isValidated => _valCount >= kValidationThreshold;
   late bool _upvoted = widget.member.upvotedByMe;
   late int _upCount = widget.member.upvoteCount;
-  // The feed reloads on return if a favourite, validation or deletion moved.
-  bool _changed = false;
   bool _busy = false;
 
   void _swap() => setState(() => _showSelfie = !_showSelfie);
@@ -108,7 +174,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
     if (uid == null) return;
     final next = !_fav;
     setState(() => _fav = next);
-    _changed = true;
+    widget.onChanged();
     try {
       if (next) {
         await supabase.from('favorites').upsert({
@@ -142,7 +208,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       _validated = next;
       _valCount += next ? 1 : -1;
     });
-    _changed = true;
+    widget.onChanged();
     try {
       if (next) {
         await supabase.from('validations').upsert({
@@ -180,7 +246,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       _upvoted = next;
       _upCount += next ? 1 : -1;
     });
-    _changed = true;
+    widget.onChanged();
     try {
       if (next) {
         await supabase.rpc(
@@ -247,7 +313,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    // Out of the pager rather than on to the next spot: the page under you
+    // no longer exists. The caller reloads, the row and its files are gone.
+    widget.onChanged();
+    widget.onClose();
   }
 
   @override
@@ -480,7 +549,7 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       ),
       _railButton(
         icon: Icons.arrow_back,
-        onTap: _busy ? null : () => Navigator.of(context).pop(_changed),
+        onTap: _busy ? null : widget.onClose,
       ),
     ];
 
