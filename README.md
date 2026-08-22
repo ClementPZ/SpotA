@@ -121,6 +121,34 @@ in `~/Documents/SpotA-archive-<timestamp>`.
 **The purge takes the demo crew with it.** Re-paste `seed_crew.sql` straight
 after, or the home screen has no crew left to join.
 
+### Opening the test, clean and reseed
+
+Decided 22 Aug 2026. The test opens on a base holding nothing but the dares it
+will actually play, so no tester lands on the author's trials or on a dare from
+three weeks before they installed.
+
+The trigger is Clement saying the build is good to go. The date is not fixed
+yet, and it is what sets the window, so nothing below can be prepared blind.
+
+1. `archive`, then `purge`. Clement runs both, the service_role key lives only
+   in his shell.
+2. `delete from prompts` for everything outside the window. The purge does not
+   touch `prompts` on purpose, so this is a separate hand-run statement.
+3. Re-paste `seed_crew.sql` and `seed_crew_two.sql`. Both, the purge dropped
+   them with the rest.
+4. Paste the 30 dares in three languages, starting on day one of the test.
+
+**Dares are global, not per crew.** `prompts` has no `group_id`: one dare per
+date for everybody, which is the game. Seeding the crews and seeding the dares
+are unrelated steps, and there is nothing per-crew to do about dares.
+
+**Keep a reserve past day 30.** If the test runs long, an empty Today reads
+like a feed bug, and the fix cannot wait for someone to write dares that night.
+
+**Every dare goes into a committed seed file before it is pasted.** Deleting
+from `prompts` is safe only because git holds the text. A dare that exists only
+in the database dies with the next purge, silently.
+
 ## Devices
 
 - iPhone 17 simulator (iOS 26.5, `6A5D88E5-30EC-4755-84D4-0ACAB6F0CEE1`), the
