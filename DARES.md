@@ -33,10 +33,25 @@ A dare ships only if it passes all five.
    and it is set at 56px with its FIRST WORD in violet. That first word is the
    loudest thing on the screen, so a dare opening on "the" or "something"
    wastes it.
-4. **The face.** Every post carries a selfie next to the spot. A good dare
-   produces a good face. A dare that cannot make somebody react is a photo
-   brief, not a game. This is the test the seed headers never wrote down and
-   the one that separates the good half of the set from the rest.
+4. **The face.** A post is two photos, not one: the spot with the rear camera,
+   then the player's own face with the front one, both in session, no camera
+   roll. The selfie is half of what the crew looks at, and the face on it
+   comes from whatever the dare just put the player through.
+
+   So the question is: by the time they turn the camera around, has anything
+   happened to them? "the bluest thing you can find" makes them search, and
+   searching leaves no face. "stack five things and do not let them fall"
+   makes them fail twice and win on the third, and that shows.
+
+   This does not disqualify FIND. It says a FIND has to aim at a reaction
+   rather than a hunt: "the ugliest thing in your kitchen" carries a verdict
+   and a laugh, "the bluest thing you can find" carries neither. DO and SOCIAL
+   pass by construction, FIND has to earn it.
+
+   What it protects: a set that passes the other four tests and fails this one
+   produces a gallery of objects. What makes somebody open the app tomorrow is
+   not a symmetrical object, it is their friends' faces. Nothing looks broken
+   and nobody comes back on day four.
 5. **Consent, Saturdays.** A SOCIAL dare opens with "ask" or "get someone to",
    and the other person chooses. The asking IS the game. Anything that reads
    as "photograph someone" contradicts the privacy policy published at
@@ -121,9 +136,15 @@ passes.
 2. NEITHER TRIVIAL NOR IMPOSSIBLE. Not "a chair". Not "a golden eagle".
 3. THE READING. It must continue "Today, spot ..." and survive its first word
    being the loudest thing on screen.
-4. THE FACE. Every post carries a selfie too. A good dare produces a good
-   face. If the dare cannot make someone react, it is a photo brief, not a
-   game.
+4. THE FACE. A post is two photos: the spot, then the player's own face, shot
+   in session. The selfie is half of what the crew sees, and the face comes
+   from whatever the dare just put them through. So: by the time they turn the
+   camera around, has anything happened to them? Searching leaves no face,
+   failing twice and winning on the third does. This does not disqualify FIND,
+   it means a FIND must aim at a reaction rather than a hunt. DO and SOCIAL
+   pass by construction, FIND has to earn it. A set that fails this test
+   produces a gallery of objects: nothing looks broken and nobody comes back
+   on day four.
 5. CONSENT, Saturdays only. A SOCIAL dare opens with "ask" or "get someone
    to", and the other person chooses. The asking IS the game. Anything that
    reads as "photograph someone" breaks the published privacy policy. Never
