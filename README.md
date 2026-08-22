@@ -94,8 +94,12 @@ CLI traps, met in order:
 Seeds live in `supabase/seed/`. **Check the date range before every test run**,
 an empty Today screen reads like a feed bug.
 
-- `seed_crew.sql` is crew A, "Clement's crew", code **SPOTAHAPPYCLEMENT**.
-  `seed_crew_two.sql` is crew B, "Clem's crew", code **SPOTACLEMENTFELIZ**.
+- `seed_crew.sql` is crew A, named **Crew A**, code **SPOTAHAPPYCLEMENT**.
+  `seed_crew_two.sql` is crew B, named **Crew B**, code **SPOTACLEMENTFELIZ**.
+  They read "Clement's crew" and "Clem's crew" until 22 Aug, which is one name
+  at a glance, and the switcher lists them side by side while the invite quotes
+  the crew by name. Re-pasting either seed renames the live row, spots and
+  players intact.
 - The English dares are `seed_prompts_august.sql` and
   `seed_prompts_september.sql`, 62 rows covering 2026-08-15 to 2026-10-15 with
   no gap, plus the older July files.

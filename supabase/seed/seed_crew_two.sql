@@ -1,9 +1,13 @@
--- SpotA, seed for the second crew, 22 Aug 2026.
+-- SpotA, seed for crew B, 22 Aug 2026.
 --
--- Crew A ("Clément's crew", code SPOTAHAPPYCLEMENT, seed_crew.sql) keeps its
--- own row. This adds the second one. Two rows in `groups` are two sealed
--- crews on their own: every RLS policy reads through current_group_id(), so
--- nothing else is needed to keep them watertight.
+-- Crew A ("Crew A", code SPOTAHAPPYCLEMENT, seed_crew.sql) keeps its own row.
+-- This adds the second one. Two rows in `groups` are two sealed crews on
+-- their own: every RLS policy reads through current_group_id(), so nothing
+-- else is needed to keep them watertight.
+--
+-- Named B rather than after anybody. The pair used to read "Clément's crew"
+-- and "Clem's crew", one name at a glance, and the switcher now lists both
+-- side by side while the invite quotes the crew by name.
 --
 -- The code is stored UPPERCASE on purpose. join_group() matches on
 -- `invite_code = upper(p_code)`, so a lowercase row could never be joined,
@@ -27,5 +31,5 @@ begin
 end $$;
 
 insert into groups (name, invite_code)
-values ('Clem''s crew', 'SPOTACLEMENTFELIZ')
+values ('Crew B', 'SPOTACLEMENTFELIZ')
 on conflict (invite_code) do update set name = excluded.name;
