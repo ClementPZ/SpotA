@@ -28,7 +28,7 @@ a decision before the app reaches external testers.
 
 ## 4. Locked decisions
 
-- **Identity** is anonymous auth. No account, no email. One crew per player.
+- **Identity** is anonymous auth. No account, no email.
 - **Joining is a typed invite code**, and the code is the only routing there
   is: `join_group` resolves it to a row in `groups` and that row becomes the
   player's crew. Stored uppercase, because the function matches on
