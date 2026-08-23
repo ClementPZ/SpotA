@@ -150,6 +150,10 @@
   "captureRetake": "Retake",
   "captureValidateSelfie": "Validate selfy",
   "captureTryAgain": "Try again",
+  "captureOpenSettings": "Open settings",
+  "@captureOpenSettings": {
+    "description": "Button on the camera-refused screen, opens the OS page where the permission lives"
+  },
   "captureNoCamera": "This device has no camera (simulator).\nUse a sample photo to demo the flow.",
   "captureUseSample": "Use a sample photo",
   "captureFlashOn": "Flash on",

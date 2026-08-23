@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:app_settings/app_settings.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // Camera refused, or broken. Without this the screen sat on "Starting
   // camera..." for good, the iOS swipe being the only way out.
   String? _cameraError;
+  // The error above is a REFUSAL and not a breakage, which is the only case
+  // the player can act on and the only one that earns a Settings button. iOS
+  // asks once and never again, so without a way into Settings a player who
+  // tapped No the first day has no route back into the game at all.
+  bool _cameraDenied = false;
   // Flash, on both stages, and OFF on both every time one opens. Reset in
   // _startCamera rather than only here: the two stages share this state and
   // arming the target shot must not arm the selfie behind your back.
@@ -88,13 +94,34 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   Future<void> _init() async {
+    // The reason is kept, not swallowed. This catch used to drop every error
+    // on the floor and fall through to the empty-list branch below, so a
+    // phone that refused the camera was told it had none and offered the
+    // demo photos. The player was never asked for anything and never told
+    // why.
+    Object? failure;
     try {
       _cameras = await availableCameras();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[capture] listing cameras failed: $e');
+      failure = e;
       _cameras = const [];
     }
     if (!mounted) return;
     if (_cameras.isEmpty) {
+      // A phone always has one, so in a shipped build an empty list is a
+      // refusal or a breakage, never "simulator". The sample path stays for
+      // debug builds, which is where it is actually used.
+      if (kReleaseMode) {
+        final message = failure == null
+            ? _l10n.captureCameraDenied
+            : _cameraMessage(_l10n, failure);
+        setState(() {
+          _cameraError = message;
+          _cameraDenied = failure == null || _isDenied(failure);
+        });
+        return;
+      }
       setState(() => _noCamera = true); // simulator, no camera
       return;
     }
@@ -122,7 +149,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
     } catch (e) {
       if (!mounted) return;
       debugPrint('[capture] camera init failed: $e');
-      setState(() => _cameraError = _cameraMessage(_l10n, e));
+      setState(() {
+        _cameraError = _cameraMessage(_l10n, e);
+        _cameraDenied = _isDenied(e);
+      });
       return;
     }
     // Flash off and no zoom, on every open of either camera.
@@ -206,18 +236,21 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   // A refused permission reads differently from a camera that merely failed:
   // one is fixed in Settings, the other by trying again.
-  static String _cameraMessage(AppLocalizations l10n, Object e) {
-    final denied = e is CameraException &&
-        e.code.toLowerCase().contains('accessdenied');
-    return denied ? l10n.captureCameraDenied : l10n.captureCameraFailed;
-  }
+  static bool _isDenied(Object e) =>
+      e is CameraException && e.code.toLowerCase().contains('accessdenied');
+
+  static String _cameraMessage(AppLocalizations l10n, Object e) =>
+      _isDenied(e) ? l10n.captureCameraDenied : l10n.captureCameraFailed;
 
   // Read through a getter rather than captured up front: most of these run
   // after an await, and State.context stays valid while mounted.
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
   Future<void> _retryCamera() async {
-    setState(() => _cameraError = null);
+    setState(() {
+      _cameraError = null;
+      _cameraDenied = false;
+    });
     await _startCamera(
       _stage == _Stage.selfie
           ? CameraLensDirection.front
@@ -898,7 +931,29 @@ class _CaptureScreenState extends State<CaptureScreen> {
             const Spacer(),
             Text(message, style: text.bodyMedium, textAlign: TextAlign.center),
             const SizedBox(height: 24),
-            SpotButton(label: _l10n.captureTryAgain, onPressed: _retryCamera),
+            // Only on a refusal, and it is the primary there. iOS shows the
+            // permission sheet once and never again, so Try again alone was
+            // a button that could not possibly work: it re-ran a call the
+            // system had already settled. Settings is the only real way
+            // back, and the OS drops the player straight on this app's page.
+            if (_cameraDenied) ...[
+              SpotButton(
+                label: _l10n.captureOpenSettings,
+                onPressed: () => AppSettings.openAppSettings(),
+              ),
+              const SizedBox(height: 12),
+            ],
+            SpotButton(
+              label: _l10n.captureTryAgain,
+              // Demoted behind Settings on a refusal: still there for the
+              // player who fixes the permission and swipes straight back,
+              // no longer the loudest thing on a screen it cannot fix.
+              emphasis: _cameraDenied ? SpotEmphasis.system : SpotEmphasis.primary,
+              variant: _cameraDenied
+                  ? SpotButtonVariant.outlined
+                  : SpotButtonVariant.filled,
+              onPressed: _retryCamera,
+            ),
             const SizedBox(height: 12),
             SpotButton(
               label: _l10n.commonBack,

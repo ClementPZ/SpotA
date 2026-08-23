@@ -76,6 +76,7 @@
   "captureRetake": "Repetir",
   "captureValidateSelfie": "Validar el selfie",
   "captureTryAgain": "Reintentar",
+  "captureOpenSettings": "Abrir ajustes",
   "captureNoCamera": "Este dispositivo no tiene cámara (simulador).\nUsa una foto de ejemplo para la demo.",
   "captureUseSample": "Usar una foto de ejemplo",
   "captureFlashOn": "Flash activado",
