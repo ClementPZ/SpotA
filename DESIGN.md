@@ -86,12 +86,12 @@ No part of this pass has been on a phone or in a simulator. It is colour and
 ordering, so it carries little risk, but the Register reorder changes what the
 keyboard covers and that is worth one look.
 
-## Accessibility on the capture banner: measured, frozen, not fixed
+## Accessibility on the capture banner: measured, then fixed
 
-Page 7 asks for AA minimum on the translucent prompt panel. It fails today,
-and Clement chose on 20 Aug to leave it as is for now. The measurements, worst
-case being a white photo under the panel, so black at 45 percent gives a mid
-grey:
+Page 7 asks for AA minimum on the translucent prompt panel. It failed, was
+left alone on 20 Aug, and **option 1 was chosen on 23 Aug**. The
+measurements, worst case being a white photo under the panel, so black at 45
+percent gives a mid grey:
 
 | scrim | violet 9922FF | white | lime CAFE00 |
 |---|---|---|---|
@@ -100,22 +100,29 @@ grey:
 | opaque black | 4.03:1 | 21:1 | 17.69:1 |
 
 AA wants 4.5:1 for normal text and 3:1 for large. The panel title is 28px w800,
-so large. The "Add location" chip is 13px, so normal, and it fails too at
+so large. The "Add location" chip is 13px, so normal, and it failed too at
 3.36:1.
 
 **The violet cannot be saved by retinting it.** A lighter violet was tried
 across the whole ramp to white and peaks around 2:1 on that scrim, because the
-scrim is a mid grey and nothing violet separates from a mid grey. The fork is
-real, and none of the three options is chosen:
+scrim is a mid grey and nothing violet separates from a mid grey. The three
+options were:
 
-1. Title all white, scrim to 55 percent, violet kept on the zigzag only, which
-   is decorative and out of scope for the criterion. White reaches 4.74:1.
-2. Accent in lime, scrim to 55 percent. 3.99:1, passes large text, but lime now
-   means "press me" two centimetres lower.
-3. Opaque black panel, violet kept. 4.03:1, passes large text and nothing else,
-   and the photo stops showing through.
+1. **CHOSEN 23 Aug.** Title all white, scrim to 55 percent, violet kept on the
+   zigzag only, which is decorative and out of scope for the criterion. White
+   reaches 4.74:1, the only one of the three that clears normal text and not
+   just large.
+2. Accent in lime, scrim to 55 percent. 3.99:1, passes large text, but lime
+   means "press me" two centimetres lower, on the CTA.
+3. Opaque black panel, violet kept. 4.03:1, passes large text and nothing
+   else, and the photo stops showing through, which is the point of an
+   overlay on a camera stage.
 
-In all three the scrim goes to 55 percent, which fixes the chip on the way.
+In all three the scrim went to 55 percent, which fixed the chip on the way.
+`_kCameraScrim` in capture.dart holds it once for the panel, the flash toggle
+and the location chip: the three sit on the same screen and a scrim that
+drifts between them reads as a rendering bug. **The four scrims on the member
+page are still 45 percent**, out of scope here, nothing was measured on them.
 
 ## The violet and lime retint, committed but still a test
 

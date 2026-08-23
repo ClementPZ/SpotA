@@ -12,6 +12,15 @@ import '../photo.dart';
 import '../theme.dart';
 import '../widgets/spot_title.dart';
 
+// How dark the translucent surfaces on the camera stages are: the prompt
+// panel, the flash toggle and the location chip. 55 percent and not 45,
+// chosen 23 Aug off the measurements in DESIGN.md. The worst case is a white
+// photo underneath, where 45 left the 13 point location chip at 3.36:1 and
+// AA wants 4.5:1 for normal text. At 55 white reaches 4.74:1. One constant
+// and not three literals, the three surfaces sit on the same screen and a
+// scrim that drifts between them reads as a rendering bug.
+const double _kCameraScrim = 0.55;
+
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
 // The flow: full-screen rear camera with a violet reticle, then the front
@@ -413,7 +422,16 @@ class _CaptureScreenState extends State<CaptureScreen> {
         height: 36,
       );
 
-  // The mockups' translucent panel: two-tone title with a matching zigzag.
+  // The mockups' translucent panel. The title is ALL WHITE and the zigzag
+  // keeps the accent, which is option 1 of the three DESIGN.md measured on
+  // 20 Aug, chosen 23 Aug.
+  //
+  // The violet could not be saved. On this scrim it reaches 1.55:1 against
+  // the 4.5:1 AA wants, and retinting does not rescue it: a lighter violet
+  // peaks around 2:1, because the scrim is a mid grey and nothing violet
+  // separates from a mid grey. Lime was the other candidate and it reads as
+  // "press me" two centimetres lower, on the CTA. So the accent goes where it
+  // costs nothing, the zigzag, which is decorative and out of the criterion.
   Widget _headerBox({
     required String marked,
     required SpotIntent intent,
@@ -425,7 +443,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: SpotColors.blackBrat.withValues(alpha: 0.45),
+        color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
         borderRadius: BorderRadius.circular(SpotRadius.image),
       ),
       child: Column(
@@ -441,7 +459,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 children: spotSpans(
                   marked,
                   base: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
-                  accent: text.titleLarge?.copyWith(color: accent),
+                  // Same white as the base: the marked word keeps its
+                  // asterisks, so no dare and no ARB string needs rewriting,
+                  // it simply stops being a different colour.
+                  accent: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
                 ),
               ),
               textAlign: centered ? TextAlign.center : TextAlign.start,
@@ -489,7 +510,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         width: SpotSizes.iconButton,
         height: SpotSizes.iconButton,
         child: Material(
-          color: SpotColors.blackBrat.withValues(alpha: 0.45),
+          color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
           borderRadius: BorderRadius.circular(SpotRadius.button),
           child: InkWell(
             borderRadius: BorderRadius.circular(SpotRadius.button),
@@ -512,7 +533,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: SpotColors.blackBrat.withValues(alpha: 0.45),
+          color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
