@@ -52,7 +52,7 @@
   "todayEmptyBody": "Vuelve mañana.",
   "todayCrewSpotted": "*{count}* de tu crew ya lo han spoteado.",
   "todaySeeCrewSpots": "Ver los spots",
-  "todayGoSpotIt": "A spotear",
+  "todayGoSpotIt": "Spot it",
   "captureCameraDenied": "Spot a necesita la cámara para jugar.\nActívala en Ajustes, Spot a, Cámara, y vuelve.",
   "captureCameraFailed": "La cámara no ha arrancado.\nInténtalo otra vez.",
   "captureFailed": "Captura fallida: {error}",
