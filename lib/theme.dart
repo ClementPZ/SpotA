@@ -232,8 +232,28 @@ class SpotButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(SpotRadius.button),
     );
-    const padding = EdgeInsets.symmetric(horizontal: 40, vertical: 10);
+    // NO vertical padding, and that is the whole bug fix. The button is a
+    // fixed 46 tall; 10 top and bottom left a 26 point box for a 20 point
+    // w800 line whose real height is nearer 28, so every label was laid out
+    // in a box too short for it and lost its descenders off the bottom.
+    // Centring is the SizedBox's job, the padding only ever has to keep text
+    // off the left and right edges.
+    const padding = EdgeInsets.symmetric(horizontal: 40);
     final textStyle = Theme.of(context).textTheme.labelLarge;
+
+    // One line, shrunk only if it truly does not fit. Two labels could wrap
+    // before this, the Spanish share CTA and the French retake, and a wrapped
+    // line in a 46 point button is clipped rather than shown. scaleDown never
+    // enlarges, so every button that already fitted is untouched.
+    final Widget child = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+      ),
+    );
 
     final Widget button = switch (variant) {
       SpotButtonVariant.filled => FilledButton(
@@ -251,7 +271,7 @@ class SpotButton extends StatelessWidget {
             textStyle: textStyle,
           ),
           onPressed: onPressed,
-          child: Text(label),
+          child: child,
         ),
       SpotButtonVariant.outlined => OutlinedButton(
           style: OutlinedButton.styleFrom(
@@ -263,7 +283,7 @@ class SpotButton extends StatelessWidget {
             textStyle: textStyle,
           ),
           onPressed: onPressed,
-          child: Text(label),
+          child: child,
         ),
       SpotButtonVariant.text => TextButton(
           style: TextButton.styleFrom(
@@ -274,7 +294,7 @@ class SpotButton extends StatelessWidget {
             textStyle: textStyle,
           ),
           onPressed: onPressed,
-          child: Text(label),
+          child: child,
         ),
     };
     return SizedBox(
