@@ -310,6 +310,10 @@
     }
   },
   "profileReadRules": "Read the rules again",
+  "profileDoneCta": "Got it",
+  "@profileDoneCta": {
+    "description": "Closes the profile. Same act as the rules CTA, not a Back."
+  },
   "@_CREW_SWITCH": {},
   "crewSwitchUnlockTitle": "Switch crew",
   "@crewSwitchUnlockTitle": {

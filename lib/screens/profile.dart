@@ -26,7 +26,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _saving = false;
   String _savedPseudo = '';
-  String? _groupName;
   // Starts true so the switch never flashes off before the OS answers.
   bool _remindersOn = true;
 
@@ -52,12 +51,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final uid = supabase.auth.currentUser!.id;
       final row = await supabase
           .from('players')
-          .select('display_name, groups(name)')
+          .select('display_name')
           .eq('id', uid)
           .single();
       _savedPseudo = row['display_name'] as String? ?? '';
       _pseudoController.text = _savedPseudo;
-      _groupName = (row['groups'] as Map?)?['name'] as String?;
     } catch (e) {
       debugPrint('[profile] load failed: $e');
     }
@@ -156,11 +154,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 _dirty && !_saving ? _savePseudo : null,
                           ),
                           const SizedBox(height: 32),
-                          Text(l10n.profileCrewLabel, style: text.bodySmall),
-                          const SizedBox(height: 6),
-                          Text(_groupName ?? l10n.profileCrewUnknown,
-                              style: text.bodyMedium),
-                          const SizedBox(height: 32),
                           Row(
                             children: [
                               Expanded(
@@ -198,9 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 16),
                     SpotButton(
-                      label: l10n.commonBack,
-                      emphasis: SpotEmphasis.system,
-                      variant: SpotButtonVariant.text,
+                      label: l10n.profileDoneCta,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],

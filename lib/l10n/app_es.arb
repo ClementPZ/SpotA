@@ -126,6 +126,7 @@
   "profileNudgeLabel": "Aviso diario",
   "profileNudgeBody": "Uno al día a las {time}, nada más.",
   "profileReadRules": "Volver a leer las reglas",
+  "profileDoneCta": "Entendido",
   "crewSwitchUnlockTitle": "Cambiar de crew",
   "crewSwitchUnlockHint": "Código de desbloqueo",
   "crewSwitchPick": "Las crews a las que te has unido en este móvil",
