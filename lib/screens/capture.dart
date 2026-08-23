@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../photo.dart';
+import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/spot_title.dart';
 
@@ -386,19 +387,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   // Splits the dare into its first word and the remainder. The first word
   // rides with the accented prefix, the rest stays white, as in the mockups.
-  // The dare comes from the database and is never translated.
+  // The dare comes from the database, so it is the translated column that is
+  // split here, never the English one (prompt_text.dart).
   (String, String) _dareParts() {
-    final promptText = widget.prompt?['text'] as String? ?? '';
-    final space = promptText.indexOf(' ');
-    if (space == -1) return (promptText, '');
-    return (promptText.substring(0, space + 1), promptText.substring(space + 1));
+    final dare = promptText(widget.prompt);
+    final space = dare.indexOf(' ');
+    if (space == -1) return (dare, '');
+    return (dare.substring(0, space + 1), dare.substring(space + 1));
   }
 
   // The dare, its verb accented and the remainder white (rear camera). No
   // prefix: the dare carries its own verb since 22 Aug, so "Spot ... " here
   // read "Spot ... Spot something symmetrical". Free spot reads freestyle.
   String _promptTitle() {
-    if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
+    if (promptText(widget.prompt).isEmpty) {
       return _l10n.captureSpotTitleFree;
     }
     final (lead, rest) = _dareParts();
@@ -409,7 +411,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // (review). "Spotted {dare}" could not survive the dare carrying its own
   // verb: it read "Spotted Stack five things". Free spot reads freestyle.
   String _spottedTitle() {
-    if ((widget.prompt?['text'] as String? ?? '').isEmpty) {
+    if (promptText(widget.prompt).isEmpty) {
       return _l10n.captureSpottedTitleFree;
     }
     final (lead, rest) = _dareParts();

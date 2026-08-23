@@ -6,6 +6,7 @@ import '../invite.dart';
 import '../joined_crews.dart';
 import '../main.dart';
 import '../notifications.dart';
+import '../prompt_text.dart';
 import '../rankings.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
@@ -222,7 +223,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     final rows = await supabase
         .from('spots')
         .select('id, player_id, photo_url, selfie_url, location, created_at, '
-            'prompts(date, text), '
+            // The three language columns, not text alone: the feed labels each
+            // day with its dare, and it has to be the dare the reader is
+            // playing in (prompt_text.dart).
+            'prompts(date, text, text_fr, text_es), '
             'players!spots_player_id_fkey(display_name), '
             'validations(voter_id), '
             'upvotes(voter_id)')
@@ -270,7 +274,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   MemberSpot _toSpot(Map<String, dynamic> r, Map<String, String> signed) {
-    final prompt = r['prompts'] as Map?;
+    final prompt = (r['prompts'] as Map?)?.cast<String, dynamic>();
     final created = r['created_at'] as String? ?? '';
     final voters = [
       for (final v in (r['validations'] as List? ?? const []))
@@ -296,7 +300,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       // Free spot: no prompt, so it files under the day it was created.
       promptDate: (prompt?['date'] as String?) ??
           (created.length >= 10 ? created.substring(0, 10) : ''),
-      promptText: (prompt?['text'] as String?) ?? _l10n.commonFreestyle,
+      // Free spot: no prompt row at all, so there is nothing to translate.
+      promptText: prompt == null ? _l10n.commonFreestyle : promptText(prompt),
       isFree: prompt == null,
       validationCount: voters.length,
       validatedByMe: voters.contains(_uid),

@@ -4,6 +4,7 @@ import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../locale.dart';
+import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_title.dart';
@@ -250,7 +251,10 @@ class _TodayScreenState extends State<TodayScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
-    final promptText = _prompt?['text'] as String?;
+    // The dare in the language in force, English when the row has no
+    // translation yet. Empty means there is nothing to show, same as null.
+    final dare = promptText(_prompt);
+    final hint = promptHint(_prompt);
 
     Widget body;
     if (_loading) {
@@ -259,7 +263,7 @@ class _TodayScreenState extends State<TodayScreen> {
           child: CircularProgressIndicator(color: SpotColors.electricViolet),
         ),
       );
-    } else if (promptText == null) {
+    } else if (dare.isEmpty) {
       body = Expanded(
         child: Column(
           crossAxisAlignment: .start,
@@ -279,15 +283,24 @@ class _TodayScreenState extends State<TodayScreen> {
       );
     } else {
       // First word in violet, as in the mockup (a | happy dog doing...).
-      final space = promptText.indexOf(' ');
-      final lead =
-          space == -1 ? promptText : promptText.substring(0, space + 1);
-      final rest = space == -1 ? '' : promptText.substring(space + 1);
+      final space = dare.indexOf(' ');
+      final lead = space == -1 ? dare : dare.substring(0, space + 1);
+      final rest = space == -1 ? '' : dare.substring(space + 1);
       body = Expanded(
         child: Column(
           crossAxisAlignment: .start,
           children: [
             SpotTitle(lead: lead, rest: rest),
+            // The way in for a player with nobody around. Only the SOCIAL
+            // rows carry one, and it stays quiet: it is read after the dare
+            // has already failed them, never instead of it.
+            if (hint != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                hint,
+                style: text.bodySmall?.copyWith(color: SpotColors.textMuted),
+              ),
+            ],
             if (_crewSpotted > 0) ...[
               const SizedBox(height: 20),
               _crewLine(text, l10n),
