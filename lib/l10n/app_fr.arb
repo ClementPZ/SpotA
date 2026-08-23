@@ -1,6 +1,5 @@
 {
   "@@locale": "fr",
-
   "commonBack": "Retour",
   "commonCancel": "Annuler",
   "commonSave": "Enregistrer",
@@ -12,13 +11,11 @@
   "commonShareInvite": "Partager l'invit",
   "commonAMate": "Un pote",
   "commonFreestyle": "Freestyle",
-
   "invitationHeader": "*Rejoins* la crew",
   "invitationTitle": "*Entre *le code de ta crew",
   "invitationCodeHint": "Code de la crew",
   "invitationCodeHelp": "Le code est dans l'invit que t'a envoyée la personne qui t'amène ici.",
   "invitationJoinCta": "Rejoindre",
-
   "registerHeaderJoin": "*Rejoins* la crew",
   "registerHeaderCreate": "*Crée* la crew",
   "registerAgeTitle": "*J'ai *plus de\n13 ans",
@@ -32,10 +29,8 @@
   "registerSubmittingCreate": "En cours...",
   "registerInvalidCode": "Code d'invit invalide, redemande à tes potes.",
   "registerGenericError": "Ça a raté, réessaye. ({error})",
-
   "joinedTitleJoin": "Rejoint !",
   "joinedTitleCreate": "Créée !",
-
   "rulesHeader": "*Comment ça* marche",
   "rulesOneTitle": "Un défi par jour.",
   "rulesOneBody": "Le même pour toute ta crew, tous les jours.",
@@ -51,7 +46,6 @@
   "rulesLegendFavorite": "Garde-le dans ton album.",
   "rulesLegendDelete": "Supprime ton post. Jamais celui d'un autre.",
   "rulesCta": "C'est bon",
-
   "todayHeader": "*Aujourd'hui ...*",
   "todayCrewError": "Impossible de joindre ta crew.",
   "todayEmptyTitle": "Rien à\nspotter aujourd'hui",
@@ -59,7 +53,6 @@
   "todayCrewSpotted": "*{count}* de ta crew l'ont déjà spotté.",
   "todaySeeCrewSpots": "Voir les spots",
   "todayGoSpotIt": "Go spotter",
-
   "captureCameraDenied": "Spot a a besoin de la caméra pour jouer.\nActive-la dans Réglages, Spot a, Appareil photo, puis reviens.",
   "captureCameraFailed": "La caméra n'a pas démarré.\nRéessaye.",
   "captureFailed": "Capture ratée : {error}",
@@ -88,7 +81,6 @@
   "captureFlashOn": "Flash activé",
   "captureFlashOff": "Flash désactivé",
   "captureFlashUnavailable": "Cette caméra n'a pas de flash.",
-
   "feedHeader": "*Ta crew*",
   "feedFavorites": "Favoris",
   "feedEmpty": "Aucun spot pour l'instant.\nTire pour rafraîchir.",
@@ -104,21 +96,23 @@
   "feedPanelFirstCta": "Réveille ta crew",
   "feedPanelCta": "Relance ta crew",
   "feedEnableNudge": "Activer mon rappel quotidien",
-
   "favoritesHeader": "*Favoris*",
   "favoritesEmpty": "Aucun favori.\nTouche le cœur sur un spot pour le garder ici.",
   "favoritesBack": "Retour à la crew",
-
   "memberSpotTitle": "Le *spot* de {name}",
   "memberSelfieTitle": "Le *selfie* de {name}",
   "memberValidated": "Spot validé · {count}",
   "memberDeleteTitle": "Supprimer ce spot ?",
   "memberDeleteBody": "Retire ton spot et ses photos pour la crew.",
+  "memberActionMore": "Plus d'actions",
+  "memberActionUpvote": "Voter ce spot",
+  "memberActionValidate": "Valider ce spot",
+  "memberActionDelete": "Supprimer ce spot",
+  "memberActionBack": "Retour à la crew",
   "memberFavoriteFailed": "Favori raté : {error}",
   "memberValidationFailed": "Validation ratée : {error}",
   "memberUpvoteFailed": "Vote raté : {error}",
   "memberDeleteFailed": "Suppression ratée : {error}",
-
   "profileHeader": "*Ton* profil",
   "profilePseudoLabel": "Ton pseudo",
   "profilePseudoHint": "Ton pseudo",
@@ -131,17 +125,14 @@
   "profileNudgeLabel": "Rappel quotidien",
   "profileNudgeBody": "Un par jour à {time}, rien d'autre.",
   "profileReadRules": "Relire les règles",
-
   "crewSwitchUnlockTitle": "Changer de crew",
   "crewSwitchUnlockHint": "Code de déblocage",
   "crewSwitchPick": "Les crews rejointes sur ce téléphone",
   "crewSwitchEmpty": "Ce téléphone n'a jamais rejoint qu'une seule crew.",
   "crewSwitchFailed": "Impossible de changer de crew.",
-
   "notificationBody": "Le spot du jour est ouvert. Va le trouver.",
   "notificationChannelName": "Rappel quotidien",
   "notificationChannelDescription": "Le seul rappel du jour, quand le nouveau spot ouvre.",
-
   "inviteMessage": "Rejoins \"{crew}\" sur Spot a ! Ton code : {code}. Un défi par jour : trouve-le, prends-le en photo, poste-le à la crew. Personne ne voit le spot des autres tant que le sien n'est pas dedans.",
   "nudgeMessage": "Aujourd'hui sur Spot a : {dare}. J'y suis. À toi, {crew}.",
   "nudgeDare": "\"{prompt}\"",

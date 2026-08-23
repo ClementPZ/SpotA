@@ -5,6 +5,7 @@ import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../theme.dart';
+import '../widgets/round_action.dart';
 import '../widgets/spot_title.dart';
 
 // One crew spot: signed photos from the private bucket, plus what the feed
@@ -158,6 +159,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   static const double _railGap = 24;
 
   bool _showSelfie = false;
+  // The rail's two states. Closed it is four icons and nothing else, which is
+  // what keeps a full-screen photo full-screen; open it names every one of
+  // them and reveals delete on my own spots.
+  bool _expanded = false;
   late bool _fav = widget.isFavorite;
   late bool _validated = widget.member.validatedByMe; // MY vote
   late int _valCount = widget.member.validationCount;
@@ -516,80 +521,100 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     );
   }
 
-  // Vertical action rail, pinned bottom right. The order comes from the
-  // mockup: delete, favourite, upvote, validate, back.
+  // Vertical action rail, pinned bottom right. Bottom to top: back, validate,
+  // upvote, more. That order is the mockup's and it puts the two most used
+  // controls, leaving and validating, under the thumb.
+  //
+  // Delete left the rail. It used to sit permanently at the top on my own
+  // spots, one mis-tap from a photo and a row that do not come back, on the
+  // screen a player scrolls through fastest. It now lives behind More, which
+  // is also what the labels come out of: a rail of bare icons is quick once
+  // you know it and unreadable the first day, so the names are one tap away
+  // rather than absent or permanent.
   Widget _actionRail(MemberSpot m, SpotIntent intent) {
     final accent = SpotColors.forIntent(intent);
-    final buttons = <Widget>[
-      // Delete only exists on your own spot, so everyone else sees a
-      // four-icon rail.
-      if (widget.isMine)
-        _railButton(
-          icon: Icons.cancel_outlined,
-          onTap: _busy ? null : _confirmDelete,
-        ),
+    final l10n = AppLocalizations.of(context)!;
+
+    // Every entry animates its own width so the pills grow leftwards out of
+    // the circles, pinned to the right edge, rather than the column jumping
+    // to a new layout.
+    Widget grow(Widget child) => AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: Alignment.centerRight,
+          child: child,
+        );
+
+    final rows = <Widget>[
+      // More, plus the delete it reveals. Delete carries no label: it sits
+      // beside the button that just opened the rail, and a red-handed action
+      // wearing a helper label reads as an invitation.
+      grow(Row(
+        mainAxisSize: .min,
+        children: [
+          if (_expanded && widget.isMine) ...[
+            RoundAction(
+              icon: Icons.delete_outline,
+              semanticLabel: l10n.memberActionDelete,
+              onTap: _busy ? null : _confirmDelete,
+            ),
+            const SizedBox(width: 12),
+          ],
+          RoundAction(
+            icon: Icons.more_vert,
+            semanticLabel: l10n.memberActionMore,
+            iconTurns: _expanded ? -0.25 : 0,
+            onTap: () => setState(() => _expanded = !_expanded),
+          ),
+        ],
+      )),
+      // The private bookmark, off behind kFavoritesEnabled. It wore the heart
+      // until 23 Aug, when the heart became the upvote; on the day the flag
+      // comes back it needs an icon of its own and the bookmark is it.
       if (kFavoritesEnabled)
-        _railButton(
-          icon: _fav ? Icons.favorite : Icons.favorite_border,
+        grow(RoundAction(
+          icon: _fav ? Icons.bookmark : Icons.bookmark_border,
+          semanticLabel: l10n.feedFavorites,
+          label: _expanded ? l10n.feedFavorites : null,
           onTap: _toggleFavorite,
           activeColor: _fav ? SpotColors.bratLime : null,
-        ),
+        )),
       // Upvote for the best spot on this prompt. Gone on a free spot: with
       // no prompt there is no contest to win.
       if (!m.isFree)
-        _railButton(
-          icon: Icons.stars,
+        grow(RoundAction(
+          icon: _upvoted ? Icons.favorite : Icons.favorite_border,
+          semanticLabel: l10n.memberActionUpvote,
+          label: _expanded ? l10n.memberActionUpvote : null,
           onTap: widget.isMine ? null : _toggleUpvote,
           activeColor: _upvoted ? accent : null,
-        ),
-      _railButton(
+        )),
+      grow(RoundAction(
         icon: Icons.check,
+        semanticLabel: l10n.memberActionValidate,
+        label: _expanded ? l10n.memberActionValidate : null,
         onTap: widget.isMine ? null : _toggleValidation,
         activeColor: _validated ? accent : null,
-      ),
-      _railButton(
+      )),
+      grow(RoundAction(
         icon: Icons.arrow_back,
+        semanticLabel: l10n.memberActionBack,
+        label: _expanded ? l10n.memberActionBack : null,
         onTap: _busy ? null : widget.onClose,
-      ),
+      )),
     ];
 
     return Column(
       mainAxisSize: .min,
+      // Pinned right, which is what makes the pills open leftwards over the
+      // photo instead of pushing the rail off the screen.
+      crossAxisAlignment: .end,
       children: [
-        for (var i = 0; i < buttons.length; i++) ...[
+        for (var i = 0; i < rows.length; i++) ...[
           if (i > 0) const SizedBox(height: _railGap),
-          buttons[i],
+          rows[i],
         ],
       ],
-    );
-  }
-
-  // A translucent square, so the photo stays readable behind it and the rail
-  // never hides the spot. The icon carries the state: MY vote turns it the
-  // screen accent, and an action I am not allowed (my own spot) fades rather
-  // than vanishing.
-  Widget _railButton({
-    required IconData icon,
-    required VoidCallback? onTap,
-    Color? activeColor,
-  }) {
-    return SizedBox(
-      width: SpotSizes.iconButton,
-      height: SpotSizes.iconButton,
-      child: Material(
-        color: SpotColors.blackBrat.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(SpotRadius.button),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(SpotRadius.button),
-          onTap: onTap,
-          child: Icon(
-            icon,
-            color: onTap == null
-                ? SpotColors.textFaint
-                : (activeColor ?? SpotColors.pureWhite),
-          ),
-        ),
-      ),
     );
   }
 

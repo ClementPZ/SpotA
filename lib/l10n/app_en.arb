@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-
   "@_COMMON": {},
   "commonBack": "Back",
   "commonCancel": "Cancel",
@@ -19,7 +18,6 @@
   "@commonFreestyle": {
     "description": "Stands in for the dare on a day of free spots alone."
   },
-
   "@_INVITATION": {},
   "invitationHeader": "*Join* the crew",
   "@invitationHeader": {
@@ -29,7 +27,6 @@
   "invitationCodeHint": "Crew code",
   "invitationCodeHelp": "The code is in the invite whoever brought you here sent you.",
   "invitationJoinCta": "Join crew",
-
   "@_REGISTER": {},
   "registerHeaderJoin": "*Join* the crew",
   "registerHeaderCreate": "*Create* the crew",
@@ -45,13 +42,15 @@
   "registerInvalidCode": "Invalid invite code, check with your friends.",
   "registerGenericError": "Something went wrong, try again. ({error})",
   "@registerGenericError": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
-
   "@_JOINED": {},
   "joinedTitleJoin": "Joined!",
   "joinedTitleCreate": "Created!",
-
   "@_RULES": {},
   "rulesHeader": "*How it* works",
   "rulesOneTitle": "One dare a day.",
@@ -64,7 +63,11 @@
   "rulesFourBody": "Off-dare, any time, {count} a day. They land on the crew page all the same.",
   "@rulesFourBody": {
     "description": "count comes from kFreeSpotsPerDay, so the rule cannot drift from the cap the crew page enforces.",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "rulesLegendTitle": "On someone else's spot",
   "rulesLegendValidate": "Yeah, that is the thing.",
@@ -72,7 +75,6 @@
   "rulesLegendFavorite": "Keep it in your album.",
   "rulesLegendDelete": "Delete your post. Never anyone else's.",
   "rulesCta": "Got it",
-
   "@_TODAY": {},
   "todayHeader": "*Today ...*",
   "todayCrewError": "Could not reach your crew.",
@@ -81,36 +83,55 @@
   "todayCrewSpotted": "*{count}* of your crew already spotted it.",
   "@todayCrewSpotted": {
     "description": "The count is the accented part, violet and bold.",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "todaySeeCrewSpots": "See crew spots",
   "todayGoSpotIt": "Go spot it",
-
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
   "captureCameraFailed": "The camera could not start.\nTry again.",
   "captureFailed": "Capture failed: {error}",
   "@captureFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "captureShareFailed": "Could not share your spot: {error}",
   "@captureShareFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "captureSpotTitle": "*{lead}*{rest}",
   "@captureSpotTitle": {
     "description": "lead is the first word of the dare and rest the remainder, both from the database and never translated. Only the prefix is yours.",
     "placeholders": {
-      "lead": { "type": "String" },
-      "rest": { "type": "String" }
+      "lead": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
     }
   },
   "captureSpotTitleFree": "*Spot ... *freestyle",
   "captureSpottedTitle": "*Spotted!* *{lead}*{rest}",
   "@captureSpottedTitle": {
     "placeholders": {
-      "lead": { "type": "String" },
-      "rest": { "type": "String" }
+      "lead": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
     }
   },
   "captureSpottedTitleFree": "*Spotted *freestyle",
@@ -134,7 +155,6 @@
   "captureFlashOn": "Flash on",
   "captureFlashOff": "Flash off",
   "captureFlashUnavailable": "This camera has no flash.",
-
   "@_FEED": {},
   "feedHeader": "*Your crew*",
   "feedFavorites": "Favorites",
@@ -143,17 +163,29 @@
   "feedFreeSpot": "Free spot ({used}/{cap})",
   "@feedFreeSpot": {
     "placeholders": {
-      "used": { "type": "int" },
-      "cap": { "type": "int" }
+      "used": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
     }
   },
   "feedFreeSpotHours": "Next free spot in {hours}h",
   "@feedFreeSpotHours": {
-    "placeholders": { "hours": { "type": "int" } }
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   },
   "feedFreeSpotMinutes": "Next free spot in {minutes}min",
   "@feedFreeSpotMinutes": {
-    "placeholders": { "minutes": { "type": "int" } }
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
   },
   "feedToday": "Today",
   "feedPanelFirstTitle": "First spot of the day.\nYours.",
@@ -163,45 +195,90 @@
   "feedPanelFirstCta": "Go wake up your crew",
   "feedPanelCta": "Ping your crew",
   "feedEnableNudge": "Turn on my daily nudge",
-
   "@_FAVORITES": {},
   "favoritesHeader": "*Favorites*",
   "favoritesEmpty": "No favorites yet.\nTap the heart on a spot to keep it here.",
   "favoritesBack": "Back to crew",
-
   "@_MEMBER": {},
   "memberSpotTitle": "{name}'s *spot*",
   "@memberSpotTitle": {
     "description": "English accents the last word, French the first: 'Le *spot* de {name}'. Move the asterisks, do not reorder in code.",
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "memberSelfieTitle": "{name}'s *selfy*",
   "@memberSelfieTitle": {
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "memberValidated": "Validated spot · {count}",
   "@memberValidated": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "memberDeleteTitle": "Delete this spot?",
   "memberDeleteBody": "Removes your spot and its photos for the crew.",
+  "memberActionMore": "More actions",
+  "@memberActionMore": {
+    "description": "The button that reveals the labels on the spot page action rail"
+  },
+  "memberActionUpvote": "Upvote spot",
+  "@memberActionUpvote": {
+    "description": "Rail action: cast the one best-spot vote of the day on this spot"
+  },
+  "memberActionValidate": "Validate spot",
+  "@memberActionValidate": {
+    "description": "Rail action: confirm this spot really answers the dare"
+  },
+  "memberActionDelete": "Delete spot",
+  "@memberActionDelete": {
+    "description": "Rail action: delete my own spot, row and photos"
+  },
+  "memberActionBack": "Back to crew",
+  "@memberActionBack": {
+    "description": "Rail action: leave the spot and return to the crew page"
+  },
   "memberFavoriteFailed": "Favorite failed: {error}",
   "@memberFavoriteFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "memberValidationFailed": "Validation failed: {error}",
   "@memberValidationFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "memberUpvoteFailed": "Upvote failed: {error}",
   "@memberUpvoteFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "memberDeleteFailed": "Delete failed: {error}",
   "@memberDeleteFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
-
   "@_PROFILE": {},
   "profileHeader": "*Your* profile",
   "profilePseudoLabel": "Your pseudo",
@@ -211,17 +288,24 @@
   "profileNameUpdated": "Name updated.",
   "profileSaveFailed": "Could not save: {error}",
   "@profileSaveFailed": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "profileCrewLabel": "Your crew",
   "profileCrewUnknown": "Unknown",
   "profileNudgeLabel": "Daily nudge",
   "profileNudgeBody": "One a day at {time}, nothing else.",
   "@profileNudgeBody": {
-    "placeholders": { "time": { "type": "String" } }
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "profileReadRules": "Read the rules again",
-
   "@_CREW_SWITCH": {},
   "crewSwitchUnlockTitle": "Switch crew",
   "@crewSwitchUnlockTitle": {
@@ -231,31 +315,41 @@
   "crewSwitchPick": "Crews joined on this phone",
   "crewSwitchEmpty": "This phone has only ever joined one crew.",
   "crewSwitchFailed": "Could not switch crew.",
-
   "@_NOTIFICATIONS": {},
   "notificationBody": "Today's spot is live. Go find it.",
   "notificationChannelName": "Daily reminder",
   "notificationChannelDescription": "The one nudge a day, when the new spot opens.",
-
   "@_SHARE": {},
   "inviteMessage": "Join \"{crew}\" on Spot a! Your code: {code}. One dare a day: find it, shoot it, post it to the crew. Nobody sees anyone else's spot until theirs is in.",
   "@inviteMessage": {
     "description": "Leaves the app, so it follows the SENDER's language. The code is the crew's invite_code, never translated.",
     "placeholders": {
-      "crew": { "type": "String" },
-      "code": { "type": "String" }
+      "crew": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
     }
   },
   "nudgeMessage": "Today on Spot a: {dare}. I am in. Your turn, {crew}.",
   "@nudgeMessage": {
     "placeholders": {
-      "dare": { "type": "String" },
-      "crew": { "type": "String" }
+      "dare": {
+        "type": "String"
+      },
+      "crew": {
+        "type": "String"
+      }
     }
   },
   "nudgeDare": "\"{prompt}\"",
   "@nudgeDare": {
-    "placeholders": { "prompt": { "type": "String" } }
+    "placeholders": {
+      "prompt": {
+        "type": "String"
+      }
+    }
   },
   "nudgeDareFallback": "a dare"
 }
