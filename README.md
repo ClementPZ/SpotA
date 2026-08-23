@@ -106,8 +106,14 @@ an empty Today screen reads like a feed bug.
 - `seed_prompts_2026-08-15_2026-10-15.sql` is the three-language seed, 62 rows,
   **written and not applied**. It is not additive: it rewrites the English
   `text` of those rows, its English being a rewrite and not a copy (capitals
-  normalised, "one minute" became "60 seconds"). Clement reads the English
-  before it goes anywhere. See [I18N.md](I18N.md).
+  normalised, "one minute" became "60 seconds", and since 22 Aug each dare
+  carries its own verb and opens on a capital, DARES.md). Clement reads the
+  English before it goes anywhere. See [I18N.md](I18N.md).
+- `seed_prompts_2026-08-23_2026-10-15.sql` is **what is live**, pasted and
+  counted 23 Aug: the same file cut to 54 rows starting that day. The 8 dates
+  it drops had been played, and re-pasting a dare under somebody's spot is the
+  trap below. Keep the 62-row file, it is the editorial record of the whole
+  range; this one is only what was safe to apply.
 - **These seeds upsert** (`on conflict (date) do update set text`). Re-pasting
   an edited seed rewrites that day's prompt even if testers played it. Spots
   survive, they key on prompt_id, but the dare they answered changes under
