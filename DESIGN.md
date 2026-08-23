@@ -118,10 +118,10 @@ across the whole ramp to white and peaks around 2:1 on that scrim, because the
 scrim is a mid grey and nothing violet separates from a mid grey. The three
 options were:
 
-1. **CHOSEN 23 Aug.** Title all white, scrim to 55 percent, violet kept on the
-   zigzag only, which is decorative and out of scope for the criterion. White
-   reaches 4.74:1, the only one of the three that clears normal text and not
-   just large.
+1. **Chosen 23 Aug, then REVERSED the same day, see below.** Title all white,
+   scrim to 55 percent, violet kept on the zigzag only, which is decorative
+   and out of scope for the criterion. White reaches 4.74:1, the only one of
+   the three that clears normal text and not just large.
 2. Accent in lime, scrim to 55 percent. 3.99:1, passes large text, but lime
    means "press me" two centimetres lower, on the CTA.
 3. Opaque black panel, violet kept. 4.03:1, passes large text and nothing
@@ -133,6 +133,22 @@ In all three the scrim went to 55 percent, which fixed the chip on the way.
 and the location chip: the three sit on the same screen and a scrim that
 drifts between them reads as a rendering bug. **The four scrims on the member
 page are still 45 percent**, out of scope here, nothing was measured on them.
+
+### The title keeps its accent colour, 23 Aug, and the contrast loss with it
+
+Clement's call, after seeing it: the marked word goes back to violet on the
+target and lime on the selfie. **Knowingly, at 1.10:1 on the 55 percent
+scrim.** What the all-white title cost is the one signal saying which of the
+two cameras you are pointing. Everything else on those stages is the camera
+feed, so with the title white on both, the target and the selfie stage read
+as the same screen shown twice.
+
+**The scrim stays at 55 percent.** That half of the pass is untouched and is
+what still carries the "Add location" chip at 4.74:1, so this reverses one of
+the two things option 1 bought and keeps the other.
+
+This is a decision, not a defect. Anyone reading the table above and
+"fixing" the title back to white is undoing a call, not closing a bug.
 
 ## The violet and lime retint, committed but still a test
 
@@ -306,6 +322,51 @@ bottom third of a screen whose whole job is showing what you aim at.
   ring's edges is the fix if the device pass calls for it.
 - The two shutter strings stay in the ARB files as the `Semantics` labels, so
   a screen reader still names the button.
+
+## Buttons had no room for their own labels, fixed 23 Aug
+
+`SpotButton` is a fixed 46 tall and its style added 10 points of padding top
+and bottom, leaving a 26 point box for a 20 point w800 line whose real height
+is nearer 28. Every label in the app lost its descenders off the bottom and
+sat visibly off centre, on all three variants and in all three languages.
+
+- **No vertical padding at all.** Centring is the `SizedBox`'s job; the
+  padding only ever had to hold text off the left and right edges, which is
+  what the horizontal 40 still does.
+- **One line, shrunk only if it truly does not fit.** Some Spanish and French
+  CTAs were wide enough to wrap, and a second line in a 46 point button is not
+  shown, it is cut. `BoxFit.scaleDown` never enlarges, so every button that
+  already fitted renders exactly as before.
+
+Walked in Spanish, the widest of the three, down the whole capture flow.
+
+## The camera refusal screen
+
+A refusal is not a breakage and gets a different screen, 23 Aug. **iOS shows
+the permission sheet once and never again**, so "Try again" on a refused
+camera was a button that could not work: it re-ran a call the system had
+already settled. **Open settings is the primary** there, from `app_settings`,
+and Try again is demoted to outlined system, still present for the player who
+fixes the permission and swipes straight back.
+
+**An empty camera list in a release build is no longer read as "simulator".**
+A phone always has one, so an empty list there is a refusal or a breakage, and
+it used to land on the sample-photo screen: the player was told their phone
+had no camera and handed demo images. The sample path stays in debug builds,
+which is the only place it is used.
+
+Neither branch has been reproduced. The simulator cannot refuse a camera it
+does not have.
+
+## Spanish takes one English CTA
+
+`todayGoSpotIt` reads "Spot it" in Spanish, not "A spotear", Clement's call
+23 Aug reading his own Spanish. **A deliberate exception** to the rule that
+"Spot" is conjugated in Spanish, DARES.md. The rule holds where it was made,
+in the dares, where "Spotea algo ..." reads as an instruction; it loses on a
+two-word button, where the product name doing the work beats a verb form
+nobody says. The Spanish shutter labels keep their conjugation, "Spotéalo"
+and "Spotéate", and they are read aloud rather than pressed.
 
 ## Still open
 
