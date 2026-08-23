@@ -17,10 +17,18 @@
 -- spot posted so far. On a fresh base the update matches nothing and the
 -- insert does the work.
 --
--- It matches BOTH older codes because which one is live has not been checked:
--- C7B9C6 if this seed was never re-pasted, SPOTACLEMENT2026A if it was. Should
--- both rows somehow exist, groups_invite_code_key raises here rather than
--- letting the base carry two crews A.
+-- It matches two older codes, C7B9C6 and SPOTACLEMENT2026A, on the theory
+-- that one of them was crew A's. NEITHER IS. A dump on 23 Aug found crew A
+-- already on SPOTAHAPPYCLEMENT, so the update is a no-op against the live
+-- base and only earns its keep on a base restored from further back.
+--
+-- The dump also found a THIRD row, "Clem's crew" on SPOTACLEMENT2026, no
+-- trailing A, an abandoned first go at crew B holding no player and no spot.
+-- The near miss was lucky: had the update matched it, it would have recoded
+-- that row to SPOTAHAPPYCLEMENT and hit groups_invite_code_key against crew A,
+-- which already holds it. Do not widen the match to catch it. Delete it
+-- instead, it is empty:
+--   delete from groups where invite_code = 'SPOTACLEMENT2026';
 --
 -- Re-pasting also RENAMES the live row: the conflict clause sets the name, so
 -- a crew still reading "Clément's crew" becomes "Crew A" and keeps every spot
