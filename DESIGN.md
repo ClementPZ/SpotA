@@ -66,10 +66,20 @@ message, and a lime button that opens a share sheet promises an action it does
 not deliver. The mockup had the card lime (pages 9 to 11) and the mockup is
 overruled here.
 
-**What survives from 21 Aug** is everything except the colour: the card stopped
-being a first-spotter special case and closes today's section every day, reading
-"Go wake up your crew" when you are alone and "Ping your crew" when you are not,
-behind two different share messages.
+**The everyday card lasted from 21 to 23 Aug and is back to the first spotter
+alone.** It closed today's section every day, reading "Go wake up your crew"
+when you were alone and "Ping your crew" when you were not, behind two
+different share messages. The second half is what killed it: it sat directly
+under a grid of the crew's spots and told the reader the app would not remind
+them, which is an argument for going to fetch people who are demonstrably
+already there. Gated on `_firstToday` at the call site now, so it appears on
+the one day it was built for, when the grid above it holds a single tile.
+
+The not-first branch went with it rather than staying unreachable behind a
+ternary that is always true. **Its strings are still in the three ARB files**,
+`feedPanelTitle`, `feedPanelBody`, `feedPanelCta`, along with `shareNudge` in
+invite.dart, so the everyday card comes back as a ternary and no
+retranslation.
 
 **Then the card was turned down a notch, still 21 Aug.** The build sitting on
 the phone was cut at 00:55, one minute before the revert, so the card judged
@@ -207,20 +217,27 @@ margins that only existed to keep text from under it are gone, so a long dare
 or pseudo runs full width. Costs about 48 points of height everywhere. All five
 headers were validated on the phone, 20 Aug.
 
-**The header takes an optional trailing entry**, 21 Aug. `ScreenHeader` gained
-a `trailing` widget parked at the right end of the title line, null on every
-screen that passes none, so none of their headers moved. The crew page uses it
-for Profile, level with "Your crew", and Today carries Rules and Profile there
-too. Today did not at first: at 28 points "Today, spot ..." left nothing beside
-it, so both entries sat on the line under the header. The header dropped its
-verb on 22 Aug and freed the slot, and the language switcher then needed that
-line to itself, three entries at 13 points not fitting under a French title.
-The two moved up **as icons with no label**, the name carried by the tooltip:
-the labels overflow beside "Aujourd'hui ..." at 28 points. The rules were
-reachable through the profile alone until 21 Aug, two taps deep, on the one
-screen a player opens every day. **Both entries are white**, tried in lime and
-overruled on the device: at 13 points an accent up there fights the title it
-sits beside, and neither entry is what its screen is for.
+**The header's trailing entry is gone, 23 Aug, and the three entries share one
+row.** `ScreenHeader` kept an optional `trailing` widget from 21 Aug: the crew
+page put Profile there, Today put Rules and Profile there once the header
+dropped its verb on 22 Aug, and both had to become **icons with no label**
+because the labels overflow beside "Aujourd'hui ..." at 28 points. The
+language switcher sat alone on the line below, and the crew page carried
+neither it nor the rules at all.
+
+That left one feature in three places and a crew page missing two thirds of
+it, on the two screens a player actually lives on. All three now ride a single
+right aligned row under the zigzag,
+[screen_nav.dart](lib/widgets/screen_nav.dart), same order everywhere:
+language, rules, profile. `trailing` is unused and stays on `ScreenHeader`.
+
+**The labels come back with the move.** They were dropped because they had to
+fit beside a 28 point dare; under the zigzag the line is theirs. Walked on the
+simulator in French, the longest of the three, with room to spare, and
+`FittedBox` on `scaleDown` carries a narrower screen or a longer endonym added
+later by shrinking rather than striping. **All three are white**, tried in lime
+and overruled on the device: at 13 points an accent up there fights the title
+it sits beside, and none of the three is what its screen is for.
 
 **The crew page header answers a long press**, 22 Aug, and shows nothing to
 say so. It opens the crew switcher behind a local unlock code, an interface
@@ -231,11 +248,72 @@ already turned two labels into icons to fit.
 **Every CTA is sentence case**, first letter up and the rest down. Only
 "go spot it" broke it, lowercase since the design review in `5e2b7d3`.
 
+## One round button, two screens
+
+`RoundAction` in [round_action.dart](lib/widgets/round_action.dart), 23 Aug.
+The spot page rail was rounded squares and capture ended in full-width CTAs;
+the mockups of that day made both a circle, so it is one widget rather than
+two that resemble each other until somebody edits one.
+
+**A stadium and not a circle.** At equal width and height a stadium IS a
+circle, which is what lets the spot page's icons grow sideways into labelled
+pills as one shape rather than swapping for a second one.
+
+**The scrim is passed, not defaulted.** The member page has sat at 0.45 since
+it shipped and nothing was measured on it; capture passes 0.55, the value its
+panel, flash toggle and location chip already share. A scrim that drifts
+between surfaces on one screen reads as a rendering bug, so each caller
+matches its own screen.
+
+## The spot page rail, rebuilt 23 Aug
+
+Five bare icons, bottom right, the top one deleting a photo and a row for
+good. Two faults in one control: nothing said what any icon did, and the most
+destructive action on the app sat permanently under a thumb on the screen
+players scroll fastest.
+
+- **Bottom to top: back, validate, upvote, more.** The two most used sit
+  lowest, under the thumb.
+- **More is the disclosure.** Its three dots tip to horizontal, each icon
+  stretches into a pill carrying its name, and **delete appears beside More on
+  my own spots only**. Somebody else's spot gets the names and no delete. A
+  rail of bare icons is quick once learned and unreadable on day one, so the
+  names are one tap away rather than absent or permanent.
+- **The heart is the upvote**, which is what the mockup labels it. It was the
+  favourite until 23 Aug. **Favourites take the bookmark** when
+  `kFavoritesEnabled` comes back, so the two never share an icon.
+- Delete carries no label. It sits beside the button that just opened the
+  rail, and a destructive action wearing a helper label reads as an invitation.
+
+Walked on the simulator in French, on my own spot and on somebody else's.
+
+## The shutter
+
+A ring, both camera stages, 23 Aug, replacing the "Spot it" and "Spot me"
+full-width CTAs. A labelled button at the bottom of a viewfinder reads as a
+form to submit rather than a trigger to press, and the pair of them ate the
+bottom third of a screen whose whole job is showing what you aim at.
+
+- **100 point touch target around an 84 point ring**, deliberately larger than
+  what it draws: it is pressed one-handed, at arm's length, while aiming, and
+  it is the one control here where a missed tap costs a shot.
+- **Drawn in a Stack, not a Row.** Back sits at its right, and in a Row that
+  width would push the shutter off centre.
+- **Black at 35 percent over an 8 sigma blur**, Clement's call 23 Aug against
+  a white ring. It separates from a bright frame and from a textured one.
+  **On a flat dark frame it is close to invisible**, which is the known cost:
+  blur creates no contrast where there is no texture. A white hairline on the
+  ring's edges is the fix if the device pass calls for it.
+- The two shutter strings stay in the ARB files as the `Semantics` labels, so
+  a screen reader still names the button.
+
 ## Still open
 
-- **Never seen running**: the member page action rail (24 gap between icons,
-  picked over the mockup's 30) and the two p.3 changes, `cancel_outlined` at
-  the top of the rail and no FREE badge on a free spot's tile.
+- **Never seen running**: both capture camera stages, so the shutter, the
+  round Back and the selfie stage's new inset. The simulator has no camera and
+  falls to the sample path, where those stages never render. Device only.
+- **Never seen running**: the two p.3 changes, no FREE badge on a free spot's
+  tile, and the 24 gap between rail icons picked over the mockup's 30.
 - The "Validated spot" chip stays violet even in the selfy view.
 - **The launch screen is lime**, 21 Aug, `CAFE00` in
   [LaunchScreen.storyboard](ios/Runner/Base.lproj/LaunchScreen.storyboard). It
