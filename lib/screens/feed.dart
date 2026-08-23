@@ -597,12 +597,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // Closes today's section, every day, not only when you are first. The app
-  // has no notification for "somebody posted" (SPEC section 11), so the only
-  // thing that fills a crew page is a player telling the others. This is the
-  // one place that asks, and it sits where the eye lands after today's grid.
-  Widget _crewPanel(TextTheme text, String? promptText) {
-    final first = _firstToday;
+  // The first spotter's card, and only theirs: the call site gates on
+  // _firstToday. The app has no notification for "somebody posted" (SPEC
+  // section 11), so the only thing that fills an empty crew page is the one
+  // player already on it telling the others. It sits where the eye lands
+  // after today's grid, which on that day holds a single tile.
+  //
+  // The four not-first strings it used to carry (feedPanelTitle,
+  // feedPanelBody, feedPanelCta, and shareNudge in invite.dart) are still in
+  // the ARB files, unused. Putting the everyday card back is those three keys
+  // and a ternary, DESIGN.md.
+  Widget _crewPanel(TextTheme text) {
     final l10n = _l10n;
     return Container(
       width: double.infinity,
@@ -614,36 +619,26 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text(
-            first ? l10n.feedPanelFirstTitle : l10n.feedPanelTitle,
-            style: text.titleMedium,
-          ),
+          Text(l10n.feedPanelFirstTitle, style: text.titleMedium),
           const SizedBox(height: 10),
-          Text(
-            first ? l10n.feedPanelFirstBody : l10n.feedPanelBody,
-            style: text.bodySmall,
-          ),
+          Text(l10n.feedPanelFirstBody, style: text.bodySmall),
           const SizedBox(height: 18),
-          // Two different messages behind two different labels. Somebody who
-          // never joined is invited; somebody already in is handed the dare.
+          // The invite and not the nudge: nobody else is here, so the crew
+          // that needs telling may not have joined yet.
           // Secondary and outlined: the page keeps its one primary at the
           // bottom, the lime version was tried on 21 Aug and read worse, and
           // filled violet still made the card the loudest thing on screen.
           SpotButton(
-            label: first ? l10n.feedPanelFirstCta : l10n.feedPanelCta,
+            label: l10n.feedPanelFirstCta,
             emphasis: SpotEmphasis.secondary,
             variant: SpotButtonVariant.outlined,
             onPressed: _groupName == null || _groupCode == null
                 ? null
-                : () => first
-                    ? shareInvite(
-                        l10n: l10n,
-                        groupName: _groupName!,
-                        inviteCode: _groupCode!)
-                    : shareNudge(
-                        l10n: l10n,
-                        groupName: _groupName!,
-                        promptText: promptText),
+                : () => shareInvite(
+                      l10n: l10n,
+                      groupName: _groupName!,
+                      inviteCode: _groupCode!,
+                    ),
           ),
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
@@ -708,23 +703,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        if (date == _todayKey()) ...[
-          // The real dare, or null. _sectionText answers "Freestyle" for a day
-          // of free spots alone, and a nudge quoting "Freestyle" as the dare is
-          // worse than one carrying no dare at all, so it falls back instead.
-          _crewPanel(text, _todayPromptText(byDate[date]!)),
+        // FIRST SPOTTER ONLY, which reverses the 21 Aug call that had the
+        // card close today's section every day. Once somebody else has
+        // posted, the crew is awake and the card has nothing left to ask:
+        // it was repeating "the app will not remind them" to a player
+        // looking at proof that it did not need to.
+        if (date == _todayKey() && _firstToday) ...[
+          _crewPanel(text),
           const SizedBox(height: 12),
         ],
       ],
     ];
-  }
-
-  // That day's dare, or null when the section holds free spots alone.
-  String? _todayPromptText(List<MemberSpot> spots) {
-    for (final s in spots) {
-      if (!s.isFree) return s.promptText;
-    }
-    return null;
   }
 
   // The section label is that day's prompt, or Freestyle when the section
