@@ -1,3 +1,17 @@
+-- ============================================================================
+-- STALE. DO NOT PASTE THIS FILE. Superseded 23 Aug 2026 by
+-- seed_prompts_2026-08-23_2026-10-15.sql.
+--
+-- It is kept only as the record of what the dares were before the editorial
+-- pass of 23 Aug, and of the 8 dates from 15 to 22 Aug that were actually
+-- played. Every other line in it was rewritten.
+--
+-- Pasting it upserts on date over the same window, so it would silently put
+-- the 62 old dares back, including the ones that failed the five tests. If a
+-- player has already answered one of those dates, it also moves the dare under
+-- their spot. There is no undo.
+-- ============================================================================
+--
 -- SpotA, daily dares in three languages, 2026-08-15 to 2026-10-15.
 -- 62 rows, English plus French and Spanish, for the closed test opening on
 -- all three at once (I18N.md).
