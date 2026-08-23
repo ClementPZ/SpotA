@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
-import '../locale.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
+import '../widgets/screen_nav.dart';
 import '../widgets/spot_title.dart';
 import 'capture.dart';
 import 'feed.dart';
@@ -201,52 +201,6 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  // Language switcher. The menu lists the three endonyms and marks the one in
-  // force, the button carries it beside a neutral flag. Never a country flag:
-  // Spanish is not Spain and English is not England, and a test opening on
-  // three languages at once is the wrong place to imply otherwise.
-  //
-  // The menu is forced onto surfaceDark because Material renders a popup
-  // white by default, which on a black screen reads as a different app.
-  Widget _languageSwitcher(TextTheme text, AppLocalizations l10n) {
-    final current = Localizations.localeOf(context);
-    return PopupMenuButton<Locale>(
-      tooltip: l10n.commonLanguage,
-      color: SpotColors.surfaceDark,
-      onSelected: (locale) { setAppLocale(locale); },
-      itemBuilder: (_) => [
-        for (final locale in AppLocalizations.supportedLocales)
-          PopupMenuItem<Locale>(
-            value: locale,
-            child: Text(
-              languageLabel(locale),
-              style: text.bodyMedium?.copyWith(
-                color: locale.languageCode == current.languageCode
-                    ? SpotColors.electricViolet
-                    : SpotColors.pureWhite,
-                fontWeight: locale.languageCode == current.languageCode
-                    ? FontWeight.w800
-                    : FontWeight.normal,
-              ),
-            ),
-          ),
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            const Icon(Icons.outlined_flag, size: 16,
-                color: SpotColors.pureWhite),
-            const SizedBox(width: 8),
-            Text(languageLabel(current),
-                style: text.bodySmall?.copyWith(color: SpotColors.pureWhite)),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -326,43 +280,13 @@ class _TodayScreenState extends State<TodayScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              // Rules and Profile ride the title line now, the slot the crew
-              // page already uses for Profile. 'Today ...' dropped its verb
-              // on 22 Aug and freed it, and the switcher needed the line
-              // below to itself: three entries at 13px do not fit under a
-              // French title. Icon only up here, the labels overflow beside
-              // 'Aujourd'hui ...' at 28px, so the tooltip carries the name.
-              // Both white: neither entry is what the screen is for.
-              ScreenHeader(
-                label: l10n.todayHeader,
-                reverse: true,
-                trailing: Row(
-                  mainAxisSize: .min,
-                  children: [
-                    IconButton(
-                      onPressed: _openRules,
-                      tooltip: l10n.commonRules,
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.help_outline, size: 20,
-                          color: SpotColors.pureWhite),
-                    ),
-                    IconButton(
-                      onPressed: _openProfile,
-                      tooltip: l10n.commonProfile,
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.person, size: 20,
-                          color: SpotColors.pureWhite),
-                    ),
-                  ],
-                ),
-              ),
-              // Alone on its line, right aligned where the two entries used
-              // to sit. It is the only way to re-read the other two languages
-              // without going through iOS Settings, I18N.md.
-              Align(
-                alignment: Alignment.centerRight,
-                child: _languageSwitcher(text, l10n),
-              ),
+              // The title line is the title's alone again. Rules and Profile
+              // came off it and joined the language switcher under the
+              // zigzag, the same row the crew page carries, so the two
+              // screens a player lives on offer the same three entries in
+              // the same place, screen_nav.dart.
+              ScreenHeader(label: l10n.todayHeader, reverse: true),
+              ScreenNav(onRules: _openRules, onProfile: _openProfile),
               const SizedBox(height: 20),
               body,
             ],

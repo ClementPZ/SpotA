@@ -11,11 +11,13 @@ import '../rankings.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
+import '../widgets/screen_nav.dart';
 import '../widgets/spot_tile.dart';
 import 'capture.dart';
 import 'favorites.dart';
 import 'member.dart';
 import 'profile.dart';
+import 'rules.dart';
 
 // Crew page: the group's spots as an endless list cut into days, where a
 // section is one day plus that day's prompt, paged in batches as you scroll.
@@ -335,6 +337,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   // The profile. Reload on the way back: the pseudo it edits is the name
   // printed on every tile of this page.
+  // The rules, reachable from the nav row on both screens now. isOnboarding
+  // false, so this one pops back here instead of replacing itself with Today.
+  Future<void> _openRules() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const RulesScreen(isOnboarding: false),
+      ),
+    );
+  }
+
   Future<void> _openProfile() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
@@ -489,23 +501,16 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               // their whole test without meeting it.
               GestureDetector(
                 onLongPress: _askCrewSwitch,
-                child: ScreenHeader(
-                  label: l10n.feedHeader,
-                  reverse: true,
-                  // The same entry Today carries, so the profile is one tap
-                  // from both pages a player actually lives on. White like
-                  // Rules, tried in lime and overruled on the device.
-                  trailing: TextButton.icon(
-                    onPressed: _openProfile,
-                    icon: const Icon(Icons.person, size: 16,
-                        color: SpotColors.pureWhite),
-                    label: Text(l10n.commonProfile,
-                        style: text.bodySmall
-                            ?.copyWith(color: SpotColors.pureWhite)),
-                  ),
-                ),
+                child: ScreenHeader(label: l10n.feedHeader, reverse: true),
               ),
-              // Favourites album. Private bookmarks, so lime for self.
+              // The same three entries Today carries, in the same order and
+              // in the same place. The crew page used to offer the profile
+              // alone, so a player who lived here could not reach the rules
+              // or change language without going back a screen.
+              ScreenNav(onRules: _openRules, onProfile: _openProfile),
+              // Favourites album. Private bookmarks, so lime for self. Off
+              // its own line rather than a fourth nav entry: the row above
+              // is navigation between screens, this one opens an album.
               if (kFavoritesEnabled)
                 Align(
                   alignment: Alignment.centerRight,
@@ -522,9 +527,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                           ?.copyWith(color: SpotColors.bratLime),
                     ),
                   ),
-                )
-              else
-                const SizedBox(height: 20),
+                ),
               Expanded(
                 child: _loading
                     ? const Center(
