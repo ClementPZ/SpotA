@@ -29,14 +29,21 @@ a decision before the app reaches external testers.
 ## 4. Locked decisions
 
 - **Identity** is anonymous auth. No account, no email. One crew per player.
-- **One crew in practice.** Joining is a single tap and the invite code is a
-  compiled constant, so there is no code to type.
+- **Joining is a typed invite code**, and the code is the only routing there
+  is: `join_group` resolves it to a row in `groups` and that row becomes the
+  player's crew. Stored uppercase, because the function matches on
+  `upper(p_code)`, so the case a tester types has never mattered.
+- **One crew per player at a time.** `players.group_id` is a single column and
+  every policy reads `current_group_id()`, so belonging to two at once is not
+  a state the schema can hold. The switcher re-joins with the other code,
+  which MOVES the player and puts the spots they left behind out of reach
+  until they come back.
 - **No global community.** It would put minors in front of strangers, dilute
   the BeReal lever that makes the crew feed worth unlocking, and hand
   anonymous accounts a votable leaderboard.
 - **No kick in v0.** Removing a player is a manual SQL update. A real kick
   would also need a banned-players table read by `join_group`, otherwise the
-  player just taps "Join crew" again.
+  player just types the code again.
 - **In-session capture only.** No gallery import, the point is that you went.
 - **Two separate images, not a composite.** `spot_url` and `selfie_url`, and
   a tap swaps which one is full screen.
@@ -46,17 +53,24 @@ a decision before the app reaches external testers.
   Share is guarded on the pair. The cost is real and worth watching over a
   14 day test: a player too shy to shoot themselves used to post anyway, and
   now does not.
-- **UI copy is English**, including for French-speaking players.
+- **The app is in English, French and Spanish.** The player picks on Today and
+  the choice is kept on the device, the phone's language being the default.
+  The dares follow the same choice, English standing in wherever a translation
+  is missing. This reverses the original English-only call, I18N.md.
 
 ## 5. Screens
 
-- **Onboarding**: anonymous auth, display name, self-declared 13+ age gate,
-  join crew.
+- **Onboarding**: the invite code typed in, anonymous auth, display name,
+  self-declared 13+ age gate, join crew. A wrong code is never judged on the
+  client, `join_group` is the one place that can answer it.
 - **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the
   front camera flips to you, then review and share. Geotag optional.
-- **Crew page**: the feed, grouped by day.
+- **Crew page**: the feed, grouped by day. A long press on the crew name opens
+  the switcher, behind a one-time unlock code. It lists what THIS DEVICE has
+  joined, the base carrying no join history, and it masks an interface rather
+  than granting anything, `kCrewSwitchUnlockCode` in config.dart.
 - **Member page**: one photo full screen, the other inset, a tap swaps them.
   The selfy view turns the whole screen lime while the spot view stays violet,
   so the screen takes the colour of whatever it is showing.
@@ -108,7 +122,8 @@ invariants:
 - One upvote per player per prompt.
 - A **private** Storage bucket served through signed URLs. Never a public
   bucket, the audience includes minors.
-- A player reads only the spots of their own group (RLS).
+- A player reads only the spots of their own group (RLS), and only the photos
+  of their own group (Storage path scoping). Both, or two crews are not sealed.
 
 ## 8. Prompts
 
