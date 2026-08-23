@@ -464,10 +464,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 children: spotSpans(
                   marked,
                   base: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
-                  // Same white as the base: the marked word keeps its
-                  // asterisks, so no dare and no ARB string needs rewriting,
-                  // it simply stops being a different colour.
-                  accent: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
+                  // Violet again, Clement's call 23 Aug, REVERSING the all
+                  // white banner of that morning. That change bought contrast
+                  // on the marked word and cost the screen the one thing
+                  // saying which of the two cameras you are pointing: violet
+                  // on the target, lime on the selfie. He takes the
+                  // accessibility hit knowingly, so this is a decision and
+                  // not a regression to fix back, DESIGN.md.
+                  accent: text.titleLarge?.copyWith(color: accent),
                 ),
               ),
               textAlign: centered ? TextAlign.center : TextAlign.start,
