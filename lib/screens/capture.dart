@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +13,7 @@ import '../main.dart';
 import '../photo.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
+import '../widgets/round_action.dart';
 import '../widgets/spot_title.dart';
 
 // How dark the translucent surfaces on the camera stages are: the prompt
@@ -588,9 +591,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // what it holds (lime for a selfie, violet for a spot). That border is the
   // container background showing through the padding, so the clip can never
   // eat it.
-  Widget _inset(Uint8List bytes, SpotIntent intent) {
+  // onTap null leaves it inert, which is what the selfie CAMERA stage wants:
+  // there the inset shows the target you already shot, and there is no second
+  // photo to swap it with yet.
+  Widget _inset(Uint8List bytes, SpotIntent intent, {VoidCallback? onTap}) {
     return GestureDetector(
-      onTap: () => setState(() => _showSelfieBig = !_showSelfieBig),
+      onTap: onTap,
       child: Container(
         width: 108,
         height: 138,
@@ -688,23 +694,46 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   leading: _flashButton(intent),
                 ),
                 const Spacer(),
-                SpotButton(
-                  label: isRear
-                      ? _l10n.captureShutterSpot
-                      : _l10n.captureShutterSelfie,
-                  emphasis: SpotEmphasis.primary,
-                  onPressed: _shutter,
-                ),
-                const SizedBox(height: 12),
-                // Only the selfie stage used to carry this, so a player who
-                // opened the rear camera by mistake was stuck.
-                SpotButton(
-                  label: _l10n.commonBack,
-                  emphasis: SpotEmphasis.system,
-                  variant: SpotButtonVariant.text,
-                  onPressed: isRear
-                      ? () => Navigator.of(context).pop()
-                      : _backFromSelfieCam,
+                // The target already in hand, while the selfie is being
+                // framed. Inert: there is no second photo to swap it with
+                // until the selfie exists.
+                if (!isRear && _rear != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _inset(_rear!, SpotIntent.spot),
+                  ),
+                if (!isRear && _rear != null) const SizedBox(height: 16),
+                // The shutter is centred and Back sits at its right, in a
+                // Stack rather than a Row: a Row would have Back's width push
+                // the shutter off the middle of the screen, and a camera
+                // shutter that is not centred reads as misaligned.
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    _ShutterRing(
+                      onTap: _shutter,
+                      semanticLabel: isRear
+                          ? _l10n.captureShutterSpot
+                          : _l10n.captureShutterSelfie,
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      // Both stages carry it, so a player who opened the rear
+                      // camera by mistake is not stuck. Same widget as the
+                      // spot page rail, and the capture scrim rather than the
+                      // member one: it shares a screen with the panel, the
+                      // flash toggle and the location chip.
+                      child: RoundAction(
+                        icon: Icons.arrow_back,
+                        semanticLabel: _l10n.commonBack,
+                        scrim: _kCameraScrim,
+                        onTap: isRear
+                            ? () => Navigator.of(context).pop()
+                            : _backFromSelfieCam,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -747,6 +776,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
                       _inset(
                         showSelfie ? _rear! : selfie,
                         showSelfie ? SpotIntent.spot : SpotIntent.self,
+                        onTap: () =>
+                            setState(() => _showSelfieBig = !_showSelfieBig),
                       ),
                   ],
                 ),
@@ -906,6 +937,86 @@ class _CaptureScreenState extends State<CaptureScreen> {
       ),
     );
   }
+}
+
+// The shutter, on both camera stages. A plain ring, the shape every camera
+// app on a phone already uses, in place of the full-width "Spot it" CTA that
+// was there until 23 Aug: a labelled button at the bottom of a camera reads
+// as a form to submit rather than as a trigger to press.
+//
+// Black at low opacity over a blur rather than a solid colour. A white ring
+// disappears on a bright sky and a black one on a night shot, but a blurred
+// disc of the photo's own colours separates from the photo either way, which
+// is what makes it readable without putting a brand colour on a control that
+// belongs to the camera and not to the game.
+//
+// The touch target is the full 100 square, deliberately larger than the ring
+// it draws: the shutter is pressed one-handed, at arm's length, often while
+// aiming, and it is the only control on the screen that a missed tap costs
+// a shot.
+class _ShutterRing extends StatelessWidget {
+  const _ShutterRing({required this.onTap, required this.semanticLabel});
+
+  final VoidCallback onTap;
+  final String semanticLabel;
+
+  static const double _target = 100;
+  static const double _diameter = 84;
+  static const double _stroke = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    // Outer circle minus inner circle, evenOdd, so the blur applies to the
+    // ring alone and the middle stays the untouched camera preview.
+    final ring = Path()
+      ..addOval(Rect.fromCircle(
+          center: const Offset(_diameter / 2, _diameter / 2),
+          radius: _diameter / 2))
+      ..addOval(Rect.fromCircle(
+          center: const Offset(_diameter / 2, _diameter / 2),
+          radius: _diameter / 2 - _stroke))
+      ..fillType = PathFillType.evenOdd;
+
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: _target,
+          height: _target,
+          child: Center(
+            child: SizedBox(
+              width: _diameter,
+              height: _diameter,
+              child: ClipPath(
+                clipper: _RingClipper(ring),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                  child: ColoredBox(
+                    color: SpotColors.blackBrat.withValues(alpha: 0.35),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingClipper extends CustomClipper<Path> {
+  const _RingClipper(this.path);
+
+  final Path path;
+
+  @override
+  Path getClip(Size size) => path;
+
+  @override
+  bool shouldReclip(_RingClipper oldClipper) => oldClipper.path != path;
 }
 
 // The reticle from the Capture / Selfy mockups: a thin cross in the screen
