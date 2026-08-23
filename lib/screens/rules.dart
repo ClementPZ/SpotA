@@ -67,10 +67,10 @@ class RulesScreen extends StatelessWidget {
                             ?.copyWith(color: SpotColors.electricViolet)),
                     const SizedBox(height: 14),
                     _legend(text, Icons.check, l10n.rulesLegendValidate),
-                    _legend(text, Icons.stars, l10n.rulesLegendUpvote),
+                    _legend(text, Icons.favorite, l10n.rulesLegendUpvote),
                     if (kFavoritesEnabled)
-                      _legend(text, Icons.favorite, l10n.rulesLegendFavorite),
-                    _legend(text, Icons.cancel_outlined,
+                      _legend(text, Icons.bookmark, l10n.rulesLegendFavorite),
+                    _legend(text, Icons.delete_outline,
                         l10n.rulesLegendDelete),
                   ],
                 ),
