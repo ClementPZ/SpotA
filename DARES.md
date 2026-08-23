@@ -19,7 +19,12 @@ can point at this file instead of restating it.
 - **Weekdays** alternate FIND (spot a thing) and DO (make it happen), the
   alternation running across weekends rather than resetting on Monday.
 - **Saturday** is SOCIAL.
-- **Sunday** is CREATION, the longer one.
+- **Sunday** is usually CREATION, the longer one, and that is a habit rather
+  than a rule since 23 Aug 2026. What matters is that CREATION exists in the
+  set, not which weekday carries it: 13 Sept is a FIND on a Sunday. Locking the
+  category to the calendar is what pushed six of nine Sundays onto "Draw", and
+  a category kept alive by the rotation rather than by its own dares is how a
+  weak one survives.
 
 ## The five tests
 
@@ -64,22 +69,32 @@ A dare ships only if it passes all five.
   "Today ..." and supplies nothing else, so the dare is a standalone
   imperative sentence. FIND dares open on "Spot", the others already open on
   their own verb (Ask, Draw, Stack, Make). The verb is what renders in violet.
-- **"Spot" is invariable across the three languages**, like "crew". The French
-  and Spanish FIND dares read "Spot quelque chose ..." and "Spot algo ...",
-  not "Spotte" or "Spotea". It is product vocabulary, not a translated verb.
+- **"Spot" is invariable in English and French, conjugated in Spanish.** A
+  French FIND dare reads "Spot un truc ...", the word treated like "crew",
+  product vocabulary rather than a verb to translate. A Spanish one reads
+  "Spotea algo ...", the tu imperative of spotear. Decided 23 Aug 2026, and it
+  reverses the earlier rule that held the word invariable in all three: the
+  languages diverge on this one word on purpose, so putting "Spot algo" back
+  would be undoing a decision rather than fixing a typo.
 - **Spell numbers the short way.** "60 seconds" rather than "one minute": the
   dare is set at 56px and digits buy back a line.
 
 ## Calibration
 
-  FIND      the most worn-out thing near you
-            something that does not match its surroundings
-  DO        stack five things and do not let them fall
-            make two objects look like they are talking
-  SOCIAL    ask someone to hand you the strangest thing in their bag
-            get someone to teach you something in one minute
-  CREATION  draw the view from your window
-            write a word using objects only
+Lines actually seeded, not remembered ones. The block was rewritten 23 Aug
+2026 because three of its eight examples had been cut from the set and it was
+still quoting them in the old lowercase, verb-less form the Form section above
+had already retired. Quote from the live seed or the file teaches the wrong
+voice.
+
+  FIND      Spot the most worn-out thing near you
+            Spot something that's broken and still in use
+  DO        Stack five things. Don't let them fall.
+            Reach something without touching the floor
+  SOCIAL    Ask for the strangest thing in someone's bag
+            Get someone to guess what's in your hand
+  CREATION  Build the worst possible chair
+            Turn three objects into a monster
 
 ## Writing sessions
 
@@ -113,23 +128,37 @@ sentence, and its first word is the verb that carries the whole screen.
 
 ## What already exists
 
-88 dares are written and seeded. The rotation, which I want to keep:
+54 dares are written and seeded in three languages, 23 Aug to 15 Oct 2026:
+20 FIND, 20 DO, 7 SOCIAL, 7 CREATION. Read the live set before proposing
+anything, it is in supabase/seed/, and do not propose a line that is already
+in it.
+
+The rotation, which I want to keep:
 
 - weekdays alternate FIND (spot a thing) and DO (make it happen)
 - Saturday is SOCIAL
-- Sunday is CREATION, the longer one
+- Sunday is usually CREATION, but the category matters and the weekday does
+  not. One Sunday in the set is a FIND on purpose.
 
 Real examples, to calibrate the voice:
-  FIND      "the most worn-out thing near you"
-            "something that does not match its surroundings"
-            "the bluest thing you can find"
-  DO        "stack five things and do not let them fall"
-            "make two objects look like they are talking"
-            "balance something where it should not stay"
-  SOCIAL    "ask someone to hand you the strangest thing in their bag"
-            "get someone to teach you something in one minute"
-  CREATION  "draw the view from your window"
-            "write a word using objects only"
+  FIND      "Spot the most worn-out thing near you"
+            "Spot something that's broken and still in use"
+            "Spot what's under your bed"
+  DO        "Stack five things. Don't let them fall."
+            "Reach something without touching the floor"
+            "Walk 5 steps with something on your head"
+  SOCIAL    "Ask for the strangest thing in someone's bag"
+            "Get someone to guess what's in your hand"
+  CREATION  "Build the worst possible chair"
+            "Turn three objects into a monster"
+
+Three things the set already learned the hard way, do not undo them:
+- NO DARE ASKS ANYBODY TO DRAW. Draw held six of nine Sundays and it is the
+  highest cringe verb there is for somebody who thinks they cannot draw.
+- NO SUPERLATIVE HUNTS. "the -est thing you can find" was ten dares of the old
+  set and it produces a gallery of objects with nobody in it.
+- NO CHORES. Sorting by colour and lining things up by size are tasks, not
+  games. One survives on purpose, as a probe.
 
 ## The five tests, non-negotiable
 
@@ -189,10 +218,12 @@ Rules:
 - Translate the intent, not the words. A dare that lands in English and
   reads flat in French is a failed translation, even if it is accurate.
 - The dare sits under "Aujourd'hui ..." and "Hoy ...". Same constraint as
-  English, the verb opens the dare and carries it. "Spot" stays invariable on
-  FIND dares in both languages, like "crew".
-- Product vocabulary stays untranslated: crew stays crew. The verb is
-  "spotter" in French, "spotear" in Spanish.
+  English, the verb opens the dare and carries it.
+- Product vocabulary stays untranslated: crew stays crew, in all three.
+- "Spot" is invariable in French and conjugated in Spanish. A French FIND dare
+  reads "Spot un truc ...", a Spanish one "Spotea algo ...", the tu imperative
+  of spotear. This is deliberate and it is the one word where the languages
+  diverge, so do not "fix" the Spanish back to "Spot algo".
 - French and Spanish run 20 to 30 percent longer. The dare sits at 56px on a
   phone. Cut before you pad.
 - Test 5 survives translation or the whole thing breaks: "ask" becomes
