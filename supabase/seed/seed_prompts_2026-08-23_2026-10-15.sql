@@ -2,9 +2,9 @@
 -- 54 rows, English plus French and Spanish, for the closed test opening on
 -- all three at once (I18N.md).
 --
--- REQUIRES migration 0012_prompt_locales.sql. This file writes text_fr and
--- text_es, which do not exist on prompts yet. Run the migration first or
--- every row fails on an unknown column.
+-- Needs the text_fr and text_es columns, added by the prompt_locales
+-- migration (20260820144305) and applied on the remote. Nothing to run
+-- first. If a row ever fails on an unknown column, that migration is missing.
 --
 -- IT STARTS ON 2026-08-23, TODAY, AND THAT IS THE POINT. The full set runs from
 -- 2026-08-15 in seed_prompts_2026-08-15_2026-10-15.sql, which is now stale and
