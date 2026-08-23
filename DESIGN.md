@@ -149,6 +149,17 @@ CAFE00 to 9922FF, 00F500 to CAFE00. Three things to weigh before judging it:
   under 20px ships today. Violet also muddies faster than lime when the
   disabled state lerps toward `surfaceButton`.
 
+**The remap took one casualty and it is fixed**, 23 Aug. `logo.svg` came out
+of 19 Aug with a violet pin where `applogo.svg`, `spot_a_default.svg` and
+`spot_a_icon.svg` all kept a lime one: the sweep sent `CAFE00` to `9922FF` and
+caught the pin path along with the square behind it. Found in the 20 Aug
+naming audit and left alone then, since nothing in `lib` references the file
+and no screen was wrong. Repainted anyway, because it is a plausible source
+for an AppIcon or an export, and a brand asset that disagrees with the other
+three is a trap for whoever reaches for it next. `logo.svg` is now
+byte-identical to `applogo.svg` apart from the `rx="8"` rounded corner, which
+is the difference the two are supposed to have.
+
 Backing it out is `git revert 863dea8`, which also takes the launch screen back
 to white. **That cheap window has closed**: it ran until build 2 was uploaded,
 and build 2 went up and was approved on 21 Aug. A revert now costs a build 3.
@@ -222,12 +233,6 @@ already turned two labels into icons to fit.
 
 ## Still open
 
-- **`logo.svg` has a violet pin** where `applogo.svg`, `spot_a_default.svg` and
-  `spot_a_icon.svg` all carry a lime one. It looks like a casualty of the
-  19 Aug remap, which sent `CAFE00` to `9922FF`. **Nothing in `lib` references
-  it**, so no screen is wrong today, but if it is a source for the AppIcon or
-  for an export it is the odd one out. Found in the 20 Aug naming audit,
-  deliberately not changed.
 - **Never seen running**: the member page action rail (24 gap between icons,
   picked over the mockup's 30) and the two p.3 changes, `cancel_outlined` at
   the top of the rail and no FREE badge on a free spot's tile.
