@@ -261,6 +261,26 @@ mask for Clement rather than a feature, HANDOFF.md. Deliberately not a
 control: anything visible up there would be a third entry on a line that
 already turned two labels into icons to fit.
 
+**That unlock now carries two doors**, 24 Aug. The field validates on
+"Validate" and opens the list of crews this phone joined, and a secondary
+"Join another crew" under the field opens a second dialog asking for an
+invite code. Both go through the same field: gating the list while leaving
+the join open would have masked the harmless half and left open the one that
+moves a player row into a crew they were never in. The second door exists
+because the landing was the only way into a crew and it is unreachable once
+a device has one, so a tester could never hold two.
+
+- **The secondary sits under the field, not in the actions row.** Three
+  buttons on one line wrap to a column on a narrow phone, and a stack of
+  three reads as three equal choices.
+- **A wrong unlock code now says so.** The old silence was there so the
+  dialog would not confirm there is a door, but a dialog titled "Switch crew"
+  carrying a Validate button has already confirmed it, and the silence only
+  read as a button that does nothing.
+- **The join asks for the code and nothing else.** The player already has a
+  pseudo, so the second dialog reuses it rather than sending them back
+  through the register screen.
+
 **Every CTA is sentence case**, first letter up and the rest down. Only
 "go spot it" broke it, lowercase since the design review in `5e2b7d3`.
 
@@ -315,11 +335,12 @@ bottom third of a screen whose whole job is showing what you aim at.
   it is the one control here where a missed tap costs a shot.
 - **Drawn in a Stack, not a Row.** Back sits at its right, and in a Row that
   width would push the shutter off centre.
-- **Black at 35 percent over an 8 sigma blur**, Clement's call 23 Aug against
-  a white ring. It separates from a bright frame and from a textured one.
-  **On a flat dark frame it is close to invisible**, which is the known cost:
-  blur creates no contrast where there is no texture. A white hairline on the
-  ring's edges is the fix if the device pass calls for it.
+- **White at 70 percent over an 8 sigma blur**, Clement's call 24 Aug,
+  replacing the black at 35 percent held since 23 Aug. Black read well on a
+  bright frame and vanished on a flat dark one, which is where a shutter is
+  pressed most: blur creates no contrast where there is no texture. White
+  carries its own contrast on a dark frame, and the blur keeps it from
+  flattening a bright one.
 - The two shutter strings stay in the ARB files as the `Semantics` labels, so
   a screen reader still names the button.
 
