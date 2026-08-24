@@ -4,22 +4,18 @@ import 'l10n/app_localizations.dart';
 
 // Invite message sent through the share sheet (WhatsApp, SMS, copy...).
 //
-// It carries the code, and it is now the only way anybody gets one. The
-// landing asks for a code instead of joining a seeded crew in one tap, so an
-// invite without it is an invite to a screen the receiver cannot get past.
-// The deep link that would spare them the typing waits on the domain and
-// universal links.
-// Both messages leave the app, so they follow the SENDER's language. The
-// caller hands over its AppLocalizations rather than this file reaching for
-// a BuildContext it does not have.
+// During the test phase it carries neither the crew name nor the code: nobody
+// is meant to join on their own yet, the receiver goes through Clement. The
+// parameters stay in place so the call sites survive putting the real invite
+// back.
+// The message leaves the app, so it would follow the SENDER's language. It is
+// the same English line in all three for now.
 Future<void> shareInvite({
   required AppLocalizations l10n,
   required String groupName,
   required String inviteCode,
 }) {
-  return SharePlus.instance.share(
-    ShareParams(text: l10n.inviteMessage(groupName, inviteCode)),
-  );
+  return SharePlus.instance.share(ShareParams(text: l10n.inviteMessage));
 }
 
 // Nudge for a crew that already exists, sent from the crew page. NOT the
