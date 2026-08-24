@@ -26,10 +26,6 @@ import 'rules.dart';
 // your own). From here you also reach the Favourites album and off-prompt
 // Free spotting.
 // You only land here once you have posted your own spot, gated app-side.
-// The two doors behind the crew switcher's unlock code: the crews this phone
-// already joined, and the code field that adds one it never did.
-enum _SwitchDoor { list, join }
-
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key, this.prompt});
 
@@ -385,93 +381,74 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // did not already join, join_group() still checks the code, and there is no
   // policy or admin flag behind any of it. Decided 22 Aug, see HANDOFF.
   Future<void> _askCrewSwitch() async {
-    final door = await _askSwitchCode();
-    if (door == null || !mounted) return;
-    if (door == _SwitchDoor.join) {
+    if (!await _unlocked()) return;
+    final crews = await loadJoinedCrews();
+    if (!mounted) return;
+    // What the unlock opens depends on what this phone holds. One crew means
+    // there is nothing to switch between, so the code field is followed by
+    // the join field rather than by a list of one line, which was a dead end
+    // wearing the shape of a choice. Two or more and the list is the point.
+    if (crews.length < 2) {
       await _askJoinCode();
       return;
     }
-    final crews = await loadJoinedCrews();
-    if (!mounted) return;
     final picked = await _pickCrew(crews);
     if (picked == null || !mounted) return;
     await _switchTo(picked);
   }
 
-  // The unlock, and the fork. Both doors go through this one field, Clement's
-  // call 24 Aug: gating the list while leaving the join open would have
-  // masked the harmless half and left open the one that moves a player row
-  // into a crew they were never in.
+  // The unlock. One field, one CTA, nothing else: the second door is not a
+  // button here any more, it is what the unlock opens when this phone has
+  // only ever joined one crew.
   //
-  // A wrong code now says so. The silence was there so the dialog would not
-  // confirm there is a door, but a dialog titled "Switch crew" carrying a
-  // Validate button has already confirmed it, and the silence only read as a
-  // button that does nothing.
-  Future<_SwitchDoor?> _askSwitchCode() async {
+  // A wrong code says so. The silence was there so the dialog would not
+  // confirm there is a door, but a dialog titled "Switch crew" carrying a CTA
+  // has already confirmed it, and the silence only read as a dead button.
+  Future<bool> _unlocked() async {
     final controller = TextEditingController();
-    final answer = await showDialog<(_SwitchDoor, String)>(
+    final code = await showDialog<String>(
       context: context,
-      builder: (ctx) {
-        void submit(_SwitchDoor door) =>
-            Navigator.of(ctx).pop((door, controller.text));
-        return AlertDialog(
-          backgroundColor: SpotColors.surfaceDark,
-          title: Text(_l10n.crewSwitchUnlockTitle,
-              style: Theme.of(ctx).textTheme.bodyMedium),
-          // The second door sits under the field rather than in the actions
-          // row: three buttons on one line wrap to a column on a narrow
-          // phone, and a stack of three reads as three equal choices.
-          content: Column(
-            mainAxisSize: .min,
-            crossAxisAlignment: .stretch,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                autocorrect: false,
-                textCapitalization: TextCapitalization.characters,
-                style: Theme.of(ctx).textTheme.bodyMedium,
-                onSubmitted: (_) => submit(_SwitchDoor.list),
-                decoration:
-                    spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => submit(_SwitchDoor.join),
-                  child: Text(_l10n.crewSwitchJoinAnother),
-                ),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        backgroundColor: SpotColors.surfaceDark,
+        title: Text(_l10n.crewSwitchUnlockTitle,
+            style: Theme.of(ctx).textTheme.bodyMedium),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          autocorrect: false,
+          textCapitalization: TextCapitalization.characters,
+          style: Theme.of(ctx).textTheme.bodyMedium,
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+          decoration:
+              spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(_l10n.commonCancel),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(_l10n.commonCancel),
-            ),
-            TextButton(
-              onPressed: () => submit(_SwitchDoor.list),
-              child: Text(_l10n.commonValidate),
-            ),
-          ],
-        );
-      },
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(_l10n.crewSwitchGoCta),
+          ),
+        ],
+      ),
     );
     controller.dispose();
-    if (answer == null || !mounted) return null;
-    if (answer.$2.trim().toUpperCase() != kCrewSwitchUnlockCode) {
+    if (code == null || !mounted) return false;
+    if (code.trim().toUpperCase() != kCrewSwitchUnlockCode) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_l10n.crewSwitchWrongCode)));
-      return null;
+      return false;
     }
-    return answer.$1;
+    return true;
   }
 
-  // The second door: a crew this phone has never joined, by the invite code
-  // somebody sent them. The pseudo is not asked again, they already have one
-  // and join_group() takes the code and the name the same way onboarding
-  // does, so nothing new is minted and their row simply moves.
+  // The second dialog, in the first one's place: a crew this phone has never
+  // joined, by the invite code somebody sent them. The pseudo is not asked
+  // again, they already have one and join_group() takes the code and the name
+  // the same way onboarding does, so nothing new is minted and their row
+  // simply moves.
   Future<void> _askJoinCode() async {
     final controller = TextEditingController();
     final code = await showDialog<String>(
@@ -499,7 +476,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: Text(_l10n.invitationJoinCta),
+            child: Text(_l10n.crewSwitchJoinCta),
           ),
         ],
       ),
@@ -517,10 +494,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         final text = Theme.of(ctx).textTheme;
         return SimpleDialog(
           backgroundColor: SpotColors.surfaceDark,
-          title: Text(
-            crews.length < 2 ? _l10n.crewSwitchEmpty : _l10n.crewSwitchPick,
-            style: text.bodySmall,
-          ),
+          title: Text(_l10n.crewSwitchPick, style: text.bodySmall),
           children: [
             for (final crew in crews)
               SimpleDialogOption(

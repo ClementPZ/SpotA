@@ -24,7 +24,11 @@ const bool kFavoritesEnabled = false;
 // invite codes are what actually let a device into a crew, RLS is unchanged,
 // and there is no admin flag anywhere in the schema. Its whole job is to keep
 // a tester from stumbling into a screen that is not for them.
-const String kCrewSwitchUnlockCode = 'SPOTASWITCH';
+//
+// Two letters since 24 Aug, down from SPOTASWITCH. It is typed at arm's
+// length on a phone every time the switcher is opened, and a mask that long
+// only taxed the one person it was never hiding anything from.
+const String kCrewSwitchUnlockCode = 'GO';
 
 // Peer validation: how many votes a spot needs before the community counts
 // it as validated. Set to 2 for the closed test: about 10 players at half
