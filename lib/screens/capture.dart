@@ -1054,7 +1054,7 @@ class _ShutterRing extends StatelessWidget {
                 child: BackdropFilter(
                   filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                   child: ColoredBox(
-                    color: SpotColors.blackBrat.withValues(alpha: 0.35),
+                    color: SpotColors.pureWhite.withValues(alpha: 0.7),
                   ),
                 ),
               ),
