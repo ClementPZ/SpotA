@@ -4,6 +4,7 @@
   "commonBack": "Back",
   "commonCancel": "Cancel",
   "commonSave": "Save",
+  "commonValidate": "Validate",
   "commonRetry": "Retry",
   "commonDelete": "Delete",
   "commonProfile": "Profile",
@@ -323,6 +324,11 @@
   "crewSwitchPick": "Crews joined on this phone",
   "crewSwitchEmpty": "This phone has only ever joined one crew.",
   "crewSwitchFailed": "Could not switch crew.",
+  "crewSwitchWrongCode": "Wrong unlock code.",
+  "crewSwitchJoinAnother": "Join another crew",
+  "@crewSwitchJoinAnother": {
+    "description": "Second door behind the same unlock: adds a crew this phone has never joined, by its invite code."
+  },
   "@_NOTIFICATIONS": {},
   "notificationBody": "Today's spot is live. Go find it.",
   "notificationChannelName": "Daily reminder",

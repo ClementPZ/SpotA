@@ -26,6 +26,10 @@ import 'rules.dart';
 // your own). From here you also reach the Favourites album and off-prompt
 // Free spotting.
 // You only land here once you have posted your own spot, gated app-side.
+// The two doors behind the crew switcher's unlock code: the crews this phone
+// already joined, and the code field that adds one it never did.
+enum _SwitchDoor { list, join }
+
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key, this.prompt});
 
@@ -381,7 +385,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // did not already join, join_group() still checks the code, and there is no
   // policy or admin flag behind any of it. Decided 22 Aug, see HANDOFF.
   Future<void> _askCrewSwitch() async {
-    if (!await _unlocked()) return;
+    final door = await _askSwitchCode();
+    if (door == null || !mounted) return;
+    if (door == _SwitchDoor.join) {
+      await _askJoinCode();
+      return;
+    }
     final crews = await loadJoinedCrews();
     if (!mounted) return;
     final picked = await _pickCrew(crews);
@@ -389,38 +398,116 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _switchTo(picked);
   }
 
-  // A wrong code closes the dialog and says nothing. Answering "wrong code"
-  // confirms there is a door, which is the one thing the mask is there to
-  // avoid.
-  Future<bool> _unlocked() async {
+  // The unlock, and the fork. Both doors go through this one field, Clement's
+  // call 24 Aug: gating the list while leaving the join open would have
+  // masked the harmless half and left open the one that moves a player row
+  // into a crew they were never in.
+  //
+  // A wrong code now says so. The silence was there so the dialog would not
+  // confirm there is a door, but a dialog titled "Switch crew" carrying a
+  // Validate button has already confirmed it, and the silence only read as a
+  // button that does nothing.
+  Future<_SwitchDoor?> _askSwitchCode() async {
     final controller = TextEditingController();
-    final ok = await showDialog<bool>(
+    final answer = await showDialog<(_SwitchDoor, String)>(
+      context: context,
+      builder: (ctx) {
+        void submit(_SwitchDoor door) =>
+            Navigator.of(ctx).pop((door, controller.text));
+        return AlertDialog(
+          backgroundColor: SpotColors.surfaceDark,
+          title: Text(_l10n.crewSwitchUnlockTitle,
+              style: Theme.of(ctx).textTheme.bodyMedium),
+          // The second door sits under the field rather than in the actions
+          // row: three buttons on one line wrap to a column on a narrow
+          // phone, and a stack of three reads as three equal choices.
+          content: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .stretch,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                style: Theme.of(ctx).textTheme.bodyMedium,
+                onSubmitted: (_) => submit(_SwitchDoor.list),
+                decoration:
+                    spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => submit(_SwitchDoor.join),
+                  child: Text(_l10n.crewSwitchJoinAnother),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(_l10n.commonCancel),
+            ),
+            TextButton(
+              onPressed: () => submit(_SwitchDoor.list),
+              child: Text(_l10n.commonValidate),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (answer == null || !mounted) return null;
+    if (answer.$2.trim().toUpperCase() != kCrewSwitchUnlockCode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_l10n.crewSwitchWrongCode)));
+      return null;
+    }
+    return answer.$1;
+  }
+
+  // The second door: a crew this phone has never joined, by the invite code
+  // somebody sent them. The pseudo is not asked again, they already have one
+  // and join_group() takes the code and the name the same way onboarding
+  // does, so nothing new is minted and their row simply moves.
+  Future<void> _askJoinCode() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: SpotColors.surfaceDark,
-        title: Text(_l10n.crewSwitchUnlockTitle,
+        title: Text(_l10n.crewSwitchJoinAnother,
             style: Theme.of(ctx).textTheme.bodyMedium),
         content: TextField(
           controller: controller,
           autofocus: true,
           autocorrect: false,
+          // Never uppercased, only trimmed, as on the landing: join_group()
+          // matches on upper(p_code) and a pasted code carries a space often
+          // enough to be worth the call.
           textCapitalization: TextCapitalization.characters,
           style: Theme.of(ctx).textTheme.bodyMedium,
-          onSubmitted: (v) => Navigator.of(ctx)
-              .pop(v.trim().toUpperCase() == kCrewSwitchUnlockCode),
-          decoration:
-              spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+          decoration: spotInputDecoration(ctx, hint: _l10n.invitationCodeHint),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => Navigator.of(ctx).pop(),
             child: Text(_l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(_l10n.invitationJoinCta),
           ),
         ],
       ),
     );
     controller.dispose();
-    return ok ?? false;
+    final trimmed = code?.trim() ?? '';
+    if (trimmed.isEmpty || !mounted) return;
+    await _joinByCode(trimmed);
   }
 
   Future<JoinedCrew?> _pickCrew(List<JoinedCrew> crews) {
@@ -462,19 +549,32 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // reach until they switch back. Nothing is deleted, those spots belong to
   // that crew's feed and stay in it.
   Future<void> _switchTo(JoinedCrew crew) async {
+    if (crew.code == _groupCode) return;
+    await _joinByCode(crew.code);
+  }
+
+  // The one call both doors land on. A code the device already holds and a
+  // code just typed do exactly the same thing, so they share the path.
+  // 'invalid invite code' is worth naming here, unlike the unlock: this is a
+  // code somebody gave them and a typo is the likely reason.
+  Future<void> _joinByCode(String code) async {
     final name = _displayName;
-    if (crew.code == _groupCode || name == null) return;
+    if (name == null) return;
     try {
       final group = await supabase.rpc('join_group', params: {
-        'p_code': crew.code,
+        'p_code': code,
         'p_display_name': name,
       });
       await rememberJoinedCrew(group);
     } catch (e) {
-      debugPrint('[feed] crew switch failed: $e');
+      debugPrint('[feed] crew join failed: $e');
       if (!mounted) return;
+      final message = e is PostgrestException &&
+              e.message.contains('invalid invite code')
+          ? _l10n.registerInvalidCode
+          : _l10n.crewSwitchFailed;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_l10n.crewSwitchFailed)));
+          .showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     if (!mounted) return;
