@@ -74,20 +74,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (supabase.auth.currentUser == null) {
         await supabase.auth.signInAnonymously();
       }
-      if (widget.intent.isJoin) {
-        final group = await supabase.rpc('join_group', params: {
-          'p_code': widget.intent.code,
-          'p_display_name': _pseudo,
-        });
-        // The switcher lists what THIS DEVICE has joined, and nothing in the
-        // base can answer that: a player row carries one group_id and no
-        // history. So the join is what feeds the list, joined_crews.dart.
-        await rememberJoinedCrew(group);
-      } else {
-        await supabase.rpc('create_group', params: {
-          'p_name': widget.intent.communityName,
-          'p_display_name': _pseudo,
-        });
+      try {
+        await _enrol();
+      } on PostgrestException catch (e) {
+        // The session outlived its auth user. A purge drops auth.users, but
+        // the JWT already on the device stays valid until it expires, so
+        // currentUser is NOT null and the branch above signs nobody in: the
+        // enrol then inserts a player whose id no longer exists and the
+        // foreign key stops it. Mint a fresh anonymous user and go once
+        // more. Nothing is lost, the player that session pointed at went
+        // down with the purge.
+        if (!_isDeadSession(e)) rethrow;
+        await supabase.auth.signOut();
+        await supabase.auth.signInAnonymously();
+        await _enrol();
       }
       if (!mounted) return;
       // Short confirmation ("Joined!"), then Today.
@@ -109,6 +109,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _submitting = false);
     }
   }
+
+  // The two RPCs behind Create account, split out so the retry above can run
+  // them again on a fresh session.
+  Future<void> _enrol() async {
+    if (widget.intent.isJoin) {
+      final group = await supabase.rpc('join_group', params: {
+        'p_code': widget.intent.code,
+        'p_display_name': _pseudo,
+      });
+      // The switcher lists what THIS DEVICE has joined, and nothing in the
+      // base can answer that: a player row carries one group_id and no
+      // history. So the join is what feeds the list, joined_crews.dart.
+      await rememberJoinedCrew(group);
+    } else {
+      await supabase.rpc('create_group', params: {
+        'p_name': widget.intent.communityName,
+        'p_display_name': _pseudo,
+      });
+    }
+  }
+
+  // 23503 is foreign_key_violation, and players_id_fkey is the constraint
+  // pointing at auth.users. Together they say the signed-in id is gone.
+  static bool _isDeadSession(PostgrestException e) =>
+      e.code == '23503' && e.message.contains('players_id_fkey');
 
   @override
   Widget build(BuildContext context) {
