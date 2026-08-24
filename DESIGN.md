@@ -261,25 +261,31 @@ mask for Clement rather than a feature, HANDOFF.md. Deliberately not a
 control: anything visible up there would be a third entry on a line that
 already turned two labels into icons to fit.
 
-**That unlock now carries two doors**, 24 Aug. The field validates on
-"Validate" and opens the list of crews this phone joined, and a secondary
-"Join another crew" under the field opens a second dialog asking for an
-invite code. Both go through the same field: gating the list while leaving
-the join open would have masked the harmless half and left open the one that
-moves a player row into a crew they were never in. The second door exists
-because the landing was the only way into a crew and it is unreachable once
-a device has one, so a tester could never hold two.
+**What the unlock opens depends on what the phone holds**, 24 Aug. One field,
+one CTA, "Let's go". Then a phone that has joined **one crew** gets a second
+dialog in the first one's place, asking for an invite code under a **"Join"**
+CTA, and a phone that has joined **two or more** gets the list. The second
+dialog exists because the landing is the only way into a crew and it is
+unreachable once a device has one, so a tester could never hold two.
 
-- **The secondary sits under the field, not in the actions row.** Three
-  buttons on one line wrap to a column on a narrow phone, and a stack of
-  three reads as three equal choices.
-- **A wrong unlock code now says so.** The old silence was there so the
-  dialog would not confirm there is a door, but a dialog titled "Switch crew"
-  carrying a Validate button has already confirmed it, and the silence only
-  read as a button that does nothing.
+- **A secondary CTA in the first dialog was tried and dropped.** It put the
+  join one tap from a tester who only wanted to switch, and it asked the
+  first dialog to carry two intentions. Branching on what the phone holds
+  says the same thing without a button.
+- **The list of one line is gone with it.** A dialog offering the crew you
+  are already in was a dead end wearing the shape of a choice.
+- **The cost is a third crew.** Once two are joined the list always wins and
+  there is no door left to add a fourth. Clement's call 24 Aug: the closed
+  test runs on two crews.
+- **A wrong unlock code says so.** The old silence was there so the dialog
+  would not confirm there is a door, but a dialog titled "Switch crew"
+  carrying a CTA has already confirmed it, and the silence only read as a
+  button that does nothing.
 - **The join asks for the code and nothing else.** The player already has a
   pseudo, so the second dialog reuses it rather than sending them back
   through the register screen.
+- **"Let's go" and "Join" stay English in all three languages.** They are
+  brand phrases, not system labels, and this dialog is Clement's tool.
 
 **Every CTA is sentence case**, first letter up and the rest down. Only
 "go spot it" broke it, lowercase since the design review in `5e2b7d3`.
