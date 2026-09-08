@@ -218,6 +218,7 @@ Agent tooling, same lesson:
 | [TESTFLIGHT.md](TESTFLIGHT.md) | Distribution: submission answers and review triggers |
 | [DESIGN.md](DESIGN.md) | The visual system, the colour tokens and the open design calls |
 | [I18N.md](I18N.md) | The three-language plan, shipping in build 3 |
+| [MARKET.md](MARKET.md) | What the category already learned about daily photo rituals, and what it implies here |
 | [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
 | `supabase/migrations/` | Source of truth for the schema, applied with `supabase db push` |
 | `supabase/_archive/migrations/` | The twelve hand-pasted migrations the baseline replaced, kept for their reasoning |
