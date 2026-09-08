@@ -31,7 +31,9 @@ const bool kFavoritesEnabled = false;
 const String kCrewSwitchUnlockCode = 'GO';
 
 // Peer validation: how many votes a spot needs before the community counts
-// it as validated. Set to 2 for the closed test: about 10 players at half
-// participation leave 4 possible voters per spot, so 2 is reachable without
-// being automatic. Raised by hand once there are more players.
-const int kValidationThreshold = 2;
+// it as validated. One since 8 Sep 2026, down from two. Two was calibrated for
+// about 10 players at half participation, which leaves 4 possible voters per
+// spot. The first test drew 4 to 5 players, so half participation leaves two,
+// and asking for two votes asked for unanimity: the mechanic was switched off
+// without anything saying so. Raised by hand once there are more players.
+const int kValidationThreshold = 1;
