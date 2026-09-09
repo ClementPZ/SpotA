@@ -284,8 +284,13 @@ class _CaptureScreenState extends State<CaptureScreen> {
         await _openSelfieCam();
         return;
       }
+      // Mirrored before it is ever shown, so the review screen carries the
+      // face the preview showed and the upload carries the image that was
+      // validated. photo.dart says why the flip lives at capture time.
+      final mirrored = await compute(mirrorPhoto, bytes);
+      if (!mounted) return;
       setState(() {
-        _pendingSelfie = bytes;
+        _pendingSelfie = mirrored;
         _stage = _Stage.selfieReview;
       });
     } catch (e) {

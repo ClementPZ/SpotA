@@ -62,4 +62,28 @@ void main() {
 
     expect(bakePhoto(notAnImage), notAnImage);
   });
+
+  // The selfie mirror. A flat image with one bright corner says which way
+  // round the result is, where noise could not.
+  test('a selfie is flipped left to right', () {
+    final im = img.Image(width: 40, height: 20);
+    img.fill(im, color: img.ColorRgb8(0, 0, 0));
+    im.setPixelRgb(0, 0, 255, 255, 255); // top LEFT
+
+    final mirrored = img.decodeImage(mirrorPhoto(img.encodeJpg(im)))!;
+
+    expect(mirrored.width, 40);
+    expect(mirrored.height, 20);
+    // The bright pixel is now top right, and nothing is left on the left.
+    expect(mirrored.getPixel(39, 0).r, greaterThan(128));
+    expect(mirrored.getPixel(0, 0).r, lessThan(128));
+  });
+
+  // Same contract as bakePhoto: a capture is never lost to a decode failure.
+  test('bytes that are not an image travel through the mirror untouched', () {
+    final notAnImage = img.encodeJpg(img.Image(width: 1, height: 1))
+        .sublist(0, 4);
+
+    expect(mirrorPhoto(notAnImage), notAnImage);
+  });
 }

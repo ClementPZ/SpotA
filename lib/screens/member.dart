@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/round_action.dart';
 import '../widgets/spot_title.dart';
@@ -89,11 +90,72 @@ class MemberSpotScreen extends StatefulWidget {
   State<MemberSpotScreen> createState() => _MemberSpotScreenState();
 }
 
+// What the pager holds. A day card opens every group of spots sharing a
+// promptDate, so scrolling into a day announces its dare before showing
+// anybody's answer to it.
+sealed class _Page {
+  const _Page();
+}
+
+class _DayPage extends _Page {
+  const _DayPage(this.date, this.dare);
+  final String date;
+  // Empty when the day holds nothing but free spots, which carry no dare.
+  final String dare;
+}
+
+class _SpotPage extends _Page {
+  const _SpotPage(this.spot);
+  final MemberSpot spot;
+}
+
 class _MemberSpotScreenState extends State<MemberSpotScreen> {
+  late final List<_Page> _built = _paginate(widget.spots);
   late final PageController _pages =
-      PageController(initialPage: widget.initialIndex);
+      PageController(initialPage: _pageOf(widget.initialIndex));
   // A favourite, a validation or a deletion, anywhere in the session.
   bool _changed = false;
+  // Spot or selfy, for the WHOLE pager. It lived in the page child until
+  // 9 Sep, which Flutter rebuilds on every swipe, so the view you picked was
+  // lost the moment you moved to the next spot.
+  bool _showSelfie = false;
+
+  // The spots arrive grouped by day, newest first, so a card is due in front
+  // of the first spot and wherever promptDate changes.
+  static List<_Page> _paginate(List<MemberSpot> spots) {
+    final pages = <_Page>[];
+    for (var i = 0; i < spots.length; i++) {
+      final s = spots[i];
+      if (i == 0 || s.promptDate != spots[i - 1].promptDate) {
+        pages.add(_DayPage(s.promptDate, _dareOfDay(spots, i)));
+      }
+      pages.add(_SpotPage(s));
+    }
+    return pages;
+  }
+
+  // The day's dare, read off the first spot of the group that answers one. A
+  // group can open on free spots, exactly as the crew page's section label
+  // has to allow for.
+  static String _dareOfDay(List<MemberSpot> spots, int start) {
+    final date = spots[start].promptDate;
+    for (var i = start; i < spots.length && spots[i].promptDate == date; i++) {
+      if (!spots[i].isFree) return spots[i].promptText;
+    }
+    return '';
+  }
+
+  // The caller indexes its own list of spots, the pager holds cards too, so
+  // the tapped spot has to open rather than the card in front of it.
+  int _pageOf(int spotIndex) {
+    var seen = -1;
+    for (var i = 0; i < _built.length; i++) {
+      if (_built[i] is! _SpotPage) continue;
+      seen++;
+      if (seen == spotIndex) return i;
+    }
+    return 0;
+  }
 
   @override
   void dispose() {
@@ -107,19 +169,25 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
   Widget build(BuildContext context) {
     return PageView.builder(
       controller: _pages,
-      itemCount: widget.spots.length,
+      itemCount: _built.length,
       itemBuilder: (_, i) {
-        final spot = widget.spots[i];
-        return _MemberSpotView(
-          // Keyed on the spot. Without it Flutter reuses one State down the
-          // pager and the votes of the spot you left show on the next one.
-          key: ValueKey(spot.id),
-          member: spot,
-          isMine: spot.playerId == widget.uid,
-          isFavorite: widget.favorites.contains(spot.id),
-          onChanged: () => _changed = true,
-          onClose: _close,
-        );
+        final page = _built[i];
+        return switch (page) {
+          _DayPage p => _DayCard(date: p.date, dare: p.dare, onClose: _close),
+          _SpotPage p => _MemberSpotView(
+              // Keyed on the spot. Without it Flutter reuses one State down
+              // the pager and the votes of the spot you left show on the
+              // next one.
+              key: ValueKey(p.spot.id),
+              member: p.spot,
+              isMine: p.spot.playerId == widget.uid,
+              isFavorite: widget.favorites.contains(p.spot.id),
+              showSelfie: _showSelfie,
+              onSwap: () => setState(() => _showSelfie = !_showSelfie),
+              onChanged: () => _changed = true,
+              onClose: _close,
+            ),
+        };
       },
     );
   }
@@ -138,6 +206,8 @@ class _MemberSpotView extends StatefulWidget {
     required this.member,
     required this.isMine,
     required this.isFavorite,
+    required this.showSelfie,
+    required this.onSwap,
     required this.onChanged,
     required this.onClose,
   });
@@ -145,6 +215,9 @@ class _MemberSpotView extends StatefulWidget {
   final MemberSpot member;
   final bool isMine;
   final bool isFavorite;
+  // Held by the pager so it survives a swipe, see _MemberSpotScreenState.
+  final bool showSelfie;
+  final VoidCallback onSwap;
   // Something worth a reload happened. Held by the pager rather than the
   // page, so the caller reloads once on the way out instead of per spot.
   final VoidCallback onChanged;
@@ -158,7 +231,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // Gap between two rail icons, measured off the mockup.
   static const double _railGap = 24;
 
-  bool _showSelfie = false;
+  // The mode is shared across the pager now, so it can arrive on a spot whose
+  // owner skipped the selfie. That page falls back to the target photo on its
+  // own, without touching the mode the rest of the pager carries. Before this
+  // the mode reset on every swipe, so the `!` on selfieUrl below could not be
+  // reached; shared, it could.
+  bool get _showSelfie =>
+      widget.showSelfie && widget.member.selfieUrl != null;
   // The rail's two states. Closed it is four icons and nothing else, which is
   // what keeps a full-screen photo full-screen; open it names every one of
   // them and reveals delete on my own spots.
@@ -172,7 +251,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   late int _upCount = widget.member.upvoteCount;
   bool _busy = false;
 
-  void _swap() => setState(() => _showSelfie = !_showSelfie);
+  void _swap() => widget.onSwap();
 
   Future<void> _toggleFavorite() async {
     final uid = supabase.auth.currentUser?.id;
@@ -639,6 +718,80 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             gaplessPlayback: true,
             errorBuilder: (_, _, _) =>
                 const ColoredBox(color: SpotColors.surfaceDark),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// The card that opens a day inside the pager: the crew page's section heading
+// given a full screen. The day, then that day's dare rendered the way Today
+// renders it, first word in violet, because it is the same dare.
+//
+// One in front of every group, the first included. Going forward it announces
+// the day you are entering, the pager running newest first; going back it
+// reads as the title card of the day you are leaving. It carries a Back of
+// its own so a card is never a page with no way out.
+class _DayCard extends StatelessWidget {
+  const _DayCard({
+    required this.date,
+    required this.dare,
+    required this.onClose,
+  });
+
+  final String date;
+  final String dare;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
+    // A day holding nothing but free spots has no dare to announce.
+    final title = dare.isEmpty ? l10n.commonFreestyle : dare;
+    final space = title.indexOf(' ');
+    final lead = space == -1 ? title : title.substring(0, space + 1);
+    final rest = space == -1 ? '' : title.substring(space + 1);
+
+    return Scaffold(
+      backgroundColor: SpotColors.surfaceDark,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SpotSizes.screenPadH,
+            vertical: SpotSizes.screenPadV,
+          ),
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: SvgPicture.asset(
+                  'assets/brand/spot_a_default.svg',
+                  width: 36,
+                  height: 36,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                dayLabel(date, l10n.feedToday),
+                style: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
+              ),
+              const SizedBox(height: 6),
+              const Zigzag(),
+              const SizedBox(height: 16),
+              SpotTitle(lead: lead, rest: rest),
+              const Spacer(),
+              Align(
+                alignment: Alignment.centerRight,
+                child: RoundAction(
+                  icon: Icons.arrow_back,
+                  semanticLabel: l10n.memberActionBack,
+                  onTap: onClose,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -15,6 +15,11 @@ const int kMaxUploadEdge = 1440;
 // showing on flat surfaces like a sky or a wall.
 const int kUploadJpegQuality = 88;
 
+// JPEG quality for the mirror pass. Higher than the upload on purpose: this
+// encode is an intermediate one, bakePhoto re-encodes at 88 on the way out,
+// and two lossy passes at the same quality show where one does not.
+const int kMirrorJpegQuality = 95;
+
 // Apply the EXIF orientation, downscale, and re-encode. Called through
 // compute() from the capture screen, because a JPEG decode and encode at
 // sensor resolution is heavy enough to drop frames on the main isolate.
@@ -47,4 +52,38 @@ Uint8List bakePhoto(Uint8List bytes) {
         : img.copyResize(image, height: kMaxUploadEdge);
   }
   return img.encodeJpg(image, quality: kUploadJpegQuality);
+}
+
+// Flip a selfie left to right, at capture time.
+//
+// The front camera preview is mirrored by the platform and the file it hands
+// back is not, so the player reviews a face they recognise and posts a
+// stranger. This runs at capture rather than at upload for that reason: the
+// photo that leaves the phone has to be the one that was validated.
+//
+// Orientation is baked FIRST. Until the EXIF rotation has been applied the
+// horizontal axis is not the one the player sees, and bakeOrientation clears
+// the tag on its way out, so the bakePhoto that runs at upload finds nothing
+// left to apply.
+//
+// Any text in the background reads backwards afterwards. That is the accepted
+// price of the mirror, V2.md arbitration 3.
+//
+// Called through compute() for the same reason as bakePhoto: a decode and an
+// encode at sensor resolution drop frames on the main isolate.
+Uint8List mirrorPhoto(Uint8List bytes) {
+  // Same contract as bakePhoto, and the same reason: undecodable bytes travel
+  // untouched rather than being lost, and decodeImage throws as well as
+  // returning null.
+  final img.Image? decoded;
+  try {
+    decoded = img.decodeImage(bytes);
+  } catch (_) {
+    return bytes;
+  }
+  if (decoded == null) return bytes;
+  final mirrored = img.flipHorizontal(img.bakeOrientation(decoded));
+  // No resize here. The cap belongs to bakePhoto, which still runs on these
+  // bytes at upload, and doing it twice would resample the image twice.
+  return img.encodeJpg(mirrored, quality: kMirrorJpegQuality);
 }

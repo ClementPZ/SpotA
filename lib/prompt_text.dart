@@ -1,4 +1,5 @@
-// Which language a dare is read in, and the one place that picks the column.
+// Which language a dare is read in, the one place that picks the column, and
+// the day a dare belongs to as the player reads it.
 //
 // The dares live in the database, not in the ARB files, so gen_l10n never sees
 // them: `prompts` carries text, text_fr and text_es (0012_prompt_locales.sql)
@@ -46,4 +47,31 @@ String? promptHint(Map<String, dynamic>? prompt) {
   };
   final trimmed = value?.trim();
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+}
+
+// Today, in the yyyy-MM-dd shape `prompts.date` and every spot carry. Local
+// time on purpose: the dare of the day is the player's day, not UTC's.
+String todayKey() {
+  final now = DateTime.now();
+  final m = now.month.toString().padLeft(2, '0');
+  final d = now.day.toString().padLeft(2, '0');
+  return '${now.year}-$m-$d';
+}
+
+// A dare's day, as a heading. Today is named, every other day is dated.
+//
+// Still English months, deliberately. The right fix is intl's DateFormat,
+// which changes the rendering ('21 Aug' becomes 'Aug 21' in English) and has
+// no business riding along in a string extraction. I18N.md step 2.
+String dayLabel(String date, String todayLabel) {
+  if (date == todayKey()) return todayLabel;
+  final parts = date.split('-');
+  if (parts.length != 3) return date;
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final m = (int.tryParse(parts[1]) ?? 1).clamp(1, 12);
+  final d = int.tryParse(parts[2]) ?? 0;
+  return '$d ${months[m - 1]}';
 }

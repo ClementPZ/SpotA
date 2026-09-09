@@ -135,17 +135,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // Local date, formatted like the prompts.date column.
-  static String _todayKey() {
-    final now = DateTime.now();
-    final m = now.month.toString().padLeft(2, '0');
-    final d = now.day.toString().padLeft(2, '0');
-    return '${now.year}-$m-$d';
-  }
-
   // I posted today and nobody else did. Read off the loaded page, which is
   // safe: it holds the newest 40 spots, so today's are always on it.
   bool get _firstToday {
-    final today = _todayKey();
+    final today = todayKey();
     var mine = false;
     for (final s in _spots) {
       if (s.promptDate != today) continue;
@@ -749,7 +742,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           padding: const EdgeInsets.only(top: 8, bottom: 10),
           child: Text.rich(
             TextSpan(
-              text: _dayLabel(date),
+              text: dayLabel(date, _l10n.feedToday),
               style: text.titleLarge,
               children: [
                 TextSpan(
@@ -782,7 +775,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         // posted, the crew is awake and the card has nothing left to ask:
         // it was repeating "the app will not remind them" to a player
         // looking at proof that it did not need to.
-        if (date == _todayKey() && _firstToday) ...[
+        if (date == todayKey() && _firstToday) ...[
           _crewPanel(text),
           const SizedBox(height: 12),
         ],
@@ -797,21 +790,5 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       if (!s.isFree) return s.promptText;
     }
     return _l10n.commonFreestyle;
-  }
-
-  String _dayLabel(String date) {
-    if (date == _todayKey()) return _l10n.feedToday;
-    final parts = date.split('-');
-    if (parts.length != 3) return date;
-    // Still English, deliberately. The right fix is intl's DateFormat, which
-    // changes the rendering ('21 Aug' becomes 'Aug 21' in English) and has no
-    // business riding along in a string extraction. I18N.md step 2.
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final m = (int.tryParse(parts[1]) ?? 1).clamp(1, 12);
-    final d = int.tryParse(parts[2]) ?? 0;
-    return '$d ${months[m - 1]}';
   }
 }

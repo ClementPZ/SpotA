@@ -29,6 +29,17 @@ xcrun devicectl device install app --device <id> build/ios/iphoneos/Runner.app
 xcrun devicectl device process launch --device <id> com.spota.spota
 ```
 
+**Release, not debug, for anything that leaves the desk.** iOS 14 and up refuse
+to launch a debug Flutter build from the home screen, so the same three commands
+with `--debug` install fine and then put up a black screen saying so. A debug
+build runs only while `flutter run -d <id>` holds it, cable attached, which buys
+hot reload and costs the ability to walk outside and shoot a spot.
+
+**`devicectl install` upgrades, it does not reinstall.** Verified 9 Sep 2026 on
+CPZ iPhone: the container survives, so the anonymous session, the crew and the
+spots do too. That is the difference with `flutter install` in the traps below,
+which uninstalls first and takes the player with it.
+
 ## Ship a TestFlight build
 
 ```bash
