@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../notifications.dart';
 import '../photo.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
@@ -403,6 +404,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
         'selfie_url': selfiePath,
         'location': _location,
       });
+      // The spot is in, so the 17h reminder has nothing left to remind. It is
+      // cancelled here rather than on the next Today load, which may not come
+      // before 17h.
+      await cancelTodayReminder();
       if (!mounted) return;
       // Pop rather than push the feed: whoever opened the camera reopens it.
       // Pushing here stacked a second crew page on the first, so the swipe

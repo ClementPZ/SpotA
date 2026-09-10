@@ -1,13 +1,17 @@
-// Daily reminder, SpotA.
+// The daily ritual, SpotA.
 //
-// One local notification a day, fired by the device at a fixed wall-clock
+// Two local notifications a day, fired by the device at a fixed wall-clock
 // hour. No server, no APNs key, no Firebase, no device token stored anywhere,
 // so nothing here changes the App Store privacy label. Remote push stays out
 // of scope, see SPEC section 11.
 //
-// The device does not know the prompt text, so the copy is generic. It has no
-// way to know whether the player already spotted either, so the reminder
-// fires either way. Accepted for the closed test.
+// The 9h one CARRIES THE DARE, which the old single reminder could not. The
+// dares are seeded ahead, so Today pulls the next seven days on load and hands
+// them over here: seven dated notifications that each know their own text,
+// instead of one repeating notification that could only say something generic.
+//
+// The 17h one is the second chance, same dare, and it exists only for a day
+// the player has not answered. Posting cancels today's, and today's alone.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -17,13 +21,32 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'prompt_text.dart';
 
-// When the reminder fires, local time. One edit to move the whole ritual.
-const int kReminderHour = 12;
-const int kReminderMinute = 30;
+// When each half of the ritual fires, local time. Two edits move the whole
+// day.
+const int kMorningHour = 9;
+const int kMorningMinute = 0;
+const int kEveningHour = 17;
+const int kEveningMinute = 0;
 
-// A single id, always replaced, so rescheduling is idempotent.
-const int _kReminderId = 0;
+// How far ahead we arm. iOS keeps at most 64 pending notifications and this
+// asks for 14, so the cap is not what limits us: the dare range is. A player
+// who does not open the app for a week stops being reminded, and an empty
+// range means no notification at all, README covers it.
+const int kScheduledDays = 7;
+
+// One id per day and per slot, a range and not a single always-replaced id.
+// That is what lets today's 17h be cancelled while tomorrow's survives.
+const int _kMorningIdBase = 100;
+const int _kEveningIdBase = 200;
+
+// The id build 4 shipped, one repeating 12:30 reminder. Every phone that ran
+// build 4 still holds it, and it repeats forever on its own, so nothing in the
+// new range would ever displace it: a player upgrading would get 12:30 AND
+// 9h AND 17h. Cancelling an id that was never set is a no-op, so this costs
+// nothing on a fresh install. It comes out when no build-4 install is left.
+const int _kLegacyReminderId = 0;
 
 const String _kChannelId = 'daily_reminder';
 
@@ -32,12 +55,20 @@ final FlutterLocalNotificationsPlugin _plugin =
 
 bool _ready = false;
 
+// The week Today last handed over. Kept here so a player who grants
+// permission from the profile or the feed is armed on the spot, rather than
+// waiting for Today to mount again. Empty until the first load, which is the
+// same silence as before.
+List<Map<String, dynamic>> _cachedPrompts = const [];
+bool _cachedSpottedToday = false;
+
 bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
 bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
 // Loads the timezone database and points it at the device zone, then wires
 // the plugin. The zone lookup is not optional: without it tz.local is UTC and
-// the reminder fires at 12:30 UTC. Safe to call as often as we like.
+// every slot fires on UTC's clock instead of the player's. Safe to call as
+// often as we like.
 Future<void> initNotifications() async {
   if (_ready || kIsWeb) return;
   try {
@@ -120,17 +151,35 @@ Future<bool> requestAndScheduleReminder() async {
   } catch (e) {
     debugPrint('[notifications] permission request failed: $e');
   }
-  if (granted) await _scheduleDailyReminder();
+  if (granted) await _scheduleWeek();
   return granted;
 }
 
-// Stage 2, called on every Today load. Keeps the schedule alive for a player
-// who granted permission, and reports back so Today knows whether to show its
-// "turn the reminder on" banner.
-Future<bool> syncReminder() async {
+// Stage 2, called on every Today load with the week it just read. Keeps the
+// schedule alive for a player who granted permission, and reports back so
+// Today knows whether to show its "turn the reminder on" banner.
+Future<bool> syncReminders({
+  required List<Map<String, dynamic>> prompts,
+  required bool spottedToday,
+}) async {
+  _cachedPrompts = prompts;
+  _cachedSpottedToday = spottedToday;
   final enabled = await notificationsEnabled();
-  if (enabled) await _scheduleDailyReminder();
+  if (enabled) await _scheduleWeek();
   return enabled;
+}
+
+// Called the moment a spot is posted. The second chance has no reason to fire
+// any more, and only today's goes: the rest of the week has not happened yet.
+Future<void> cancelTodayReminder() async {
+  _cachedSpottedToday = true;
+  if (kIsWeb) return;
+  await initNotifications();
+  try {
+    await _plugin.cancel(id: _kEveningIdBase);
+  } catch (e) {
+    debugPrint('[notifications] cancelling today failed: $e');
+  }
 }
 
 // Stage 2 recovery. On Android a player who declined can be asked again, but
@@ -146,60 +195,109 @@ Future<void> openNotificationSettings() async {
   }
 }
 
-// The reminder is scheduled outside any widget, so there is no BuildContext
+// The notifications are scheduled outside any widget, so there is no BuildContext
 // to read the copy from. resolvedLocale() answers the switcher's choice, and
 // falls back to the device resolved against what the app actually ships. It
 // has to be the switcher: a player who set the app to French and then gets an
-// English reminder at 12:30 reads it as a broken app, not as a setting that
-// only covers half of it.
+// English reminder reads it as a broken app, not as a setting that only
+// covers half of it.
 Future<AppLocalizations> _strings() {
   return AppLocalizations.delegate.load(resolvedLocale());
 }
 
-Future<void> _scheduleDailyReminder() async {
+Future<void> _scheduleWeek() async {
   try {
     final l10n = await _strings();
-    await _plugin.zonedSchedule(
-      id: _kReminderId,
-      // Brand name, never translated.
-      title: 'Spot a',
-      body: l10n.notificationBody,
-      scheduledDate: _nextReminder(),
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          _kChannelId,
-          l10n.notificationChannelName,
-          channelDescription: l10n.notificationChannelDescription,
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: const DarwinNotificationDetails(),
-      ),
-      // Inexact keeps us clear of SCHEDULE_EXACT_ALARM, which Google reviews
-      // and which needs a runtime grant. A nudge drifting a few minutes costs
-      // nothing.
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      // This is what turns a one-off into a daily notification at the same
-      // wall-clock time.
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    // Clear the whole range first. Rescheduling has to stay idempotent, and a
+    // day whose dare moved or vanished must not keep an old notification
+    // alive behind it.
+    await _plugin.cancel(id: _kLegacyReminderId);
+    for (var i = 0; i < kScheduledDays; i++) {
+      await _plugin.cancel(id: _kMorningIdBase + i);
+      await _plugin.cancel(id: _kEveningIdBase + i);
+    }
+    final now = tz.TZDateTime.now(tz.local);
+    final today = tz.TZDateTime(tz.local, now.year, now.month, now.day);
+    for (final prompt in _cachedPrompts) {
+      // The dare in the player's language, the same pick Today renders.
+      final dare = promptText(prompt);
+      // No text, no notification. An empty body reads as a broken app.
+      if (dare.isEmpty) continue;
+      final date = DateTime.tryParse(prompt['date'] as String? ?? '');
+      if (date == null) continue;
+      // The id follows the DATE, not the row's rank, so today is always
+      // offset 0 even on a day that has no dare of its own.
+      final offset = tz.TZDateTime(
+        tz.local,
+        date.year,
+        date.month,
+        date.day,
+      ).difference(today).inDays;
+      if (offset < 0 || offset >= kScheduledDays) continue;
+      await _scheduleOne(
+        id: _kMorningIdBase + offset,
+        when: _slot(date, kMorningHour, kMorningMinute),
+        body: dare,
+        l10n: l10n,
+      );
+      // A day already answered gets no second chance. Only today can be
+      // answered, the rest of the week has not happened yet.
+      if (offset == 0 && _cachedSpottedToday) continue;
+      await _scheduleOne(
+        id: _kEveningIdBase + offset,
+        when: _slot(date, kEveningHour, kEveningMinute),
+        body: l10n.notificationEveningBody(dare),
+        l10n: l10n,
+      );
+    }
+    // What actually got armed. Fourteen silent ids are impossible to check by
+    // waiting for 9h, and this is the only window onto them.
+    final pending = await _plugin.pendingNotificationRequests();
+    debugPrint('[notifications] ${pending.length} armed: '
+        '${pending.map((r) => r.id).toList()}');
   } catch (e) {
     debugPrint('[notifications] scheduling failed: $e');
   }
 }
 
-// The next kReminderHour:kReminderMinute in local time, tomorrow if today's
-// slot has already gone by.
-tz.TZDateTime _nextReminder() {
-  final now = tz.TZDateTime.now(tz.local);
-  var next = tz.TZDateTime(
-    tz.local,
-    now.year,
-    now.month,
-    now.day,
-    kReminderHour,
-    kReminderMinute,
+Future<void> _scheduleOne({
+  required int id,
+  required tz.TZDateTime when,
+  required String body,
+  required AppLocalizations l10n,
+}) async {
+  // A slot already gone by. zonedSchedule would fire it at once, so opening
+  // the app at noon would push this morning's notification.
+  if (!when.isAfter(tz.TZDateTime.now(tz.local))) return;
+  await _plugin.zonedSchedule(
+    id: id,
+    // Brand name, never translated.
+    title: 'Spot a',
+    body: body,
+    scheduledDate: when,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        _kChannelId,
+        l10n.notificationChannelName,
+        channelDescription: l10n.notificationChannelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    ),
+    // Inexact keeps us clear of SCHEDULE_EXACT_ALARM, which Google reviews
+    // and which needs a runtime grant. A nudge drifting a few minutes costs
+    // nothing.
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    // No matchDateTimeComponents on purpose. That flag is what made the old
+    // reminder repeat forever, and a notification carrying one day's dare
+    // must fire once.
   );
-  if (!next.isAfter(now)) next = next.add(const Duration(days: 1));
-  return next;
+}
+
+// A wall-clock slot on a given day. Built field by field rather than by
+// adding a Duration to midnight: across a DST change the two differ, and it
+// is the clock the player reads that has to say 9h.
+tz.TZDateTime _slot(DateTime day, int hour, int minute) {
+  return tz.TZDateTime(tz.local, day.year, day.month, day.day, hour, minute);
 }

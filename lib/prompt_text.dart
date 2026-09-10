@@ -49,14 +49,16 @@ String? promptHint(Map<String, dynamic>? prompt) {
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
-// Today, in the yyyy-MM-dd shape `prompts.date` and every spot carry. Local
+// A date in the yyyy-MM-dd shape `prompts.date` and every spot carry. Local
 // time on purpose: the dare of the day is the player's day, not UTC's.
-String todayKey() {
-  final now = DateTime.now();
-  final m = now.month.toString().padLeft(2, '0');
-  final d = now.day.toString().padLeft(2, '0');
-  return '${now.year}-$m-$d';
+String dateKey(DateTime date) {
+  final m = date.month.toString().padLeft(2, '0');
+  final d = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$m-$d';
 }
+
+// Today, the one every screen asks for.
+String todayKey() => dateKey(DateTime.now());
 
 // A dare's day, as a heading. Today is named, every other day is dated.
 //

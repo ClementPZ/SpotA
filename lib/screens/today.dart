@@ -48,32 +48,37 @@ class _TodayScreenState extends State<TodayScreen> {
     _load();
   }
 
-  // Local date, formatted like the prompts.date column (yyyy-MM-dd).
-  static String _todayKey() {
-    final now = DateTime.now();
-    final m = now.month.toString().padLeft(2, '0');
-    final d = now.day.toString().padLeft(2, '0');
-    return '${now.year}-$m-$d';
-  }
-
   Future<void> _load() async {
     setState(() => _loading = true);
     Map<String, dynamic>? prompt;
     String? groupId;
     var spotted = false;
     var crewSpotted = 0;
-    // Today's prompt. If THIS fetch fails we fall back to the empty state
-    // with a Retry.
+    // Today's prompt AND the week behind it, in one round trip. The screen
+    // reads the first day, the notifications read all seven: a dare has to
+    // travel into the notification that carries it, and only a fetch that
+    // reaches ahead can do that. If THIS fetch fails we fall back to the
+    // empty state with a Retry.
+    var week = const <Map<String, dynamic>>[];
     try {
-      prompt = await supabase
+      final rows = await supabase
           .from('prompts')
           .select()
-          .eq('date', _todayKey())
-          .maybeSingle();
+          .gte('date', todayKey())
+          .lte('date', dateKey(
+            DateTime.now().add(const Duration(days: kScheduledDays - 1)),
+          ))
+          .order('date');
+      week = List<Map<String, dynamic>>.from(rows);
     } catch (e) {
       debugPrint('[today] prompt load failed: $e');
-      prompt = null;
+      week = const [];
     }
+    // A week starting tomorrow means today has no dare, which is the empty
+    // state and not the first row.
+    prompt = week.isNotEmpty && week.first['date'] == todayKey()
+        ? week.first
+        : null;
     // The player's group, and whether they already spotted today. Not fatal:
     // on failure we still show the prompt and capture stays available.
     final uid = supabase.auth.currentUser?.id;
@@ -113,11 +118,12 @@ class _TodayScreenState extends State<TodayScreen> {
       _crewSpotted = crewSpotted;
       _loading = false;
     });
-    // Stage 2 of the notification ask, which only re-arms the reminder for a
+    // Stage 2 of the notification ask, which only re-arms the ritual for a
     // player who already said yes. The banner that used to nag about it is
     // gone: Today is the dare, not a settings page. The switch lives in the
-    // profile.
-    await syncReminder();
+    // profile. Passing `spotted` is what keeps the 17h reminder quiet for a
+    // player who answered before opening the app again.
+    await syncReminders(prompts: week, spottedToday: spotted);
     if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
       _autoOpened = true;
       if (!mounted) return;

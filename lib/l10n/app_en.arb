@@ -301,10 +301,14 @@
   "profileCrewLabel": "Your crew",
   "profileCrewUnknown": "Unknown",
   "profileNudgeLabel": "Daily nudge",
-  "profileNudgeBody": "One a day at {time}, nothing else.",
+  "profileNudgeBody": "Two a day, at {morning} and {evening} if you have not spotted.",
   "@profileNudgeBody": {
+    "description": "Subtitle of the reminder switch. It has to name both hours and say the second one is conditional, or a player who spots every morning reads the silence at 17h as a bug.",
     "placeholders": {
-      "time": {
+      "morning": {
+        "type": "String"
+      },
+      "evening": {
         "type": "String"
       }
     }
@@ -336,9 +340,17 @@
     "description": "Title of the second dialog, which takes the first one's place when this phone has joined only one crew."
   },
   "@_NOTIFICATIONS": {},
-  "notificationBody": "Today's spot is live. Go find it.",
+  "notificationEveningBody": "Still time. {dare}",
+  "@notificationEveningBody": {
+    "description": "The 17h second chance, sent only to a player who has not posted. It repeats the dare, like the 9h one, which carries the dare on its own and needs no string here.",
+    "placeholders": {
+      "dare": {
+        "type": "String"
+      }
+    }
+  },
   "notificationChannelName": "Daily reminder",
-  "notificationChannelDescription": "The one nudge a day, when the new spot opens.",
+  "notificationChannelDescription": "The two nudges a day, when the spot opens and before the day closes.",
   "@_SHARE": {},
   "inviteMessage": "Join us on Spot A, contact Clément to have more details, this is just a test",
   "@inviteMessage": {

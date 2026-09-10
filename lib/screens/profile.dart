@@ -111,7 +111,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
-    final at = '$kReminderHour:${kReminderMinute.toString().padLeft(2, '0')}';
+    final morning =
+        '$kMorningHour:${kMorningMinute.toString().padLeft(2, '0')}';
+    final evening =
+        '$kEveningHour:${kEveningMinute.toString().padLeft(2, '0')}';
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -163,7 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Text(l10n.profileNudgeLabel,
                                         style: text.bodyMedium),
                                     const SizedBox(height: 2),
-                                    Text(l10n.profileNudgeBody(at),
+                                    Text(l10n.profileNudgeBody(morning, evening),
                                         style: text.bodySmall),
                                   ],
                                 ),
