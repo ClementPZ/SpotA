@@ -30,10 +30,7 @@ const bool kFavoritesEnabled = false;
 // only taxed the one person it was never hiding anything from.
 const String kCrewSwitchUnlockCode = 'GO';
 
-// Peer validation: how many votes a spot needs before the community counts
-// it as validated. One since 8 Sep 2026, down from two. Two was calibrated for
-// about 10 players at half participation, which leaves 4 possible voters per
-// spot. The first test drew 4 to 5 players, so half participation leaves two,
-// and asking for two votes asked for unanimity: the mechanic was switched off
-// without anything saying so. Raised by hand once there are more players.
-const int kValidationThreshold = 1;
+// The three reactions, emoji session 10 Sep 2026. Order is the rail's, top
+// to bottom under the More button, straight off the mockup. Replaces both
+// peer validation and the best-spot upvote.
+const List<String> kReactionEmoji = ['🔥', '😍', '😂'];

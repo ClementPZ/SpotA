@@ -43,7 +43,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       _uid = uid;
       _firstSpotIds = await fetchFirstSpotIds();
       _topSpotIds = await fetchTopSpotIds();
-      // Explicit FKs: favourites and validations open several join paths
+      // Explicit FKs: favourites and reactions open several join paths
       // between these tables, and PostgREST bails with PGRST201 otherwise.
       // Same story as the feed.
       final rows = await supabase
@@ -52,8 +52,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               'id, player_id, photo_url, selfie_url, location, created_at, '
               'prompts(date, text), '
               'players!spots_player_id_fkey(display_name), '
-              'validations(voter_id), '
-              'upvotes(voter_id))')
+              'reactions(voter_id, emoji))')
           .eq('player_id', uid)
           .order('created_at', ascending: false);
 
@@ -105,14 +104,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   ) {
     final prompt = r['prompts'] as Map?;
     final created = r['created_at'] as String? ?? '';
-    final voters = [
-      for (final v in (r['validations'] as List? ?? const []))
-        (v as Map)['voter_id'] as String,
-    ];
-    final upvoters = [
-      for (final u in (r['upvotes'] as List? ?? const []))
-        (u as Map)['voter_id'] as String,
-    ];
+    final reactionCounts = <String, int>{};
+    final myReactions = <String>{};
+    for (final row in (r['reactions'] as List? ?? const [])) {
+      final map = row as Map;
+      final emoji = map['emoji'] as String;
+      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
+      if (map['voter_id'] as String == uid) myReactions.add(emoji);
+    }
     final id = r['id'] as String;
     return MemberSpot(
       id: id,
@@ -130,12 +129,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           (created.length >= 10 ? created.substring(0, 10) : ''),
       promptText: (prompt?['text'] as String?) ?? _l10n.commonFreestyle,
       isFree: prompt == null,
-      validationCount: voters.length,
-      validatedByMe: voters.contains(uid),
       isFirstSpot: _firstSpotIds.contains(id),
       isTopSpot: _topSpotIds.contains(id),
-      upvoteCount: upvoters.length,
-      upvotedByMe: upvoters.contains(uid),
+      reactionCounts: reactionCounts,
+      myReactions: myReactions,
     );
   }
 

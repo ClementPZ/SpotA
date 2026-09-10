@@ -25,12 +25,10 @@ class MemberSpot {
     required this.promptDate,
     required this.promptText,
     this.isFree = false,
-    this.validationCount = 0,
-    this.validatedByMe = false,
     this.isFirstSpot = false,
     this.isTopSpot = false,
-    this.upvoteCount = 0,
-    this.upvotedByMe = false,
+    this.reactionCounts = const {},
+    this.myReactions = const {},
   });
 
   final String id;
@@ -44,18 +42,14 @@ class MemberSpot {
   final String promptDate; // yyyy-MM-dd, how the feed groups by day
   final String promptText;
   final bool isFree; // free capture, outside today's prompt
-  final int validationCount; // crew votes saying "yes, that is it"
-  final bool validatedByMe;
   // Facts about play at community scale, rendered as a gradient frame and a
   // badge on the tile. A spot can hold both.
   final bool isFirstSpot; // first to spot this prompt
-  final bool isTopSpot; // most upvoted on this prompt
-  final int upvoteCount;
-  final bool upvotedByMe;
-
-  // The spot cleared the peer validation threshold. Not to be confused with
-  // validatedByMe, which is only MY vote.
-  bool get isValidated => validationCount >= kValidationThreshold;
+  final bool isTopSpot; // most people reacting on this prompt
+  // Emoji reaction, count of DISTINCT people who dropped it on this spot.
+  final Map<String, int> reactionCounts;
+  // Which emoji I personally dropped here, a player can drop more than one.
+  final Set<String> myReactions;
 
   // Only one frame is possible, and the trophy outranks the speed record.
   // Both badges still show, see SpotTile.
@@ -243,12 +237,12 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // them and reveals delete on my own spots.
   bool _expanded = false;
   late bool _fav = widget.isFavorite;
-  late bool _validated = widget.member.validatedByMe; // MY vote
-  late int _valCount = widget.member.validationCount;
-  // Where the spot stands with the crew, distinct from my own vote.
-  bool get _isValidated => _valCount >= kValidationThreshold;
-  late bool _upvoted = widget.member.upvotedByMe;
-  late int _upCount = widget.member.upvoteCount;
+  // Which emoji I have dropped here, and the crew total per emoji. A player
+  // can drop more than one, so this is a set and a map, not a single bool.
+  late final Set<String> _myReactions = {...widget.member.myReactions};
+  late final Map<String, int> _reactionCounts = {
+    ...widget.member.reactionCounts
+  };
   bool _busy = false;
 
   void _swap() => widget.onSwap();
@@ -282,78 +276,53 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     }
   }
 
-  // Peer validation, answering "is this really today's prompt?". One vote
-  // per player per spot, and never on your own.
-  Future<void> _toggleValidation() async {
+  // One reaction, one emoji, one player, one spot: dropping a second emoji
+  // is a second row, not a swap, so each button toggles independently. No
+  // RPC needed, unlike the old upvote: nothing else to pull it off, a
+  // reaction never crosses spots.
+  Future<void> _toggleReaction(String emoji) async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
-    final next = !_validated;
+    final next = !_myReactions.contains(emoji);
     setState(() {
-      _validated = next;
-      _valCount += next ? 1 : -1;
+      if (next) {
+        _myReactions.add(emoji);
+      } else {
+        _myReactions.remove(emoji);
+      }
+      _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) + (next ? 1 : -1);
     });
     widget.onChanged();
     try {
       if (next) {
-        await supabase.from('validations').upsert({
+        await supabase.from('reactions').upsert({
           'spot_id': widget.member.id,
           'voter_id': uid,
+          'emoji': emoji,
         });
       } else {
         await supabase
-            .from('validations')
+            .from('reactions')
             .delete()
             .eq('spot_id', widget.member.id)
-            .eq('voter_id', uid);
+            .eq('voter_id', uid)
+            .eq('emoji', emoji);
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _validated = !next;
-        _valCount += next ? -1 : 1;
+        if (next) {
+          _myReactions.remove(emoji);
+        } else {
+          _myReactions.add(emoji);
+        }
+        _reactionCounts[emoji] =
+            (_reactionCounts[emoji] ?? 0) + (next ? -1 : 1);
       });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(
               content: Text(
-                  AppLocalizations.of(context)!.memberValidationFailed('$e'))));
-    }
-  }
-
-  // The "best spot of the day" upvote: ONE per player per prompt. Casting
-  // it here therefore pulls it off whichever spot held it before, which is
-  // why this goes through the atomic set_upvote RPC and not a plain insert.
-  Future<void> _toggleUpvote() async {
-    final uid = supabase.auth.currentUser?.id;
-    if (uid == null) return;
-    final next = !_upvoted;
-    setState(() {
-      _upvoted = next;
-      _upCount += next ? 1 : -1;
-    });
-    widget.onChanged();
-    try {
-      if (next) {
-        await supabase.rpc(
-          'set_upvote',
-          params: {'p_spot_id': widget.member.id},
-        );
-      } else {
-        await supabase
-            .from('upvotes')
-            .delete()
-            .eq('spot_id', widget.member.id)
-            .eq('voter_id', uid);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _upvoted = !next;
-        _upCount += next ? -1 : 1;
-      });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(
-              content: Text(
-                  AppLocalizations.of(context)!.memberUpvoteFailed('$e'))));
+                  AppLocalizations.of(context)!.memberReactionFailed('$e'))));
     }
   }
 
@@ -451,22 +420,18 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                   const SizedBox(height: 10),
                   _headerBox(text, m, intent),
                   // The counters moved up here once the CTA row became an
-                  // icon rail: the icon carries MY vote, the chip carries the
-                  // crew total.
-                  if (m.location != null || _valCount > 0 || _upCount > 0) ...[
+                  // icon rail: the icon carries MY reactions, the chips carry
+                  // the crew total, one per emoji that has at least one.
+                  if (m.location != null || _reactionCounts.values.any((c) => c > 0)) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
                         if (m.location != null) _locationChip(text, m.location!),
-                        // Threshold cleared, the crew has validated it.
-                        if (_isValidated)
-                          _validatedChip(text, _valCount)
-                        else if (_valCount > 0)
-                          _countChip(text, Icons.check, _valCount),
-                        if (!m.isFree && _upCount > 0)
-                          _countChip(text, Icons.star, _upCount),
+                        for (final emoji in kReactionEmoji)
+                          if ((_reactionCounts[emoji] ?? 0) > 0)
+                            _reactionChip(text, emoji, _reactionCounts[emoji]!),
                       ],
                     ),
                   ],
@@ -549,37 +514,19 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     );
   }
 
-  // The spot cleared kValidationThreshold, so the crew validated it. Violet,
-  // because this is a fact about the target, not about you.
-  Widget _validatedChip(TextTheme text, int count) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: SpotColors.electricViolet,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: .min,
-        children: [
-          const Icon(Icons.check, size: 16, color: SpotColors.blackBrat),
-          const SizedBox(width: 6),
-          Text(
-            l10n.memberValidated(count),
-            style: text.bodySmall?.copyWith(
-              color: SpotColors.blackBrat,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // The rail button label is the phrase the mockup gives each emoji, not a
+  // literal "React with X", see the ARB descriptions.
+  String _reactionLabel(AppLocalizations l10n, String emoji) => switch (emoji) {
+        '🔥' => l10n.memberActionReactFire,
+        '😍' => l10n.memberActionReactHeart,
+        '😂' => l10n.memberActionReactLaugh,
+        _ => emoji,
+      };
 
-  // The crew total while the threshold is still out of reach. Neutral on
-  // purpose: this is a running count, not yet a fact about play. The violet
-  // chip is.
-  Widget _countChip(TextTheme text, IconData icon, int count) {
+  // The crew total for one emoji. Neutral, same as the location chip: this
+  // is a running count for everyone to read, not a fact singling out the
+  // spot the way the top spot badge does.
+  Widget _reactionChip(TextTheme text, String emoji, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -589,7 +536,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       child: Row(
         mainAxisSize: .min,
         children: [
-          Icon(icon, size: 16, color: SpotColors.pureWhite),
+          Text(emoji, style: const TextStyle(fontSize: 16)),
           const SizedBox(width: 6),
           Text(
             '$count',
@@ -658,23 +605,16 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           onTap: _toggleFavorite,
           activeColor: _fav ? SpotColors.bratLime : null,
         )),
-      // Upvote for the best spot on this prompt. Gone on a free spot: with
-      // no prompt there is no contest to win.
-      if (!m.isFree)
+      // Three independent reactions, never on your own spot. Each toggles on
+      // its own, so more than one can be lit at once.
+      for (final emoji in kReactionEmoji)
         grow(RoundAction(
-          icon: _upvoted ? Icons.favorite : Icons.favorite_border,
-          semanticLabel: l10n.memberActionUpvote,
-          label: _expanded ? l10n.memberActionUpvote : null,
-          onTap: widget.isMine ? null : _toggleUpvote,
-          activeColor: _upvoted ? accent : null,
+          emoji: emoji,
+          semanticLabel: _reactionLabel(l10n, emoji),
+          label: _expanded ? _reactionLabel(l10n, emoji) : null,
+          onTap: widget.isMine ? null : () => _toggleReaction(emoji),
+          activeColor: _myReactions.contains(emoji) ? accent : null,
         )),
-      grow(RoundAction(
-        icon: Icons.check,
-        semanticLabel: l10n.memberActionValidate,
-        label: _expanded ? l10n.memberActionValidate : null,
-        onTap: widget.isMine ? null : _toggleValidation,
-        activeColor: _validated ? accent : null,
-      )),
       grow(RoundAction(
         icon: Icons.arrow_back,
         semanticLabel: l10n.memberActionBack,

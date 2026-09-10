@@ -210,9 +210,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // One page of the group's spots, all days mixed and newest first, with
-  // signed URLs, favourites and validations attached.
+  // signed URLs, favourites and reactions attached.
   Future<List<MemberSpot>> _fetchPage(int offset) async {
-    // players! with the FK spelled out: favourites and validations add more
+    // players! with the FK spelled out: favourites and reactions add more
     // spots<->players join paths, and without it PostgREST rejects the embed
     // (PGRST201) and the feed comes back empty.
     final rows = await supabase
@@ -223,8 +223,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             // playing in (prompt_text.dart).
             'prompts(date, text, text_fr, text_es), '
             'players!spots_player_id_fkey(display_name), '
-            'validations(voter_id), '
-            'upvotes(voter_id)')
+            'reactions(voter_id, emoji)')
         .eq('group_id', _groupId!)
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
@@ -271,14 +270,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   MemberSpot _toSpot(Map<String, dynamic> r, Map<String, String> signed) {
     final prompt = (r['prompts'] as Map?)?.cast<String, dynamic>();
     final created = r['created_at'] as String? ?? '';
-    final voters = [
-      for (final v in (r['validations'] as List? ?? const []))
-        (v as Map)['voter_id'] as String,
-    ];
-    final upvoters = [
-      for (final u in (r['upvotes'] as List? ?? const []))
-        (u as Map)['voter_id'] as String,
-    ];
+    final reactionCounts = <String, int>{};
+    final myReactions = <String>{};
+    for (final row in (r['reactions'] as List? ?? const [])) {
+      final map = row as Map;
+      final emoji = map['emoji'] as String;
+      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
+      if (map['voter_id'] as String == _uid) myReactions.add(emoji);
+    }
     final id = r['id'] as String;
     return MemberSpot(
       id: id,
@@ -298,12 +297,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       // Free spot: no prompt row at all, so there is nothing to translate.
       promptText: prompt == null ? _l10n.commonFreestyle : promptText(prompt),
       isFree: prompt == null,
-      validationCount: voters.length,
-      validatedByMe: voters.contains(_uid),
       isFirstSpot: _firstSpotIds.contains(id),
       isTopSpot: _topSpotIds.contains(id),
-      upvoteCount: upvoters.length,
-      upvotedByMe: upvoters.contains(_uid),
+      reactionCounts: reactionCounts,
+      myReactions: myReactions,
     );
   }
 

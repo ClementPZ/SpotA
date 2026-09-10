@@ -221,27 +221,23 @@
       }
     }
   },
-  "memberValidated": "Validated spot · {count}",
-  "@memberValidated": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "memberDeleteTitle": "Delete this spot?",
   "memberDeleteBody": "Removes your spot and its photos for the crew.",
   "memberActionMore": "More actions",
   "@memberActionMore": {
     "description": "The button that reveals the labels on the spot page action rail"
   },
-  "memberActionUpvote": "Upvote spot",
-  "@memberActionUpvote": {
-    "description": "Rail action: cast the one best-spot vote of the day on this spot"
+  "memberActionReactFire": "Slay slay slay",
+  "@memberActionReactFire": {
+    "description": "Rail action label for the fire emoji reaction, not a literal translation of the English"
   },
-  "memberActionValidate": "Validate spot",
-  "@memberActionValidate": {
-    "description": "Rail action: confirm this spot really answers the dare"
+  "memberActionReactHeart": "Cute cute cute",
+  "@memberActionReactHeart": {
+    "description": "Rail action label for the heart-eyes emoji reaction, not a literal translation of the English"
+  },
+  "memberActionReactLaugh": "Ha ha ha",
+  "@memberActionReactLaugh": {
+    "description": "Rail action label for the laughing emoji reaction, not a literal translation of the English"
   },
   "memberActionDelete": "Delete spot",
   "@memberActionDelete": {
@@ -259,16 +255,8 @@
       }
     }
   },
-  "memberValidationFailed": "Validation failed: {error}",
-  "@memberValidationFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "memberUpvoteFailed": "Upvote failed: {error}",
-  "@memberUpvoteFailed": {
+  "memberReactionFailed": "Reaction failed: {error}",
+  "@memberReactionFailed": {
     "placeholders": {
       "error": {
         "type": "String"

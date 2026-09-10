@@ -63,7 +63,7 @@ class SpotTile extends StatelessWidget {
                   ),
                 ),
               ),
-            // Top-left badges: distinction, FREE (off-prompt), validations.
+            // Top-left badges: first spot, top spot.
             Positioned(
               left: 6,
               top: 6,
@@ -79,17 +79,6 @@ class SpotTile extends StatelessWidget {
                   ],
                   if (spot.isFirstSpot) ...[
                     _distinctionChip(SpotDistinction.firstSpot, text),
-                    const SizedBox(height: 4),
-                  ],
-                  if (spot.validationCount > 0) ...[
-                    // At threshold the chip goes solid, peer-validated.
-                    // Below it the chip stays dark and the count is still
-                    // climbing.
-                    if (spot.isValidated)
-                      _chip('✓ ${spot.validationCount}', SpotColors.electricViolet,
-                          text)
-                    else
-                      _darkChip('✓ ${spot.validationCount}', text),
                   ],
                 ],
               ),
@@ -171,20 +160,4 @@ class SpotTile extends StatelessWidget {
         text,
       );
 
-  Widget _darkChip(String label, TextTheme text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: SpotColors.blackBrat.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: text.bodySmall?.copyWith(
-          color: SpotColors.electricViolet,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
 }

@@ -12,7 +12,8 @@ import '../theme.dart';
 class RoundAction extends StatelessWidget {
   const RoundAction({
     super.key,
-    required this.icon,
+    this.icon,
+    this.emoji,
     required this.onTap,
     required this.semanticLabel,
     this.label,
@@ -20,9 +21,13 @@ class RoundAction extends StatelessWidget {
     this.iconTurns = 0,
     this.scrim = 0.45,
     this.size = SpotSizes.iconButton,
-  });
+  }) : assert(icon != null || emoji != null, 'needs an icon or an emoji');
 
-  final IconData icon;
+  final IconData? icon;
+  // A reaction glyph instead of a font icon. Emoji are already coloured and
+  // cannot be tinted, so on this button activeColor fills the background
+  // disc instead of the glyph, see build().
+  final String? emoji;
   // Null disables the button, which fades rather than removing it: an action
   // you are not allowed (voting on your own spot) has to stay legible as an
   // action that exists.
@@ -54,7 +59,10 @@ class RoundAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = onTap == null
         ? SpotColors.textFaint
-        : (activeColor ?? SpotColors.pureWhite);
+        : (emoji == null ? (activeColor ?? SpotColors.pureWhite) : SpotColors.pureWhite);
+    final bg = emoji != null && onTap != null && activeColor != null
+        ? activeColor!
+        : SpotColors.blackBrat.withValues(alpha: scrim);
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -66,7 +74,7 @@ class RoundAction extends StatelessWidget {
         width: label == null ? size : null,
         height: size,
         child: Material(
-          color: SpotColors.blackBrat.withValues(alpha: scrim),
+          color: bg,
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -92,7 +100,9 @@ class RoundAction extends StatelessWidget {
                     turns: iconTurns,
                     duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOut,
-                    child: Icon(icon, color: fg),
+                    child: emoji != null
+                        ? Text(emoji!, style: const TextStyle(fontSize: 20))
+                        : Icon(icon, color: fg),
                   ),
                 ],
               ),

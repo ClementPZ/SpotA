@@ -31,39 +31,49 @@ Future<Set<String>> fetchFirstSpotIds() async {
   return firstByPrompt.values.toSet();
 }
 
-// Most upvoted spot per prompt, a single winner per day. Same reasoning as
-// above: the ranking has to cover the whole community, not the rendered
-// page. RLS already scopes upvotes to the player's group.
+// Most reacted-to spot per prompt, a single winner per day. The count is
+// DISTINCT people, not reactions: someone who drops all three emoji on one
+// spot still counts once, see the 10 Sep emoji session. Free spots are
+// excluded, their prompt_id is null, same as fetchFirstSpotIds. Same
+// reasoning as above for the dedicated query: the ranking has to cover the
+// whole community, not the rendered page. RLS already scopes reactions to
+// the player's group.
 Future<Set<String>> fetchTopSpotIds() async {
   final rows = await supabase
-      .from('upvotes')
-      .select('spot_id, prompt_id, created_at')
+      .from('reactions')
+      .select('spot_id, voter_id, created_at, spots!inner(prompt_id)')
+      .not('spots.prompt_id', 'is', null)
       .order('created_at', ascending: true);
 
-  // Per spot: vote count, timestamp of the LAST vote received (rows arrive
-  // sorted, so the final write wins), and which prompt it belongs to.
-  final counts = <String, int>{};
-  final lastVote = <String, String>{};
+  // Per spot: distinct voters, and the timestamp of its FIRST reaction (rows
+  // arrive sorted, so the earliest write is the one kept), which prompt it
+  // belongs to.
+  final votersBySpot = <String, Set<String>>{};
+  final firstReaction = <String, String>{};
   final promptOf = <String, String>{};
   for (final r in rows) {
     final spotId = r['spot_id'] as String;
-    counts[spotId] = (counts[spotId] ?? 0) + 1;
-    lastVote[spotId] = r['created_at'] as String;
-    promptOf[spotId] = r['prompt_id'] as String;
+    votersBySpot.putIfAbsent(spotId, () => {}).add(r['voter_id'] as String);
+    firstReaction.putIfAbsent(spotId, () => r['created_at'] as String);
+    promptOf.putIfAbsent(
+      spotId,
+      () => (r['spots'] as Map)['prompt_id'] as String,
+    );
   }
 
-  // One winner per prompt, the highest vote count. On a tie, whoever reached
-  // that score FIRST keeps it, otherwise the badge would hop between spots
-  // at random on every refresh.
+  // One winner per prompt, the most distinct voters. On a tie, whoever
+  // started collecting reactions FIRST keeps it, otherwise the badge would
+  // hop between spots at random on every refresh.
   final winnerByPrompt = <String, String>{};
-  for (final entry in counts.entries) {
-    final spotId = entry.key;
+  for (final spotId in votersBySpot.keys) {
     final promptId = promptOf[spotId]!;
+    final count = votersBySpot[spotId]!.length;
     final champion = winnerByPrompt[promptId];
+    final championCount = champion == null ? 0 : votersBySpot[champion]!.length;
     final wins = champion == null ||
-        entry.value > counts[champion]! ||
-        (entry.value == counts[champion]! &&
-            lastVote[spotId]!.compareTo(lastVote[champion]!) < 0);
+        count > championCount ||
+        (count == championCount &&
+            firstReaction[spotId]!.compareTo(firstReaction[champion]!) < 0);
     if (wins) winnerByPrompt[promptId] = spotId;
   }
   return winnerByPrompt.values.toSet();
