@@ -179,8 +179,10 @@ Open technical work, none of it started:
 ## 11. Out of MVP scope
 
 Remote push, sponsored prompts, a local feed, levels and progressive
-difficulty, a global community, matching, comments and reactions, full
-public-feed moderation.
+difficulty, a global community, matching, full public-feed moderation.
+
+Reactions shipped 10 Sep 2026, HANDOFF.md. Comments moved to V2 planning
+16 Sep 2026, V2.md.
 
 One exception, decided 16 Aug 2026 for the closed test. A **local** daily
 reminder at 12:30 is in scope, scheduled on the device by
