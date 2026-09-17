@@ -6,8 +6,25 @@ import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
+import '../widgets/comment_overlay.dart';
 import '../widgets/round_action.dart';
 import '../widgets/spot_title.dart';
+
+// One comment, one player, one spot: the upsert in _postComment is what
+// keeps that true, so this list never holds two entries with the same
+// authorId. displayName travels with it because a comment can be left by
+// anyone in the crew, not just the spot's own owner.
+class MemberComment {
+  const MemberComment({
+    required this.authorId,
+    required this.displayName,
+    required this.text,
+  });
+
+  final String authorId;
+  final String displayName;
+  final String text;
+}
 
 // One crew spot: signed photos from the private bucket, plus what the feed
 // needs (day and prompt text), what deletion needs (bucket paths), and what
@@ -29,6 +46,7 @@ class MemberSpot {
     this.isTopSpot = false,
     this.reactionCounts = const {},
     this.myReactions = const {},
+    this.comments = const [],
   });
 
   final String id;
@@ -50,6 +68,9 @@ class MemberSpot {
   final Map<String, int> reactionCounts;
   // Which emoji I personally dropped here, a player can drop more than one.
   final Set<String> myReactions;
+  // One per player, the same shape as reactionCounts/myReactions: the crew's
+  // comments on this spot, at most one per author.
+  final List<MemberComment> comments;
 
   // Only one frame is possible, and the trophy outranks the speed record.
   // Both badges still show, see SpotTile.
@@ -244,6 +265,11 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     ...widget.member.reactionCounts
   };
   bool _busy = false;
+  // The bubble stack, closed by default so it never covers the photo on
+  // arrival. Same on/off shape as _expanded, a separate flag because the
+  // two can be open together (the rail stays reachable while reading).
+  bool _showComments = false;
+  late final List<MemberComment> _comments = [...widget.member.comments];
 
   void _swap() => widget.onSwap();
 
@@ -323,6 +349,72 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           .showSnackBar(SnackBar(
               content: Text(
                   AppLocalizations.of(context)!.memberReactionFailed('$e'))));
+    }
+  }
+
+  // One comment per player per spot: the upsert overwrites my previous text
+  // instead of adding a second row, same primary key shape as reactions'
+  // (spot_id, voter_id, emoji). The wordlist and the 120 cap are both
+  // already checked by CommentOverlay before this runs; the two CHECK
+  // constraints in the migration are the backstop for anything that reaches
+  // the table some other way.
+  Future<void> _postComment(String text) async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final previous = [..._comments];
+    setState(() {
+      _comments.removeWhere((c) => c.authorId == uid);
+      // displayName is never read on my own bubble, CommentOverlay only
+      // shows it on everyone else's, so a placeholder here is enough until
+      // the next reload fills in the real one.
+      _comments.add(MemberComment(authorId: uid, displayName: '', text: text));
+    });
+    widget.onChanged();
+    try {
+      await supabase.from('comments').upsert({
+        'spot_id': widget.member.id,
+        'author_id': uid,
+        'text': text,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _comments
+          ..clear()
+          ..addAll(previous);
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(
+              content: Text(l10n.memberCommentPostFailed('$e'))));
+    }
+  }
+
+  // Author-only: no crew-wide moderation control, this is a small closed
+  // friend circle, SPEC.md section 4.
+  Future<void> _deleteComment() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final previous = [..._comments];
+    setState(() => _comments.removeWhere((c) => c.authorId == uid));
+    widget.onChanged();
+    try {
+      await supabase
+          .from('comments')
+          .delete()
+          .eq('spot_id', widget.member.id)
+          .eq('author_id', uid);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _comments
+          ..clear()
+          ..addAll(previous);
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(
+              content: Text(l10n.memberCommentDeleteFailed('$e'))));
     }
   }
 
@@ -435,7 +527,22 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                       ],
                     ),
                   ],
-                  const Spacer(),
+                  // The bubble stack fills the same space a Spacer holds
+                  // open the rest of the time, no scrim behind it: the
+                  // photo is the point of this screen and stays fully
+                  // visible through every bubble, DESIGN.md.
+                  if (_showComments)
+                    Expanded(
+                      child: CommentOverlay(
+                        comments: _comments,
+                        myId: supabase.auth.currentUser?.id,
+                        busy: _busy,
+                        onPost: _postComment,
+                        onDelete: _deleteComment,
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   // Inset on the left, action rail on the right, both
                   // sitting on the bottom edge ("Sammy's spot" mockup).
                   Row(
@@ -615,6 +722,18 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           onTap: widget.isMine ? null : () => _toggleReaction(emoji),
           activeColor: _myReactions.contains(emoji) ? accent : null,
         )),
+      // Opens the bubble stack over the photo, on my own spot or anyone
+      // else's: unlike reactions, commenting on your own spot is allowed.
+      // The count rides the label, same as every other rail button's text.
+      grow(RoundAction(
+        icon: Icons.chat_bubble_outline,
+        semanticLabel: l10n.memberActionComments,
+        label: _expanded
+            ? '${l10n.memberActionComments} (${_comments.length})'
+            : null,
+        onTap: () => setState(() => _showComments = !_showComments),
+        activeColor: _showComments ? accent : null,
+      )),
       grow(RoundAction(
         icon: Icons.arrow_back,
         semanticLabel: l10n.memberActionBack,

@@ -43,16 +43,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       _uid = uid;
       _firstSpotIds = await fetchFirstSpotIds();
       _topSpotIds = await fetchTopSpotIds();
-      // Explicit FKs: favourites and reactions open several join paths
-      // between these tables, and PostgREST bails with PGRST201 otherwise.
-      // Same story as the feed.
+      // Explicit FKs: favourites, reactions and comments open several join
+      // paths between these tables, and PostgREST bails with PGRST201
+      // otherwise. Same story as the feed.
       final rows = await supabase
           .from('favorites')
           .select('spots!favorites_spot_id_fkey('
               'id, player_id, photo_url, selfie_url, location, created_at, '
               'prompts(date, text), '
               'players!spots_player_id_fkey(display_name), '
-              'reactions(voter_id, emoji))')
+              'reactions(voter_id, emoji), '
+              'comments(author_id, text, players!comments_author_id_fkey(display_name)))')
           .eq('player_id', uid)
           .order('created_at', ascending: false);
 
@@ -112,6 +113,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
       if (map['voter_id'] as String == uid) myReactions.add(emoji);
     }
+    final comments = [
+      for (final row in (r['comments'] as List? ?? const []))
+        MemberComment(
+          authorId: (row as Map)['author_id'] as String,
+          displayName: (row['players'] as Map?)?['display_name'] as String? ??
+              _l10n.commonAMate,
+          text: row['text'] as String,
+        ),
+    ];
     final id = r['id'] as String;
     return MemberSpot(
       id: id,
@@ -133,6 +143,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       isTopSpot: _topSpotIds.contains(id),
       reactionCounts: reactionCounts,
       myReactions: myReactions,
+      comments: comments,
     );
   }
 
