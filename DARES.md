@@ -89,6 +89,16 @@ A dare ships only if it passes all six.
 - **Spell numbers the short way.** "60 seconds" rather than "one minute": the
   dare is set at 56px and digits buy back a line.
 
+## The semantic riddle
+
+A FIND can name the function or the property instead of the object: "Spot
+something that opens a door" rather than "Spot a key", "Spot something you
+can see yourself in" rather than "Spot a mirror". The player supplies their
+own answer (key, handle, badge, code), so no dare depends on a single named
+object a brand could claim, and the same dare produces a different photo
+from every player instead of a search for one thing. Proposed 21 Sep 2026,
+not seeded yet.
+
 ## Calibration
 
 Lines actually seeded, not remembered ones. The block was rewritten 23 Aug
