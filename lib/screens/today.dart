@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 import '../notifications.dart';
@@ -34,9 +37,12 @@ class _TodayScreenState extends State<TodayScreen> {
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
   String? _groupId; // the player's group, required to upload the spot
-  // How many OTHER crew members are already in on today's prompt. This is
-  // the whole lever: seeing it before you have posted is the point.
-  int _crewSpotted = 0;
+  // Signed URLs of OTHER crew members' photos for today's prompt, shown
+  // blurred. This is the whole lever: seeing shapes you want to unlock
+  // before you have posted is the point. Arbitration 4, V2.md: blurring
+  // happens on the device, the real photo is downloaded before it is
+  // hidden, same as the app-side gate on the feed itself.
+  List<String> _crewPhotoUrls = [];
   // autoOpenFeed fires once and only once. _openFeed() calls _load() again
   // on the way back, so without this flag closing the crew page would just
   // reopen it.
@@ -53,7 +59,7 @@ class _TodayScreenState extends State<TodayScreen> {
     Map<String, dynamic>? prompt;
     String? groupId;
     var spotted = false;
-    var crewSpotted = 0;
+    var crewPhotoUrls = <String>[];
     // Today's prompt AND the week behind it, in one round trip. The screen
     // reads the first day, the notifications read all seven: a dare has to
     // travel into the notification that carries it, and only a fetch that
@@ -68,7 +74,10 @@ class _TodayScreenState extends State<TodayScreen> {
           .lte('date', dateKey(
             DateTime.now().add(const Duration(days: kScheduledDays - 1)),
           ))
-          .order('date');
+          // postgrest-dart defaults order() to descending, so without
+          // ascending: true week.first is the LATEST day in range rather
+          // than today, and the check below always misses.
+          .order('date', ascending: true);
       week = List<Map<String, dynamic>>.from(rows);
     } catch (e) {
       debugPrint('[today] prompt load failed: $e');
@@ -97,15 +106,25 @@ class _TodayScreenState extends State<TodayScreen> {
             .eq('prompt_id', prompt['id'] as String)
             .maybeSingle();
         spotted = spot != null;
-        // Distinct players on today's prompt, me excluded. RLS scopes the
-        // read to my own crew, so there is no group filter to pass.
+        // One photo per OTHER player on today's prompt, me excluded. RLS
+        // scopes the read to my own crew, so there is no group filter to
+        // pass, and the gate on seeing them clearly stays app-side: today's
+        // shapes are the same files the feed shows once posted.
         final crew = await supabase
             .from('spots')
-            .select('player_id')
+            .select('player_id, photo_url')
             .eq('prompt_id', prompt['id'] as String);
-        crewSpotted = {
-          for (final r in crew) r['player_id'] as String,
-        }.difference({uid}).length;
+        final pathByPlayer = <String, String>{
+          for (final r in crew) r['player_id'] as String: r['photo_url'] as String,
+        }..remove(uid);
+        if (pathByPlayer.isNotEmpty) {
+          final signed = await supabase.storage
+              .from('spots')
+              .createSignedUrlsResult(pathByPlayer.values.toList(), 3600);
+          crewPhotoUrls = [
+            for (final s in signed.whereType<SignedUrlSuccess>()) s.signedUrl,
+          ];
+        }
       } catch (e) {
         debugPrint('[today] group/spotted check failed: $e');
       }
@@ -115,7 +134,7 @@ class _TodayScreenState extends State<TodayScreen> {
       _prompt = prompt;
       _groupId = groupId;
       _spotted = spotted;
-      _crewSpotted = crewSpotted;
+      _crewPhotoUrls = crewPhotoUrls;
       _loading = false;
     });
     // Stage 2 of the notification ask, which only re-arms the ritual for a
@@ -189,21 +208,30 @@ class _TodayScreenState extends State<TodayScreen> {
     if (posted == true && mounted) await _openFeed();
   }
 
-  // How many of the crew are already in, shown under the dare. Nothing at
-  // zero: "0 of your crew" reads as a dead app on day one, and the empty
-  // case has its own screen on the crew page.
-  Widget _crewLine(TextTheme text, AppLocalizations l10n) {
-    return Text.rich(
-      TextSpan(
-        children: spotSpans(
-          l10n.todayCrewSpotted(_crewSpotted),
-          base: text.bodyMedium,
-          accent: text.bodyMedium?.copyWith(
-            color: SpotColors.electricViolet,
-            fontWeight: FontWeight.w800,
+  // One shape per crew member already in on today's prompt, shown blurred.
+  // Nothing at zero, same as the counter it replaces: the empty case has its
+  // own screen on the crew page.
+  Widget _crewTeaser() {
+    return Row(
+      children: [
+        for (final url in _crewPhotoUrls) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(SpotRadius.image),
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Image.network(
+                url,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: SpotColors.surfaceDark),
+              ),
+            ),
           ),
-        ),
-      ),
+          const SizedBox(width: 8),
+        ],
+      ],
     );
   }
 
@@ -261,9 +289,9 @@ class _TodayScreenState extends State<TodayScreen> {
                 style: text.bodySmall?.copyWith(color: SpotColors.textMuted),
               ),
             ],
-            if (_crewSpotted > 0) ...[
+            if (_crewPhotoUrls.isNotEmpty) ...[
               const SizedBox(height: 20),
-              _crewLine(text, l10n),
+              _crewTeaser(),
             ],
             const Spacer(),
             if (_spotted) ...[
