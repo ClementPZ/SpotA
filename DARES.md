@@ -26,9 +26,9 @@ can point at this file instead of restating it.
   a category kept alive by the rotation rather than by its own dares is how a
   weak one survives.
 
-## The five tests
+## The six tests
 
-A dare ships only if it passes all five.
+A dare ships only if it passes all six.
 
 1. **The flat.** Playable by someone stuck at home, alone, in any weather. No
    shop, no queue, no animal, no graffiti, no rain, no school run. A player
@@ -62,6 +62,16 @@ A dare ships only if it passes all five.
    and the other person chooses. The asking IS the game. Anything that reads
    as "photograph someone" contradicts the privacy policy published at
    https://clementpz.com/spota/privacy. This one never bends, in any language.
+6. **The reach.** A DO dare has to be shot at arm's length, no distance, no
+   motion held over time. The player holds the phone in one hand, and the
+   photo shows what the other hand, or the body right in front of the lens,
+   is doing right now. "Balance on one foot" or "walk five steps" only
+   produce a photo of feet, because the whole-body proof needs the phone
+   propped further away, which the capture flow does not offer. Stack, hold,
+   empty a pocket, wear one object: all readable in a single static frame
+   close to the body. A performed motion or a whole-body pose is not,
+   whatever the idea behind it. Learned 21 Sep 2026, off a batch of rejected
+   drafts.
 
 ## Form
 
@@ -160,9 +170,9 @@ Three things the set already learned the hard way, do not undo them:
 - NO CHORES. Sorting by colour and lining things up by size are tasks, not
   games. One survives on purpose, as a probe.
 
-## The five tests, non-negotiable
+## The six tests, non-negotiable
 
-Every dare you propose must pass all five, and you state which one it barely
+Every dare you propose must pass all six, and you state which one it barely
 passes.
 
 1. THE FLAT. Playable by someone stuck at home, alone, in any weather. No
@@ -183,6 +193,12 @@ passes.
    to", and the other person chooses. The asking IS the game. Anything that
    reads as "photograph someone" breaks the published privacy policy. Never
    soften this one.
+6. THE REACH. A DO dare is shot at arm's length, no distance, no motion held
+   over time: the player holds the phone in one hand, the photo shows what
+   the other hand or the body right in front of the lens is doing right now.
+   A whole-body pose or a performed motion only produces a photo of feet,
+   because proving the rest needs the phone propped further away, which the
+   capture flow does not offer.
 
 ## Form
 
