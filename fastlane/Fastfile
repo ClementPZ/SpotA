@@ -1,0 +1,20 @@
+default_platform(:ios)
+
+# No secret lives here. The Admin API key is read from the environment,
+# APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY_FILEPATH, set by the
+# ship-ios-app skill from the Keychain and ~/.appstoreconnect.
+platform :ios do
+  desc "Upload the store listing text. No screenshots yet, no binary, never submits."
+  lane :listing do
+    app_store_connect_api_key
+    deliver(
+      app_identifier: "com.spota.spota",
+      app_version: "1.0",
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end

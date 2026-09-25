@@ -55,3 +55,8 @@ app.*.map.json
 # under a few hundred generated getters.
 lib/l10n/app_localizations*.dart
 lib/l10n/untranslated.json
+
+# The App Store review contact, personal data, read from disk by deliver
+fastlane/metadata/review_information/
+fastlane/report.xml
+fastlane/README.md
