@@ -44,7 +44,9 @@ def die(msg):
 
 
 def service_key():
-    key = os.environ.get("SUPABASE_SERVICE_ROLE", "").strip()
+    # A pasted key can carry a line break in its middle. `.strip()` leaves that
+    # one in place and urllib then refuses the header, so drop every whitespace.
+    key = "".join(os.environ.get("SUPABASE_SERVICE_ROLE", "").split())
     if not key:
         die("SUPABASE_SERVICE_ROLE is not set. Export it, then re-run.")
     return key
