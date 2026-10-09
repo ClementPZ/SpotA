@@ -1,6 +1,6 @@
-// The typing bar of the comment thread: a close button appears beside send
-// only while one of my own comments is being rewritten, and it leaves the
-// comment untouched.
+// The close button of the comment thread, sitting above send. At rest it
+// leaves the thread, while one of my own comments is being rewritten it
+// leaves the edit instead and saves nothing.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,9 +11,10 @@ import 'package:spota/theme.dart';
 import 'package:spota/widgets/comment_overlay.dart';
 
 void main() {
-  testWidgets('a close button sits beside send while a comment is edited',
+  testWidgets('close leaves the thread, or the edit while a comment is rewritten',
       (WidgetTester tester) async {
     var edited = 0;
+    var closed = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: spotTheme(),
@@ -32,6 +33,7 @@ void main() {
             myId: 'me',
             ownerId: 'me',
             busy: false,
+            onClose: () => closed++,
             onPost: (_) async {},
             onEdit: (_, _) async => edited++,
             onDelete: (_) async {},
@@ -40,19 +42,27 @@ void main() {
       ),
     );
 
-    // At rest there is only send.
+    // At rest the button is the way out of the thread.
     expect(find.bySemanticsLabel('Cancel edit'), findsNothing);
+    expect(find.bySemanticsLabel('Back to the spot'), findsOneWidget);
     expect(find.bySemanticsLabel('Post comment'), findsOneWidget);
 
-    // A tap on my own bubble starts the edit and the close button appears.
+    // A tap on my own bubble starts the edit and the button becomes cancel.
     await tester.tap(find.text('first'));
     await tester.pump();
     expect(find.bySemanticsLabel('Cancel edit'), findsOneWidget);
+    expect(find.bySemanticsLabel('Back to the spot'), findsNothing);
 
-    // Close leaves the edit without saving, and the button goes away.
+    // It leaves the edit without saving and without leaving the thread.
     await tester.tap(find.bySemanticsLabel('Cancel edit'));
     await tester.pump();
     expect(find.bySemanticsLabel('Cancel edit'), findsNothing);
     expect(edited, 0);
+    expect(closed, 0);
+
+    // Back at rest it leaves the thread.
+    await tester.tap(find.bySemanticsLabel('Back to the spot'));
+    await tester.pump();
+    expect(closed, 1);
   });
 }

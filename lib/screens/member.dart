@@ -557,38 +557,35 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     );
   }
 
-  // The resting spot page: thumbnail and close on top, the stickers, then
-  // the last comments, the title, the reactions and the rail at the bottom.
+  // The resting spot page. Top: the owner's sticker on the left, the
+  // reactions the spot took on the right. Bottom left: the last comments,
+  // then the other photo as a thumbnail. Bottom right: the rail, close,
+  // comments, reactions, so the thumb reaches all of it.
   Widget _spotLayer(MemberSpot m, String? otherUrl) {
-    final l10n = _l10n;
+    final hasReactions = _reactionCounts.values.any((c) => c > 0);
     return Stack(
       children: [
-        if (otherUrl != null)
-          Positioned(
-            left: 0,
-            top: 8,
-            child: _Thumb(
-              url: otherUrl,
-              size: 112,
-              onTap: _swap,
-              label: _showSelfie ? l10n.memberSeeSpot : l10n.memberSeeSelfie,
-            ),
-          ),
         Positioned(
+          left: 0,
           right: 0,
-          top: 0,
-          child: _RoundPhotoButton(
-            icon: Icons.close,
-            label: l10n.memberActionBack,
-            onTap: _busy ? null : widget.onClose,
+          top: 8,
+          child: Row(
+            crossAxisAlignment: .start,
+            children: [
+              Flexible(child: _titleSticker()),
+              if (hasReactions) ...[
+                const SizedBox(width: 12),
+                Flexible(child: _reactionBar()),
+              ],
+            ],
           ),
         ),
         // A spot can hold both distinctions, and then wears both stickers.
         Positioned(
-          right: 6,
-          top: 70,
+          left: 6,
+          top: 76,
           child: Column(
-            crossAxisAlignment: .end,
+            crossAxisAlignment: .start,
             children: [
               if (m.isTopSpot)
                 SpotSticker(
@@ -616,7 +613,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           child: Row(
             crossAxisAlignment: .end,
             children: [
-              Expanded(child: _bottomLeft(m)),
+              Expanded(child: _bottomLeft(m, otherUrl)),
               const SizedBox(width: 14),
               _actionRail(m),
             ],
@@ -626,13 +623,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     );
   }
 
-  // Bottom left, top to bottom: the last two comments, the location, the
-  // title sticker and the reactions bar.
-  Widget _bottomLeft(MemberSpot m) {
+  // Bottom left, top to bottom: the last two comments, the location, then
+  // the other photo of the pair.
+  Widget _bottomLeft(MemberSpot m, String? otherUrl) {
     final last = _comments.length <= 2
         ? _comments
         : _comments.sublist(_comments.length - 2);
-    final hasReactions = _reactionCounts.values.any((c) => c > 0);
+    final l10n = _l10n;
     return Column(
       crossAxisAlignment: .start,
       mainAxisSize: .min,
@@ -656,22 +653,24 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           _locationChip(m.location!),
           const SizedBox(height: 12),
         ],
-        _titleSticker(),
-        if (hasReactions) ...[const SizedBox(height: 16), _reactionBar()],
+        if (otherUrl != null)
+          _Thumb(
+            url: otherUrl,
+            size: 112,
+            onTap: _swap,
+            label: _showSelfie ? l10n.memberSeeSpot : l10n.memberSeeSelfie,
+          ),
       ],
     );
   }
 
   // The owner's name on a sticker: lime with black text on the spot, violet
-  // with white text on the selfie, the opposite of the frame round the
-  // screen so the two never melt together.
+  // with white text on the selfie.
   Widget _titleSticker() {
     final onSelfie = _showSelfie;
     return Transform.rotate(
       angle: -0.035, // -2 degrees
       child: Container(
-        // The full width of the column, as the canvas draws it.
-        width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: onSelfie ? SpotColors.electricViolet : SpotColors.bratLime,
@@ -735,7 +734,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     final text = Theme.of(context).textTheme;
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
@@ -795,6 +794,21 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   Widget _actionRail(MemberSpot m) {
     final l10n = _l10n;
     final rows = <Widget>[
+      _RailButton(
+        size: 44,
+        icon: Icons.close,
+        label: l10n.memberActionBack,
+        onTap: _busy ? null : widget.onClose,
+      ),
+      // Opens the thread over the photo, on my own spot or anyone else's:
+      // unlike reactions, commenting on your own spot is allowed.
+      _RailButton(
+        size: 50,
+        icon: Icons.chat_bubble_outline,
+        label: l10n.memberActionComments,
+        badge: _comments.isEmpty ? null : '${_comments.length}',
+        onTap: () => setState(() => _showComments = true),
+      ),
       // One trigger that bursts open into an arc of reactions, see
       // _ReactionArc below. Never on your own spot.
       _ReactionArc(
@@ -805,15 +819,6 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         triggerLabel: l10n.memberActionReact,
         labelFor: (emoji) => _reactionLabel(l10n, emoji),
         onReact: _toggleReaction,
-      ),
-      // Opens the thread over the photo, on my own spot or anyone else's:
-      // unlike reactions, commenting on your own spot is allowed.
-      _RailButton(
-        size: 50,
-        icon: Icons.chat_bubble_outline,
-        label: l10n.memberActionComments,
-        badge: _comments.isEmpty ? null : '${_comments.length}',
-        onTap: () => setState(() => _showComments = true),
       ),
       // The private bookmark, off behind kFavoritesEnabled.
       if (kFavoritesEnabled)
@@ -925,6 +930,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                         : l10n.memberSeeSelfie,
                     badge: false,
                   ),
+            onClose: () => setState(() => _showComments = false),
             onPost: _postComment,
             onEdit: _editComment,
             onDelete: _deleteComment,

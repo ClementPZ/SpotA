@@ -96,15 +96,17 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   drew: the violet border belongs to the opening alone. The title panel, the
   zigzag and the brand badge are gone. The owner's name is on a sticker, lime
   on the spot and violet on the selfie.
-- **The other photo is a tilted thumbnail, top left**, with a lime swap badge,
-  no longer an inset at the bottom.
-- **Every action is one column, bottom right**: react, the thread, then delete
-  on my own spot. **The More button and its labels are gone**, and delete is
-  in plain sight again on my own spots, the smallest of the column, still
-  behind its confirmation. Leaving is a close button, top right.
-- The reactions are one black pill, bottom left, a count in lime when I am in
-  it. The last two comments show above the title as white bubbles, a tap opens
-  the thread.
+- **The page is rearranged**, Clement's call of 9 Oct night, **reversing** the
+  first Mix 3 layout. Top left, the owner's name on its sticker, with the
+  TOP SPOT and 1ST SPOT stickers under it. Top right, the reactions pill, only
+  once somebody has reacted. Bottom left, the last two comments, then the other
+  photo as a tilted thumbnail with its lime swap badge. **Bottom right, one
+  column, top to bottom: close, the thread, react**, then delete on my own
+  spot, behind its confirmation. The close is a rail disc like the others, no
+  longer a button top right. The More button and its labels stay gone.
+- The reactions are one black pill, a count in lime when I am in it. The last
+  two comments show above the thumbnail as white bubbles, a tap opens the
+  thread.
 - **Five reactions**, nail polish and finger heart added. Open, the choices are
   white discs carrying the crew's count, lime edged when mine, and the photo
   dims behind them. The arc keeps its quarter turn, the canvas scatters them.
@@ -114,8 +116,10 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   violet, right. A dark band on top carries the way back, another at the
   bottom the typing bar. Still no scrim over the photo between the two.
   A tap on one of my bubbles rewrites it, and a bin appears beside the field,
-  with a close button right beside send that leaves the edit without saving
-  (Clement's call, 9 Oct night).
+  with a close button on the photo just above send, aligned with it. It
+  leaves the thread for the spot, or leaves the edit and saves nothing while a
+  comment is being rewritten (Clement's call, 9 Oct night, replacing the first
+  close button he had beside send).
 
 **Drawn and not built**: the report button, it belongs to the friend graph.
 **Built and not drawn**: the location chip above the title, the faded react

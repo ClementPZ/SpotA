@@ -21,6 +21,7 @@ class CommentOverlay extends StatefulWidget {
     required this.myId,
     required this.ownerId,
     required this.busy,
+    required this.onClose,
     required this.onPost,
     required this.onEdit,
     required this.onDelete,
@@ -35,6 +36,9 @@ class CommentOverlay extends StatefulWidget {
   // The spot's owner, who wears an "Author" tag in their own thread.
   final String ownerId;
   final bool busy;
+  // Leaves the thread for the spot. While a comment is being rewritten the
+  // same button leaves the edit instead.
+  final VoidCallback onClose;
   // The text already trimmed and checked against the wordlist and the 120
   // cap; the caller does the network round trip and reports its own
   // failure, same split as _toggleReaction in member.dart.
@@ -202,6 +206,28 @@ class _CommentOverlayState extends State<CommentOverlay> {
             ),
           ),
         ),
+        // Close, on the photo just above send and aligned with it. Mid thread
+        // it leaves for the spot, mid edit it leaves the edit and saves
+        // nothing.
+        Padding(
+          padding: const EdgeInsets.only(
+            right: SpotSizes.screenPadH,
+            bottom: 12,
+          ),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: _BarButton(
+              icon: Icons.close,
+              label: _editing != null
+                  ? l10n.memberCommentCancelEdit
+                  : l10n.memberBackToSpot,
+              lime: false,
+              onTap: widget.busy
+                  ? null
+                  : (_editing != null ? _stopEditing : widget.onClose),
+            ),
+          ),
+        ),
         // The typing bar, on a dark band on the bottom edge.
         Container(
           color: SpotColors.background,
@@ -257,16 +283,6 @@ class _CommentOverlayState extends State<CommentOverlay> {
                 ),
               ),
               const SizedBox(width: 10),
-              // The way out of an edit without saving, right beside send.
-              if (_editing != null) ...[
-                _BarButton(
-                  icon: Icons.close,
-                  label: l10n.memberCommentCancelEdit,
-                  lime: false,
-                  onTap: widget.busy ? null : _stopEditing,
-                ),
-                const SizedBox(width: 10),
-              ],
               _BarButton(
                 // A check while a comment of mine is being rewritten, the
                 // plane for a new one.
