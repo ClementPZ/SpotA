@@ -5,12 +5,12 @@
 // so nothing here changes the App Store privacy label. Remote push stays out
 // of scope, see SPEC section 11.
 //
-// The 9h one CARRIES THE DARE, which the old single reminder could not. The
+// The 12h one CARRIES THE DARE, which the old single reminder could not. The
 // dares are seeded ahead, so Today pulls the next seven days on load and hands
 // them over here: seven dated notifications that each know their own text,
 // instead of one repeating notification that could only say something generic.
 //
-// The 17h one is the second chance, same dare, and it exists only for a day
+// The 19h one is the second chance, same dare, and it exists only for a day
 // the player has not answered. Posting cancels today's, and today's alone.
 
 import 'package:flutter/foundation.dart';
@@ -25,9 +25,9 @@ import 'prompt_text.dart';
 
 // When each half of the ritual fires, local time. Two edits move the whole
 // day.
-const int kMorningHour = 9;
+const int kMorningHour = 12;
 const int kMorningMinute = 0;
-const int kEveningHour = 17;
+const int kEveningHour = 19;
 const int kEveningMinute = 0;
 
 // How far ahead we arm. iOS keeps at most 64 pending notifications and this
@@ -37,14 +37,14 @@ const int kEveningMinute = 0;
 const int kScheduledDays = 7;
 
 // One id per day and per slot, a range and not a single always-replaced id.
-// That is what lets today's 17h be cancelled while tomorrow's survives.
+// That is what lets today's 19h be cancelled while tomorrow's survives.
 const int _kMorningIdBase = 100;
 const int _kEveningIdBase = 200;
 
 // The id build 4 shipped, one repeating 12:30 reminder. Every phone that ran
 // build 4 still holds it, and it repeats forever on its own, so nothing in the
 // new range would ever displace it: a player upgrading would get 12:30 AND
-// 9h AND 17h. Cancelling an id that was never set is a no-op, so this costs
+// 12h AND 19h. Cancelling an id that was never set is a no-op, so this costs
 // nothing on a fresh install. It comes out when no build-4 install is left.
 const int _kLegacyReminderId = 0;
 
@@ -251,7 +251,7 @@ Future<void> _scheduleWeek() async {
       );
     }
     // What actually got armed. Fourteen silent ids are impossible to check by
-    // waiting for 9h, and this is the only window onto them.
+    // waiting for 12h, and this is the only window onto them.
     final pending = await _plugin.pendingNotificationRequests();
     debugPrint('[notifications] ${pending.length} armed: '
         '${pending.map((r) => r.id).toList()}');
@@ -297,7 +297,7 @@ Future<void> _scheduleOne({
 
 // A wall-clock slot on a given day. Built field by field rather than by
 // adding a Duration to midnight: across a DST change the two differ, and it
-// is the clock the player reads that has to say 9h.
+// is the clock the player reads that has to say 12h.
 tz.TZDateTime _slot(DateTime day, int hour, int minute) {
   return tz.TZDateTime(tz.local, day.year, day.month, day.day, hour, minute);
 }

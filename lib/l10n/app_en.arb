@@ -391,7 +391,7 @@
   "profileNudgeLabel": "Daily nudge",
   "profileNudgeBody": "Two a day, at {morning} and {evening} if you have not spotted.",
   "@profileNudgeBody": {
-    "description": "Subtitle of the reminder switch. It has to name both hours and say the second one is conditional, or a player who spots every morning reads the silence at 17h as a bug.",
+    "description": "Subtitle of the reminder switch. It has to name both hours and say the second one is conditional, or a player who spots every morning reads the silence at 19h as a bug.",
     "placeholders": {
       "morning": {
         "type": "String"
@@ -430,7 +430,7 @@
   "@_NOTIFICATIONS": {},
   "notificationEveningBody": "Still time. {dare}",
   "@notificationEveningBody": {
-    "description": "The 17h second chance, sent only to a player who has not posted. It repeats the dare, like the 9h one, which carries the dare on its own and needs no string here.",
+    "description": "The 19h second chance, sent only to a player who has not posted. It repeats the dare, like the 12h one, which carries the dare on its own and needs no string here.",
     "placeholders": {
       "dare": {
         "type": "String"

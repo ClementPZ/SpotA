@@ -163,7 +163,7 @@ class _TodayScreenState extends State<TodayScreen> {
     // Stage 2 of the notification ask, which only re-arms the ritual for a
     // player who already said yes. The banner that used to nag about it is
     // gone: Today is the dare, not a settings page. The switch lives in the
-    // profile. Passing `spotted` is what keeps the 17h reminder quiet for a
+    // profile. Passing `spotted` is what keeps the 19h reminder quiet for a
     // player who answered before opening the app again.
     await syncReminders(prompts: week, spottedToday: spotted);
     if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
