@@ -542,20 +542,24 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                         busy: _busy,
                         onPost: _postComment,
                         onDelete: _deleteComment,
+                        onClose: () => setState(() => _showComments = false),
                       ),
                     )
                   else
                     const Spacer(),
                   // Inset on the left, action rail on the right, both
-                  // sitting on the bottom edge ("Sammy's spot" mockup).
-                  Row(
-                    crossAxisAlignment: .end,
-                    children: [
-                      if (insetUrl != null) _inset(insetUrl, insetIntent),
-                      const Spacer(),
-                      _actionRail(m, intent),
-                    ],
-                  ),
+                  // sitting on the bottom edge ("Sammy's spot" mockup). Gone
+                  // while the thread is open: the typing bar owns the
+                  // bottom edge then, as in a chat app.
+                  if (!_showComments)
+                    Row(
+                      crossAxisAlignment: .end,
+                      children: [
+                        if (insetUrl != null) _inset(insetUrl, insetIntent),
+                        const Spacer(),
+                        _actionRail(m, intent),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -740,6 +744,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             : null,
         onTap: () => setState(() => _showComments = !_showComments),
         activeColor: _showComments ? accent : null,
+        fillWhenActive: true,
       )),
       grow(RoundAction(
         icon: Icons.arrow_back,
@@ -1086,6 +1091,7 @@ class _ReactionArcState extends State<_ReactionArc>
         icon: Icons.add_reaction_outlined,
         semanticLabel: widget.triggerLabel,
         activeColor: reacted ? widget.accent : null,
+        fillWhenActive: true,
         onTap: widget.enabled ? _toggleOpen : null,
       ),
     );

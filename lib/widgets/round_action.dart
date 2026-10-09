@@ -18,6 +18,7 @@ class RoundAction extends StatelessWidget {
     required this.semanticLabel,
     this.label,
     this.activeColor,
+    this.fillWhenActive = false,
     this.iconTurns = 0,
     this.scrim = 0.45,
     this.size = SpotSizes.iconButton,
@@ -42,6 +43,11 @@ class RoundAction extends StatelessWidget {
   final String? label;
   // MY vote, in the colour of the screen. Null leaves the icon white.
   final Color? activeColor;
+  // Fills the disc with activeColor and keeps the glyph readable on it,
+  // the way an emoji button already behaves. A tinted icon on the dark disc
+  // vanishes when the tint is the violet, see the spot page's reaction and
+  // comment buttons.
+  final bool fillWhenActive;
   // Turns to rotate the icon to, animated. The spot page's More button uses
   // -0.25 so its three dots tip from vertical to horizontal as the labels
   // come out, which is the one bit of feedback saying the rail opened rather
@@ -57,12 +63,25 @@ class RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = onTap == null
-        ? SpotColors.textFaint
-        : (emoji == null ? (activeColor ?? SpotColors.pureWhite) : SpotColors.pureWhite);
-    final bg = emoji != null && onTap != null && activeColor != null
+    final filled =
+        (emoji != null || fillWhenActive) &&
+        onTap != null &&
+        activeColor != null;
+    final bg = filled
         ? activeColor!
         : SpotColors.blackBrat.withValues(alpha: scrim);
+    // On a filled disc the glyph takes whichever of white or black reads on
+    // that fill: white on the violet, black on the lime.
+    final onFill = ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+        ? SpotColors.pureWhite
+        : SpotColors.blackBrat;
+    final fg = onTap == null
+        ? SpotColors.textFaint
+        : (filled
+              ? onFill
+              : (emoji == null
+                    ? (activeColor ?? SpotColors.pureWhite)
+                    : SpotColors.pureWhite));
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -90,9 +109,9 @@ class RoundAction extends StatelessWidget {
                     Text(
                       label!,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: fg,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        color: fg,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(width: 12),
                   ],
