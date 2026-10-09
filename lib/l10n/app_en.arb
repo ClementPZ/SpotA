@@ -270,6 +270,37 @@
       }
     }
   },
+  "memberActionComments": "Comments",
+  "@memberActionComments": {
+    "description": "Rail action: opens the comment bubbles overlaid on the photo"
+  },
+  "memberCommentHint": "Add a comment...",
+  "memberCommentEmpty": "No comments yet.",
+  "memberCommentBlocked": "That word is not allowed here.",
+  "memberCommentPost": "Post comment",
+  "@memberCommentPost": {
+    "description": "Semantic label on the send button in the comment composer"
+  },
+  "memberCommentDelete": "Delete comment",
+  "@memberCommentDelete": {
+    "description": "Semantic label on the small delete icon on my own comment bubble"
+  },
+  "memberCommentPostFailed": "Comment failed: {error}",
+  "@memberCommentPostFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "memberCommentDeleteFailed": "Delete failed: {error}",
+  "@memberCommentDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "@_PROFILE": {},
   "profileHeader": "*Your* profile",
   "profilePseudoLabel": "Your pseudo",

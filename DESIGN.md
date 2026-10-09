@@ -329,6 +329,18 @@ players scroll fastest.
 
 Walked on the simulator in French, on my own spot and on somebody else's.
 
+## Comment bubbles carry no scrim, 17 Sep
+
+V2 session 9. Every other overlay on the member page sits on a darkened
+panel: the header box, the location chip, the reaction chips, all
+`SpotColors.blackBrat` at 0.45. Comment bubbles are the one exception,
+deliberate, [comment_overlay.dart](lib/widgets/comment_overlay.dart): each
+bubble carries its own background, filled lime for mine and translucent
+black for everyone else's, but nothing darkens the photo behind the stack
+itself. The photo is the point of this screen, and a chat thread reading it
+should feel like it is sitting on top of the picture, not behind a curtain
+pulled over it.
+
 ## The shutter
 
 A ring, both camera stages, 23 Aug, replacing the "Spot it" and "Spot me"

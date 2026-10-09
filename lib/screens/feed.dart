@@ -212,9 +212,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // One page of the group's spots, all days mixed and newest first, with
   // signed URLs, favourites and reactions attached.
   Future<List<MemberSpot>> _fetchPage(int offset) async {
-    // players! with the FK spelled out: favourites and reactions add more
-    // spots<->players join paths, and without it PostgREST rejects the embed
-    // (PGRST201) and the feed comes back empty.
+    // players! with the FK spelled out: favourites, reactions and comments
+    // all add more spots<->players join paths, and without it PostgREST
+    // rejects the embed (PGRST201) and the feed comes back empty. Same
+    // reason comments carries its own FK-qualified players embed, for the
+    // author's name on everyone else's bubble.
     final rows = await supabase
         .from('spots')
         .select('id, player_id, photo_url, selfie_url, location, created_at, '
@@ -223,7 +225,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             // playing in (prompt_text.dart).
             'prompts(date, text, text_fr, text_es), '
             'players!spots_player_id_fkey(display_name), '
-            'reactions(voter_id, emoji)')
+            'reactions(voter_id, emoji), '
+            'comments(author_id, text, players!comments_author_id_fkey(display_name))')
         .eq('group_id', _groupId!)
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
@@ -278,6 +281,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
       if (map['voter_id'] as String == _uid) myReactions.add(emoji);
     }
+    final comments = [
+      for (final row in (r['comments'] as List? ?? const []))
+        MemberComment(
+          authorId: (row as Map)['author_id'] as String,
+          displayName: (row['players'] as Map?)?['display_name'] as String? ??
+              _l10n.commonAMate,
+          text: row['text'] as String,
+        ),
+    ];
     final id = r['id'] as String;
     return MemberSpot(
       id: id,
@@ -301,6 +313,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       isTopSpot: _topSpotIds.contains(id),
       reactionCounts: reactionCounts,
       myReactions: myReactions,
+      comments: comments,
     );
   }
 
