@@ -127,6 +127,8 @@
   "memberActionBack": "Retour à la crew",
   "memberFavoriteFailed": "Favori raté : {error}",
   "memberReactionFailed": "Réaction ratée : {error}",
+  "memberActionShare": "Partager",
+  "memberShareFailed": "Partage raté : {error}",
   "memberDeleteFailed": "Suppression ratée : {error}",
   "memberActionReactNails": "Trop stylé",
   "memberActionReactFingerHeart": "J'adore",

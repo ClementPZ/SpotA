@@ -319,6 +319,18 @@
       }
     }
   },
+  "memberActionShare": "Share",
+  "@memberActionShare": {
+    "description": "Rail action on my own spot: opens the iOS share sheet with the photo on screen"
+  },
+  "memberShareFailed": "Share failed: {error}",
+  "@memberShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "memberDeleteFailed": "Delete failed: {error}",
   "@memberDeleteFailed": {
     "placeholders": {

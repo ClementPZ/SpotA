@@ -312,7 +312,11 @@ class _DotRevealPainter extends CustomPainter {
     final t = burst * _burstSeconds;
     final fade = burst < 0.6 ? 1.0 : (1 - (burst - 0.6) / 0.4);
     final pop = Curves.easeOutBack.transform((burst / 0.2).clamp(0.0, 1.0));
-    final count = kReactionEmoji.length;
+    // The middle choice flies highest, and it is the heart eyes: the other
+    // four keep their order round it.
+    final fan = [...kReactionEmoji]..remove('😍');
+    fan.insert(fan.length ~/ 2, '😍');
+    final count = fan.length;
     for (var i = 0; i < count; i++) {
       // From 150 to 30 degrees above the horizontal, left to right.
       final angle = -math.pi * (8 / 9 - (14 / 18) * i / (count - 1));
@@ -324,7 +328,7 @@ class _DotRevealPainter extends CustomPainter {
           );
       final tp = TextPainter(
         text: TextSpan(
-          text: kReactionEmoji[i],
+          text: fan[i],
           style: TextStyle(
             fontSize: 68,
             color: Colors.white.withValues(alpha: fade),

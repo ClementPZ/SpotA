@@ -111,14 +111,27 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 - The reactions are one black pill, a count in lime when I am in it. The last
   two comments show above the thumbnail as white bubbles, a tap opens the
   thread.
-- **Five reactions**, nail polish and finger heart added. **The choices open in
-  a tray, not an arc**, Clement's call of 9 Oct night, **reversing** the
-  quarter turn arc: the arc spread five discs about 170 points from the react
-  button. Now a black pill with a white edge opens to the left of the button,
-  level with it, holding the five emoji side by side, the crew's count on each
-  corner, lime ringed when mine. **It stays open until the cross or the dim
-  closes it**, so several reactions are one visit, and it no longer folds
-  itself after a pick.
+- **Five reactions**, nail polish and finger heart added. **The choices fan out
+  on a circle again**, Clement's call of 10 Oct, **reversing** the tray of the
+  night before: the same flying-out animation, but a half circle on the left of
+  the react button, 104 points out, from 120 to 240 degrees so no choice lands
+  on More or the thread button. White discs carrying the crew's count, lime
+  edged when mine. **It stays open until the cross or the dim closes it**, so
+  several reactions are one visit. **Why reactions never registered in builds 6
+  and 7**: the arc was drawn but dead to touch, an IgnorePointer wrapped the
+  positioned layer and tested every tap against its own box at the top left of
+  the screen, so each tap fell through to the dim and closed it. The follower
+  is the outermost widget now, [member.dart](lib/screens/member.dart).
+- **Share is a rail button on my own spot**, Clement's call of 10 Oct: an
+  iOS share icon between More and react that opens the **standard iOS share
+  sheet** with the photo on screen, spot or selfie, as a JPEG file. Own spots
+  only, since a spot photo belongs to the crew and a player sends out their
+  own. This is a plain photo share, **not the drawn share card**, which stays
+  unbuilt: no board draws it and the photo carries no dare or frame yet.
+- **The rail has real sizes and one centre line**: react 70, thread 58, close
+  and More 44, each padded so its icon sits on the 70 wide column's centre,
+  open or closed. **The selfie thumbnail has a violet edge**, 4 wide, the black
+  one vanished on a dark photo.
 - **The thread is a real one**: several comments per player, grouped by author
   under a name and a round avatar in a colour of their own, the owner tagged
   "Author", a chip at each change of day, the time behind each line. Mine are
@@ -380,7 +393,9 @@ same sticker** over the app's dark ground, with the word "Spot" above it in
 white: the lime screen shrinks into the sticker's own lime dot, which bounces,
 rings and throws the five emoji. The old black "a" with the lime pin is gone
 from the icon and the opening, [pin_path.dart](lib/pin_path.dart) is now
-unused and left in place. The text below is the history of the first reveal.
+unused and left in place. **The emoji thrown out are fanned with the heart
+eyes in the middle**, the one that flies highest. The text below is the
+history of the first reveal.
 
 **9 Oct night, the burst.** Clement's pick of three. The beat is **1.5 s**,
 up from 1 s, tap to skip kept. The lime reveal now takes the first 55 percent

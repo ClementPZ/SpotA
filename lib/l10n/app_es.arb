@@ -127,6 +127,8 @@
   "memberActionBack": "Volver a la crew",
   "memberFavoriteFailed": "Favorito fallido: {error}",
   "memberReactionFailed": "Reacción fallida: {error}",
+  "memberActionShare": "Compartir",
+  "memberShareFailed": "No se pudo compartir: {error}",
   "memberDeleteFailed": "Eliminación fallida: {error}",
   "memberActionReactNails": "Qué estilo",
   "memberActionReactFingerHeart": "Me encanta",
