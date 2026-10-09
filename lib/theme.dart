@@ -129,7 +129,7 @@ abstract final class SpotDistinctions {
       };
 }
 
-// Shared input decoration: surface background, radius 12, no border.
+// Shared input decoration: surface background, radius 16, violet hairline.
 InputDecoration spotInputDecoration(
   BuildContext context, {
   required String hint,
@@ -143,12 +143,21 @@ InputDecoration spotInputDecoration(
     prefixStyle: body?.copyWith(color: SpotColors.electricViolet),
     filled: true,
     fillColor: SpotColors.surfaceDark,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide.none,
-    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+    // Mix 3: a soft violet hairline, a little firmer once the field is in
+    // use.
+    border: _fieldBorder(0.5),
+    enabledBorder: _fieldBorder(0.5),
+    focusedBorder: _fieldBorder(1),
   );
 }
+
+OutlineInputBorder _fieldBorder(double alpha) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(
+        color: SpotColors.violetSoft.withValues(alpha: alpha),
+      ),
+    );
 
 ThemeData spotTheme() {
   const scheme = ColorScheme.dark(
@@ -440,18 +449,44 @@ class SpotSticker extends StatelessWidget {
 // The mission card: violet, black 3 border, tilted -2.5 degrees behind the
 // text, the first word highlighted lime. The text stays straight. Anton,
 // uppercased here since the dare is stored in sentence case.
+//
+// It is also the title of the screens outside the game, the rules, the
+// profile, the way in. Those pass `marked`, and the lime highlight then
+// covers what sits between asterisks in the translated string, so a
+// translator moves the highlight rather than being stuck with the first
+// word. A dare never passes it: it comes from the database and an asterisk
+// in it would be read as a marker.
 class MissionCard extends StatelessWidget {
-  const MissionCard({super.key, required this.text, this.fontSize = 30});
+  const MissionCard({
+    super.key,
+    required this.text,
+    this.fontSize = 30,
+    this.marked = false,
+  });
 
   final String text;
   final double fontSize;
+  final bool marked;
 
   @override
   Widget build(BuildContext context) {
     final upper = text.toUpperCase();
-    final cut = upper.indexOf(' ');
-    final first = cut < 0 ? upper : upper.substring(0, cut);
-    final rest = cut < 0 ? '' : upper.substring(cut);
+    final parts = upper.split('*');
+    final String first;
+    final String rest;
+    if (marked && parts.length >= 3 && parts[0].trim().isEmpty) {
+      // "*How it* works", or "*Type *your code" with the space inside the
+      // markers: the highlight never keeps a trailing space, the rest
+      // always opens on one.
+      first = parts[1].trim();
+      final tail = parts.sublist(2).join().trimLeft();
+      rest = tail.isEmpty ? '' : ' $tail';
+    } else {
+      final plain = upper.replaceAll('*', '');
+      final cut = plain.indexOf(' ');
+      first = cut < 0 ? plain : plain.substring(0, cut);
+      rest = cut < 0 ? '' : plain.substring(cut);
+    }
     final style = GoogleFonts.anton(
       fontSize: fontSize,
       height: 1.02,
@@ -511,6 +546,49 @@ class MissionCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// The round 44 button of the screens on the dark ground, close and back: a
+// white hairline and nothing behind it.
+class SpotRoundButton extends StatelessWidget {
+  const SpotRoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  // Never optional: the button carries no text of its own.
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Material(
+          color: Colors.transparent,
+          shape: CircleBorder(
+            side: BorderSide(
+              color: SpotColors.pureWhite.withValues(alpha: 0.3),
+              width: 1.5,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Icon(icon, size: 20, color: SpotColors.pureWhite),
+          ),
+        ),
       ),
     );
   }

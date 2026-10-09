@@ -51,7 +51,7 @@ class TodayBar extends StatelessWidget {
             onLongPress: onTitleLongPress,
             child: Row(
               children: [
-                const _LogoSticker(),
+                const LogoSticker(),
                 if (title != null) ...[
                   const SizedBox(width: 12),
                   Expanded(
@@ -132,20 +132,26 @@ class TodayBar extends StatelessWidget {
 
 // The brand mark as a sticker: violet square tilted 6 degrees, black 3 border,
 // the Anton "a" and a lime dot on its corner.
-class _LogoSticker extends StatelessWidget {
-  const _LogoSticker();
+//
+// 38 in a top bar. The way in and the welcome draw it larger, everything in
+// it scales off `size`.
+class LogoSticker extends StatelessWidget {
+  const LogoSticker({super.key, this.size = 38});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final k = size / 38;
     return Transform.rotate(
       angle: -0.105, // -6 degrees
       child: Container(
-        width: 38,
-        height: 38,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: SpotColors.electricViolet,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(11 * k),
           border: const Border.fromBorderSide(BorderSide(
             color: SpotColors.stickerBlack,
             width: SpotSizes.stickerBorder,
@@ -158,16 +164,16 @@ class _LogoSticker extends StatelessWidget {
             Text(
               'a',
               style: text.titleMedium?.copyWith(
-                fontSize: 19,
+                fontSize: 19 * k,
                 color: SpotColors.white,
               ),
             ),
             Positioned(
-              bottom: -7,
-              right: -7,
+              bottom: -7 * k,
+              right: -7 * k,
               child: Container(
-                width: 13,
-                height: 13,
+                width: 13 * k,
+                height: 13 * k,
                 decoration: const BoxDecoration(
                   color: SpotColors.bratLime,
                   shape: BoxShape.circle,

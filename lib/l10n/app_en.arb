@@ -70,7 +70,8 @@
     }
   },
   "rulesLegendTitle": "On someone else's spot",
-  "rulesLegendReact": "React with 🔥 😍 😂. The spot the most people react to wears TOP SPOT.",
+  "rulesLegendReact": "React with 🔥 😍 😂 💅🏼 🫰🏼. The spot the most people react to wears TOP SPOT.",
+  "rulesLegendComment": "Comment as much as you like, the conversation stays on the spot.",
   "rulesLegendFavorite": "Keep it in your album.",
   "rulesLegendDelete": "Delete your post. Never anyone else's.",
   "rulesCta": "Got it",
@@ -375,7 +376,7 @@
   "profileHeader": "*Your* profile",
   "profilePseudoLabel": "Your pseudo",
   "profilePseudoHint": "Your pseudo",
-  "profileSave": "Save name",
+  "profileSave": "Save",
   "profileSaving": "Saving...",
   "profileNameUpdated": "Name updated.",
   "profileSaveFailed": "Could not save: {error}",
@@ -389,6 +390,8 @@
   "profileCrewLabel": "Your crew",
   "profileCrewUnknown": "Unknown",
   "profileNudgeLabel": "Daily nudge",
+  "profileNudgeMorning": "Today's dare is in.",
+  "profileNudgeEvening": "A reminder, only if you have not spotted yet.",
   "profileNudgeBody": "Two a day, at {morning} and {evening} if you have not spotted.",
   "@profileNudgeBody": {
     "description": "Subtitle of the reminder switch. It has to name both hours and say the second one is conditional, or a player who spots every morning reads the silence at 19h as a bug.",

@@ -5,8 +5,6 @@ import '../joined_crews.dart';
 import '../main.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
-import '../widgets/screen_header.dart';
-import '../widgets/spot_title.dart';
 import 'joined.dart';
 
 // Intent picked on the Invitation screen, consumed here on Create account.
@@ -146,61 +144,138 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              ScreenHeader(
-                label: widget.intent.isJoin
-                    ? l10n.registerHeaderJoin
-                    : l10n.registerHeaderCreate,
-              ),
-              const SizedBox(height: 32),
-              // Age gate first, pseudo second. The gate is a condition to
-              // read and accept, the pseudo is a choice to make: reading
-              // then choosing is the order the screen is played in, and it
-              // leaves the last field the player touches right above the
-              // CTA it unlocks.
-              SpotTitle.marked(
-                l10n.registerAgeTitle,
-                style: text.displaySmall,
-              ),
-              const SizedBox(height: 12),
-              Text(l10n.registerAgeBody, style: text.bodySmall),
-              const SizedBox(height: 16),
+              // Back on the left, where the thumb leaves a screen, and the
+              // step in pink between the two.
               Row(
+                mainAxisAlignment: .spaceBetween,
                 children: [
-                  Text(l10n.registerAgeConfirm, style: text.bodyMedium),
-                  const Spacer(),
-                  Switch(
-                    value: _ageConfirmed,
-                    onChanged: (v) => setState(() => _ageConfirmed = v),
+                  SpotRoundButton(
+                    icon: Icons.chevron_left,
+                    label: l10n.commonBack,
+                    onTap:
+                        _submitting ? null : () => Navigator.of(context).pop(),
                   ),
+                  Flexible(
+                    child: Text(
+                      (widget.intent.isJoin
+                              ? l10n.registerHeaderJoin
+                              : l10n.registerHeaderCreate)
+                          .replaceAll('*', '')
+                          .toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelLarge?.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 1.68,
+                        color: SpotColors.pink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 44),
                 ],
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 14),
+              MissionCard(text: l10n.registerAgeTitle, marked: true),
+              const SizedBox(height: 6),
+              Text(
+                l10n.registerAgeBody,
+                style: text.bodyMedium?.copyWith(fontSize: 14, height: 1.5),
+              ),
+              const SizedBox(height: 14),
+              _ageConfirm(text, l10n),
+              const SizedBox(height: 28),
+              Text(
+                l10n.registerPseudoHint.toUpperCase(),
+                style: text.labelSmall,
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _pseudoController,
                 onChanged: (_) => setState(() {}),
                 autocorrect: false,
-                style: text.bodyMedium,
+                style: text.bodyMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
                 decoration: spotInputDecoration(
                   context,
                   hint: l10n.registerPseudoHint,
                   prefixText: '@',
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(l10n.registerPseudoHelp, style: text.bodySmall),
+              const SizedBox(height: 12),
+              Text(
+                l10n.registerPseudoHelp,
+                style: text.bodySmall?.copyWith(height: 1.5),
+              ),
               const Spacer(),
               SpotButton(
                 label: _submitLabel(l10n),
                 onPressed: _canSubmit ? _createAccount : null,
               ),
-              const SizedBox(height: 12),
-              // Tertiary system CTA, centred under Join crew.
-              SpotButton(
-                label: l10n.commonBack,
-                emphasis: SpotEmphasis.system,
-                variant: SpotButtonVariant.text,
-                onPressed:
-                    _submitting ? null : () => Navigator.of(context).pop(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // The age gate as one wide button rather than a switch: the whole line is
+  // the target, it turns lime once confirmed, and a screen reader hears a
+  // checkbox.
+  Widget _ageConfirm(TextTheme text, AppLocalizations l10n) {
+    final on = _ageConfirmed;
+    return Semantics(
+      checked: on,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _ageConfirmed = !_ageConfirmed),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: on
+                ? SpotColors.bratLime.withValues(alpha: 0.1)
+                : SpotColors.surfaceDark,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: on
+                  ? SpotColors.bratLime.withValues(alpha: 0.6)
+                  : SpotColors.pureWhite.withValues(alpha: 0.1),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: on ? SpotColors.bratLime : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: on
+                        ? SpotColors.stickerBlack
+                        : SpotColors.pureWhite.withValues(alpha: 0.3),
+                    width: 2,
+                  ),
+                ),
+                child: on
+                    ? const Icon(
+                        Icons.check,
+                        size: 16,
+                        color: SpotColors.stickerBlack,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.registerAgeConfirm,
+                  style: text.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),

@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import '../widgets/today_bar.dart';
 import 'rules.dart';
 
 // Confirmation interstitial ("Crew joined!" / "Crew created!" mockups): a
@@ -62,7 +63,6 @@ class _JoinedScreenState extends State<JoinedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: SafeArea(
@@ -77,30 +77,47 @@ class _JoinedScreenState extends State<JoinedScreen> {
               child: Column(
                 crossAxisAlignment: .stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: SvgPicture.asset(
-                      'assets/brand/spot_a_reverse.svg',
-                      width: 32,
-                      height: 32,
+                  const Spacer(flex: 3),
+                  const Center(child: LogoSticker(size: 92)),
+                  const SizedBox(height: 44),
+                  // The word on a big lime sticker, slightly tilted.
+                  Center(
+                    child: Transform.rotate(
+                      angle: -0.035, // -2 degrees
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SpotColors.bratLime,
+                          borderRadius: BorderRadius.circular(18),
+                          border: const Border.fromBorderSide(BorderSide(
+                            color: SpotColors.stickerBlack,
+                            width: SpotSizes.stickerBorder,
+                          )),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            (widget.isJoin
+                                    ? l10n.joinedTitleJoin
+                                    : l10n.joinedTitleCreate)
+                                .toUpperCase(),
+                            style: GoogleFonts.anton(
+                              fontSize: 56,
+                              height: 1.1,
+                              color: SpotColors.stickerBlack,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    widget.isJoin
-                        ? l10n.joinedTitleJoin
-                        : l10n.joinedTitleCreate,
-                    style: text.displayMedium
-                        ?.copyWith(color: SpotColors.electricViolet),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  const Zigzag(),
-                  const Spacer(),
+                  const Spacer(flex: 4),
                 ],
               ),
             ),
-            // Confetti centred, over the title.
             Align(
               child: ConfettiWidget(
                 confettiController: _burst1,
@@ -137,5 +154,5 @@ class _JoinedScreenState extends State<JoinedScreen> {
 const _confettiColors = [
   SpotColors.electricViolet,
   SpotColors.bratLime,
-  SpotColors.pureWhite,
+  SpotColors.pink,
 ];

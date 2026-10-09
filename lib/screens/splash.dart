@@ -173,9 +173,8 @@ class _SplashScreenState extends State<SplashScreen>
                 children: [
                   Text(
                     'Spot',
-                    style: GoogleFonts.tikTokSans(
+                    style: GoogleFonts.anton(
                       fontSize: 72,
-                      fontWeight: FontWeight.w800,
                       color: SpotColors.black,
                       height: 1,
                     ),

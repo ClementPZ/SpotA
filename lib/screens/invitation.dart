@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
-import '../widgets/screen_header.dart';
-import '../widgets/spot_title.dart';
+import '../widgets/today_bar.dart';
 import 'register.dart';
 
 // Landing screen ("Join the crew" mockup). The crew is whatever code the
@@ -61,10 +60,27 @@ class _InvitationScreenState extends State<InvitationScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              ScreenHeader(label: l10n.invitationHeader),
-              const SizedBox(height: 32),
-              SpotTitle.marked(l10n.invitationTitle),
               const SizedBox(height: 24),
+              const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: LogoSticker(size: 64),
+              ),
+              const SizedBox(height: 34),
+              Text(
+                l10n.invitationHeader.replaceAll('*', '').toUpperCase(),
+                style: text.labelLarge?.copyWith(
+                  fontSize: 12,
+                  letterSpacing: 1.68,
+                  color: SpotColors.pink,
+                ),
+              ),
+              const SizedBox(height: 8),
+              MissionCard(
+                text: l10n.invitationTitle,
+                fontSize: 36,
+                marked: true,
+              ),
+              const SizedBox(height: 16),
               TextField(
                 controller: _codeController,
                 onChanged: (_) => setState(() {}),
@@ -73,14 +89,20 @@ class _InvitationScreenState extends State<InvitationScreen> {
                 // capitals rather than autocapitalising the first letter and
                 // leaving the tester to hold shift for the rest.
                 textCapitalization: TextCapitalization.characters,
-                style: text.bodyMedium,
+                style: text.bodyMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
                 decoration: spotInputDecoration(
                   context,
                   hint: l10n.invitationCodeHint,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(l10n.invitationCodeHelp, style: text.bodySmall),
+              const SizedBox(height: 12),
+              Text(
+                l10n.invitationCodeHelp,
+                style: text.bodySmall?.copyWith(height: 1.5),
+              ),
               const Spacer(),
               // No share invite here any more. It offered to invite people to
               // a crew this arrival has not joined yet, which is the one-tap

@@ -4,14 +4,13 @@ import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
-import '../widgets/screen_header.dart';
 import 'rules.dart';
 
 // Profile: the few things a player must be able to change on their own.
 // There was no such screen at all, so a tester who mistyped their pseudo on
 // the register screen carried it for the whole test, and the daily nudge
 // could only be reached from a banner that nagged on Today.
-// Deliberately thin: pseudo, crew, nudge, rules. Leaving the crew and
+// Deliberately thin: pseudo, nudge, rules. Leaving the crew and
 // deleting the account are real gaps, tolerated on TestFlight, and neither
 // belongs in a same-day change.
 class ProfileScreen extends StatefulWidget {
@@ -124,51 +123,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: _loading
               ? const Center(
-                  child: CircularProgressIndicator(color: SpotColors.electricViolet),
+                  child: CircularProgressIndicator(color: SpotColors.bratLime),
                 )
               : Column(
                   crossAxisAlignment: .start,
                   children: [
-                    ScreenHeader(label: l10n.profileHeader),
-                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        // Expanded, so the title takes the line up to the
+                        // button and only wraps when it truly has to. The
+                        // Align lets the card hug its words.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: MissionCard(
+                              text: l10n.profileHeader,
+                              fontSize: 26,
+                              marked: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SpotRoundButton(
+                          icon: Icons.close,
+                          label: l10n.commonBack,
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
                     Expanded(
                       child: ListView(
                         children: [
-                          Text(l10n.profilePseudoLabel, style: text.bodySmall),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _pseudoController,
-                            onChanged: (_) => setState(() {}),
-                            autocorrect: false,
-                            style: text.bodyMedium,
-                            decoration: spotInputDecoration(
-                              context,
-                              hint: l10n.profilePseudoHint,
-                              prefixText: '@',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SpotButton(
-                            label:
-                                _saving ? l10n.profileSaving : l10n.profileSave,
-                            emphasis: SpotEmphasis.secondary,
-                            variant: SpotButtonVariant.outlined,
-                            onPressed:
-                                _dirty && !_saving ? _savePseudo : null,
-                          ),
-                          const SizedBox(height: 32),
+                          _label(text, l10n.profilePseudoLabel),
+                          // The field and its save side by side, the button
+                          // live only once the pseudo actually changed.
                           Row(
                             children: [
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: .start,
-                                  children: [
-                                    Text(l10n.profileNudgeLabel,
-                                        style: text.bodyMedium),
-                                    const SizedBox(height: 2),
-                                    Text(l10n.profileNudgeBody(morning, evening),
-                                        style: text.bodySmall),
-                                  ],
+                                child: TextField(
+                                  controller: _pseudoController,
+                                  onChanged: (_) => setState(() {}),
+                                  autocorrect: false,
+                                  style: text.bodyMedium?.copyWith(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  decoration: spotInputDecoration(
+                                    context,
+                                    hint: l10n.profilePseudoHint,
+                                    prefixText: '@',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              _saveButton(text, l10n),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _label(
+                                  text,
+                                  l10n.profileNudgeLabel,
+                                  bottom: 0,
                                 ),
                               ),
                               Switch(
@@ -177,12 +196,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 32),
-                          SpotButton(
-                            label: l10n.profileReadRules,
-                            emphasis: SpotEmphasis.secondary,
-                            variant: SpotButtonVariant.outlined,
-                            onPressed: () => Navigator.of(context).push(
+                          const SizedBox(height: 6),
+                          // The two hours, read off the constants that arm
+                          // them, so the card cannot drift from the clock.
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            decoration: _cardDecoration,
+                            child: Column(
+                              children: [
+                                _nudgeRow(
+                                    text, morning, l10n.profileNudgeMorning),
+                                Divider(
+                                  height: 1,
+                                  color: SpotColors.pureWhite
+                                      .withValues(alpha: 0.08),
+                                ),
+                                _nudgeRow(
+                                    text, evening, l10n.profileNudgeEvening),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _linkRow(
+                            text,
+                            l10n.profileReadRules,
+                            () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) =>
                                     const RulesScreen(isOnboarding: false),
@@ -200,6 +241,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+
+  static final _cardDecoration = BoxDecoration(
+    color: SpotColors.surfaceDark,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: SpotColors.pureWhite.withValues(alpha: 0.1)),
+  );
+
+  // A small capital label over a block.
+  Widget _label(TextTheme text, String label, {double bottom = 10}) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: Text(label.toUpperCase(), style: text.labelSmall),
+    );
+  }
+
+  // The lime sticker beside the pseudo field. It melts while there is
+  // nothing to save.
+  Widget _saveButton(TextTheme text, AppLocalizations l10n) {
+    final live = _dirty && !_saving;
+    return SizedBox(
+      height: 52,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: SpotColors.bratLime,
+          foregroundColor: SpotColors.stickerBlack,
+          disabledBackgroundColor: Color.lerp(
+              SpotColors.bratLime, SpotColors.surfaceButton, 0.55),
+          disabledForegroundColor: SpotColors.stickerBlack,
+          side: const BorderSide(
+            color: SpotColors.stickerBlack,
+            width: SpotSizes.stickerBorder,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          textStyle: text.labelLarge?.copyWith(fontSize: 13),
+        ),
+        onPressed: live ? _savePseudo : null,
+        child: Text(
+          (_saving ? l10n.profileSaving : l10n.profileSave).toUpperCase(),
+        ),
+      ),
+    );
+  }
+
+  Widget _nudgeRow(TextTheme text, String hour, String body) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 64,
+            child: Text(
+              hour,
+              style: text.titleMedium?.copyWith(
+                fontSize: 22,
+                color: SpotColors.bratLime,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              body,
+              style: text.bodySmall?.copyWith(
+                height: 1.4,
+                color: SpotColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // A full width row that leads somewhere, with its chevron.
+  Widget _linkRow(TextTheme text, String label, VoidCallback onTap) {
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: SpotColors.textPrimary,
+        padding: const EdgeInsets.all(16),
+        side: BorderSide(color: SpotColors.pureWhite.withValues(alpha: 0.3)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+      onPressed: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: SpotColors.violetSoft,
+          ),
+        ],
       ),
     );
   }
