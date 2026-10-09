@@ -1,11 +1,9 @@
-import 'dart:ui' as ui;
-
 import 'package:app_settings/app_settings.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,30 +13,29 @@ import '../notifications.dart';
 import '../photo.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
-import '../widgets/round_action.dart';
-import '../widgets/spot_title.dart';
 
-// How dark the translucent surfaces on the camera stages are: the prompt
-// panel, the flash toggle and the location chip. 55 percent and not 45,
-// chosen 23 Aug off the measurements in DESIGN.md. The worst case is a white
-// photo underneath, where 45 left the 13 point location chip at 3.36:1 and
-// AA wants 4.5:1 for normal text. At 55 white reaches 4.74:1. One constant
-// and not three literals, the three surfaces sit on the same screen and a
-// scrim that drifts between them reads as a rendering bug.
+// How dark the round buttons on the camera stages are: close, back and
+// flash. 55 percent and not 45, chosen 23 Aug off the measurements in
+// DESIGN.md: on a white photo white reaches 4.74:1 there. One constant, the
+// buttons sit on the same screen and a scrim that drifts between them reads
+// as a rendering bug.
 const double _kCameraScrim = 0.55;
+
+// The round buttons of the top bar, Mix 3.
+const double _kTopButton = 44;
 
 // Capturing today's spot (Capture / Selfy / Success selfy / Combo success
 // mockups).
-// The flow: full-screen rear camera with a violet reticle, then the front
-// camera straight away ("Spot ... yourself", lime reticle, "Spot me" CTA),
-// then "Spotted!" shows the selfie with Validate / Back / Retake, then review
-// holding both, the selfie inset, tap to swap.
+// The flow: full-screen rear camera with the dare on a mission card and lime
+// aiming brackets, then the front camera straight away ("Now, you."), then
+// "Spotted!" shows the selfie with Validate / Retake, then review holding
+// both, the other photo tilted over the corner, tap to swap.
 // THE SELFIE IS NOT OPTIONAL. Two images is the concept (SPEC section 4), and
 // an Add selfy button on the review made half of it skippable. So the front
 // camera is the next step rather than an offer, the review is only ever
 // reached with both photos in hand, and Share cannot fire without them.
 // On the review, Retake always applies to whichever photo is large.
-// Colours: the spot is violet, the selfie is lime, Back is system.
+// Mix 3, Oct 2026: the step pill says which camera is open, not a colour.
 // The simulator has no camera, so it generates sample photos.
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({super.key, this.prompt, required this.groupId});
@@ -431,171 +428,248 @@ class _CaptureScreenState extends State<CaptureScreen> {
     super.dispose();
   }
 
-  // Splits the dare into its first word and the remainder. The first word
-  // rides with the accented prefix, the rest stays white, as in the mockups.
-  // The dare comes from the database, so it is the translated column that is
-  // split here, never the English one (prompt_text.dart).
-  (String, String) _dareParts() {
+  // The dare as the mission card reads it. A free spot carries no dare, so it
+  // borrows the freestyle title with its accent markers dropped: the card
+  // highlights the first word on its own.
+  String _missionText() {
     final dare = promptText(widget.prompt);
-    final space = dare.indexOf(' ');
-    if (space == -1) return (dare, '');
-    return (dare.substring(0, space + 1), dare.substring(space + 1));
+    if (dare.isNotEmpty) return dare;
+    return _l10n.captureSpotTitleFree.replaceAll('*', '');
   }
 
-  // The dare, its verb accented and the remainder white (rear camera). No
-  // prefix: the dare carries its own verb since 22 Aug, so "Spot ... " here
-  // read "Spot ... Spot something symmetrical". Free spot reads freestyle.
-  String _promptTitle() {
-    if (promptText(widget.prompt).isEmpty) {
-      return _l10n.captureSpotTitleFree;
-    }
-    final (lead, rest) = _dareParts();
-    return _l10n.captureSpotTitle(lead, rest);
-  }
-
-  // "Spotted!" then the dare, both verbs accented and the rest white
-  // (review). "Spotted {dare}" could not survive the dare carrying its own
-  // verb: it read "Spotted Stack five things". Free spot reads freestyle.
-  String _spottedTitle() {
-    if (promptText(widget.prompt).isEmpty) {
-      return _l10n.captureSpottedTitleFree;
-    }
-    final (lead, rest) = _dareParts();
-    return _l10n.captureSpottedTitle(lead, rest);
-  }
-
-  Widget _badge() => SvgPicture.asset(
-        'assets/brand/spot_a_default.svg',
-        width: 36,
-        height: 36,
-      );
-
-  // The mockups' translucent panel. The title is ALL WHITE and the zigzag
-  // keeps the accent, which is option 1 of the three DESIGN.md measured on
-  // 20 Aug, chosen 23 Aug.
-  //
-  // The violet could not be saved. On this scrim it reaches 1.55:1 against
-  // the 4.5:1 AA wants, and retinting does not rescue it: a lighter violet
-  // peaks around 2:1, because the scrim is a mid grey and nothing violet
-  // separates from a mid grey. Lime was the other candidate and it reads as
-  // "press me" two centimetres lower, on the CTA. So the accent goes where it
-  // costs nothing, the zigzag, which is decorative and out of the criterion.
-  Widget _headerBox({
-    required String marked,
-    required SpotIntent intent,
-    bool centered = false,
+  // The round translucent button of the top bar: close, back and flash. A 44
+  // disc with a white hairline, per the Mix 3 canvas.
+  Widget _roundButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color color = SpotColors.pureWhite,
   }) {
-    final text = Theme.of(context).textTheme;
-    final accent = SpotColors.forIntent(intent);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
-        borderRadius: BorderRadius.circular(SpotRadius.image),
-      ),
-      child: Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: centered ? .center : .start,
-        children: [
-          Padding(
-            // No margin reserved for the badge any more, it sits above the
-            // panel, so the title runs the full width.
-            padding: EdgeInsets.zero,
-            child: Text.rich(
-              TextSpan(
-                children: spotSpans(
-                  marked,
-                  base: text.titleLarge?.copyWith(color: SpotColors.pureWhite),
-                  // Violet again, Clement's call 23 Aug, REVERSING the all
-                  // white banner of that morning. That change bought contrast
-                  // on the marked word and cost the screen the one thing
-                  // saying which of the two cameras you are pointing: violet
-                  // on the target, lime on the selfie. He takes the
-                  // accessibility hit knowingly, so this is a decision and
-                  // not a regression to fix back, DESIGN.md.
-                  accent: text.titleLarge?.copyWith(color: accent),
-                ),
-              ),
-              textAlign: centered ? TextAlign.center : TextAlign.start,
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        width: _kTopButton,
+        height: _kTopButton,
+        child: Material(
+          color: SpotColors.stickerBlack.withValues(alpha: _kCameraScrim),
+          shape: CircleBorder(
+            side: BorderSide(
+              color: SpotColors.pureWhite.withValues(alpha: 0.35),
+              width: 1.5,
             ),
           ),
-          const SizedBox(height: 6),
-          Zigzag(color: accent),
-        ],
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Icon(icon, size: 20, color: color),
+          ),
+        ),
       ),
     );
   }
 
-  // Top banner: the brand badge on its OWN line above the panel, right
-  // aligned, as in the mockups. Overlaid on the panel it read as part of the
-  // title block and pinned itself to the top of the TITLE, not of the screen.
-  Widget _header(Widget headerBox, {Widget? leading}) {
-    return Column(
-      crossAxisAlignment: .stretch,
+  // "1 of 2 · the target", the step the player is on. It replaces the accent
+  // colour as the signal saying which of the two cameras is open.
+  Widget _stepPill(String label) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: SpotColors.stickerBlack,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: text.labelSmall?.copyWith(color: SpotColors.textPrimary),
+      ),
+    );
+  }
+
+  // Top bar: a round button left, the step in the middle, the flash right.
+  // An empty box holds the right slot when there is no flash, so the pill
+  // stays centred.
+  Widget _topBar({required Widget leading, String? step, Widget? trailing}) {
+    return Row(
+      mainAxisAlignment: .spaceBetween,
       children: [
-        // The badge keeps its line and its right edge. Leading rides the
-        // same line rather than taking one of its own, which would push the
-        // title down on the two stages that carry it.
-        Row(
-          children: [
-            ?leading,
-            const Spacer(),
-            _badge(),
-          ],
-        ),
-        const SizedBox(height: 10),
-        headerBox,
+        leading,
+        if (step != null) Flexible(child: _stepPill(step)),
+        trailing ?? const SizedBox(width: _kTopButton),
       ],
     );
   }
 
-  // Flash toggle, on the camera stages only. Translucent like the member
-  // rail so the frame stays readable behind it, and it takes the colour of
-  // the screen when armed: violet on the target, lime on the selfie.
-  Widget _flashButton(SpotIntent intent) {
+  Widget _closeButton() => _roundButton(
+        icon: Icons.close,
+        label: _l10n.commonBack,
+        onTap: () => Navigator.of(context).pop(),
+      );
+
+  // Flash toggle, on the camera stages only. Lime when armed, on both stages:
+  // violet on the dark disc vanishes.
+  Widget _flashButton() {
     final on = _flash != FlashMode.off;
-    return Semantics(
-      button: true,
+    return _roundButton(
+      icon: on ? Icons.flash_on : Icons.flash_off,
       label: on ? _l10n.captureFlashOn : _l10n.captureFlashOff,
-      child: SizedBox(
-        width: SpotSizes.iconButton,
-        height: SpotSizes.iconButton,
-        child: Material(
-          color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
-          borderRadius: BorderRadius.circular(SpotRadius.button),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(SpotRadius.button),
-            onTap: _toggleFlash,
-            child: Icon(
-              on ? Icons.flash_on : Icons.flash_off,
-              color: on ? SpotColors.forIntent(intent) : SpotColors.pureWhite,
+      onTap: _toggleFlash,
+      color: on ? SpotColors.bratLime : SpotColors.pureWhite,
+    );
+  }
+
+  // Two black gradients, top and bottom, so the bar, the card and the shutter
+  // read on any frame without a panel over the photo.
+  Widget _stageShade() {
+    Widget band(double height, double alpha, bool fromTop) => Container(
+          height: height,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: fromTop ? Alignment.topCenter : Alignment.bottomCenter,
+              end: fromTop ? Alignment.bottomCenter : Alignment.topCenter,
+              colors: [
+                SpotColors.blackBrat.withValues(alpha: alpha),
+                SpotColors.blackBrat.withValues(alpha: 0),
+              ],
             ),
+          ),
+        );
+    return IgnorePointer(
+      child: Column(
+        children: [band(220, 0.55, true), const Spacer(), band(280, 0.7, false)],
+      ),
+    );
+  }
+
+  // A lime sticker carrying a short line in capitals, slightly tilted.
+  Widget _limeSticker(String label) {
+    return Transform.rotate(
+      angle: 0.035, // 2 degrees
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 190),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: SpotColors.bratLime,
+          borderRadius: BorderRadius.circular(14),
+          border: const Border.fromBorderSide(BorderSide(
+            color: SpotColors.stickerBlack,
+            width: SpotSizes.stickerBorder,
+          )),
+        ),
+        child: Text(
+          label.toUpperCase(),
+          style: GoogleFonts.anton(
+            fontSize: 19,
+            height: 1.05,
+            color: SpotColors.stickerBlack,
           ),
         ),
       ),
     );
   }
 
-  // Optional location: a translucent chip, tap to enter or edit it.
-  Widget _locationChip() {
+  // A photo in a black sticker frame, tilted. The border is the container
+  // background showing through the padding, so the clip can never eat it.
+  Widget _framedPhoto(
+    Uint8List bytes, {
+    required double size,
+    required double radius,
+    required double angle,
+  }) {
+    return Transform.rotate(
+      angle: angle,
+      child: Container(
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+        decoration: BoxDecoration(
+          color: SpotColors.stickerBlack,
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 16,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius:
+              BorderRadius.circular(radius - SpotSizes.stickerBorder),
+          child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
+        ),
+      ),
+    );
+  }
+
+  // The target already in hand, while the selfie is being framed, with a
+  // lime check saying it is done. Inert: there is no second photo to swap it
+  // with until the selfie exists.
+  Widget _targetThumb(Uint8List bytes) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _framedPhoto(bytes, size: 96, radius: 18, angle: -0.122),
+        Positioned(
+          right: -9,
+          bottom: -9,
+          child: Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: SpotColors.bratLime,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: SpotColors.stickerBlack,
+                width: SpotSizes.stickerBorder,
+              ),
+            ),
+            child: const Icon(
+              Icons.check,
+              size: 14,
+              color: SpotColors.stickerBlack,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Optional location: a quiet pill, tap to enter or edit it.
+  Widget _locationButton() {
     final text = Theme.of(context).textTheme;
     return GestureDetector(
       onTap: _editLocation,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: SpotColors.blackBrat.withValues(alpha: _kCameraScrim),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
+          border: Border.all(
+            color: SpotColors.pureWhite.withValues(alpha: 0.3),
+          ),
         ),
         child: Row(
           mainAxisSize: .min,
           children: [
-            const Icon(Icons.place, size: 16, color: SpotColors.pureWhite),
-            const SizedBox(width: 6),
-            Text(
-              _location ?? _l10n.captureAddLocation,
-              style: text.bodySmall?.copyWith(color: SpotColors.pureWhite),
+            const Icon(
+              Icons.place_outlined,
+              size: 16,
+              color: SpotColors.violetSoft,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                _location ?? _l10n.captureAddLocation,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelLarge?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: SpotColors.textPrimary,
+                ),
+              ),
             ),
           ],
         ),
@@ -634,28 +708,36 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _location = trimmed.isEmpty ? null : trimmed);
   }
 
-  // Tappable inset on the review: the other photo, its border coloured by
-  // what it holds (lime for a selfie, violet for a spot). That border is the
-  // container background showing through the padding, so the clip can never
-  // eat it.
-  // onTap null leaves it inert, which is what the selfie CAMERA stage wants:
-  // there the inset shows the target you already shot, and there is no second
-  // photo to swap it with yet.
-  Widget _inset(Uint8List bytes, SpotIntent intent, {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 108,
-        height: 138,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: SpotColors.forIntent(intent),
-          borderRadius: BorderRadius.circular(20),
+  // The dare on the review photo: a black chip, first word lime, one line.
+  Widget _dareChip() {
+    final upper = _missionText().toUpperCase();
+    final cut = upper.indexOf(' ');
+    final first = cut < 0 ? upper : upper.substring(0, cut);
+    final rest = cut < 0 ? '' : upper.substring(cut);
+    final style = GoogleFonts.anton(
+      fontSize: 13,
+      letterSpacing: 0.26,
+      color: SpotColors.pureWhite,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: SpotColors.stickerBlack,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text.rich(
+        TextSpan(
+          style: style,
+          children: [
+            TextSpan(
+              text: first,
+              style: const TextStyle(color: SpotColors.bratLime),
+            ),
+            TextSpan(text: rest),
+          ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(17),
-          child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
-        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -687,7 +769,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       child: Column(
         mainAxisAlignment: .center,
         children: [
-          const CircularProgressIndicator(color: SpotColors.electricViolet),
+          const CircularProgressIndicator(color: SpotColors.bratLime),
           const SizedBox(height: 16),
           Text(label, style: text.bodyMedium),
         ],
@@ -695,18 +777,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Full-screen camera: panel on top, reticle centred, CTA at the bottom.
+  // Full-screen camera: bar on top, then the mission card on the target and
+  // the "now, you" sticker on the selfie, the shutter at the bottom.
   Widget _cameraBody() {
     final controller = _controller!;
     final isRear = _stage == _Stage.rear;
-    // Target screen violet, selfie screen lime, per the colour rules.
-    final intent = isRear ? SpotIntent.spot : SpotIntent.self;
-    final title = _promptTitle();
+    final text = Theme.of(context).textTheme;
     return Stack(
       fit: StackFit.expand,
       children: [
         // The gesture wraps the PREVIEW alone. Around the whole Stack it
-        // would swallow the taps of the shutter and Back sitting on top.
+        // would swallow the taps of the shutter and the bar sitting on top.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: _onZoomStart,
@@ -721,7 +802,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
             ),
           ),
         ),
-        _Crosshair(color: SpotColors.forIntent(intent)),
+        _stageShade(),
+        // The target gets a frame to aim into. The selfie gets none, a face
+        // needs no aiming help.
+        if (isRear) const _Brackets(),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -731,57 +815,58 @@ class _CaptureScreenState extends State<CaptureScreen> {
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                _header(
-                  isRear
-                      ? _headerBox(marked: title, intent: intent)
-                      : _headerBox(
-                          marked: _l10n.captureSelfieTitle,
-                          intent: intent,
+                _topBar(
+                  // Both stages carry a way out, so a player who opened the
+                  // rear camera by mistake is not stuck.
+                  leading: isRear
+                      ? _closeButton()
+                      : _roundButton(
+                          icon: Icons.chevron_left,
+                          label: _l10n.commonBack,
+                          onTap: _backFromSelfieCam,
                         ),
-                  leading: _flashButton(intent),
+                  step: isRear
+                      ? _l10n.captureStepTarget
+                      : _l10n.captureStepSelfie,
+                  trailing: _flashButton(),
                 ),
-                const Spacer(),
-                // The target already in hand, while the selfie is being
-                // framed. Inert: there is no second photo to swap it with
-                // until the selfie exists.
-                if (!isRear && _rear != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _inset(_rear!, SpotIntent.spot),
-                  ),
-                if (!isRear && _rear != null) const SizedBox(height: 16),
-                // The shutter is centred and Back sits at its right, in a
-                // Stack rather than a Row: a Row would have Back's width push
-                // the shutter off the middle of the screen, and a camera
-                // shutter that is not centred reads as misaligned.
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    _ShutterRing(
-                      onTap: _shutter,
-                      semanticLabel: isRear
-                          ? _l10n.captureShutterSpot
-                          : _l10n.captureShutterSelfie,
-                    ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      // Both stages carry it, so a player who opened the rear
-                      // camera by mistake is not stuck. Same widget as the
-                      // spot page rail, and the capture scrim rather than the
-                      // member one: it shares a screen with the panel, the
-                      // flash toggle and the location chip.
-                      child: RoundAction(
-                        icon: Icons.arrow_back,
-                        semanticLabel: _l10n.commonBack,
-                        scrim: _kCameraScrim,
-                        onTap: isRear
-                            ? () => Navigator.of(context).pop()
-                            : _backFromSelfieCam,
+                const SizedBox(height: 20),
+                if (isRear)
+                  MissionCard(text: _missionText(), fontSize: 22)
+                else
+                  Row(
+                    crossAxisAlignment: .start,
+                    children: [
+                      if (_rear != null) _targetThumb(_rear!),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 40),
+                        child: _limeSticker(_l10n.captureSelfieNow),
                       ),
+                    ],
+                  ),
+                const Spacer(),
+                if (isRear) ...[
+                  Text(
+                    _l10n.captureTargetHint,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: SpotColors.pureWhite,
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                Center(
+                  child: _Shutter(
+                    onTap: _shutter,
+                    semanticLabel: isRear
+                        ? _l10n.captureShutterSpot
+                        : _l10n.captureShutterSelfie,
+                  ),
                 ),
+                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -790,83 +875,136 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // Review (Combo success mockups): the captured photo large, the other one
-  // inset and swappable. Retake applies to whichever is large.
+  // Review: the captured photo as a card, the other one tilted over its
+  // corner and swappable. Retake applies to whichever is large.
   Widget _reviewBody() {
+    final text = Theme.of(context).textTheme;
     final selfie = _selfie;
     final showSelfie = _showSelfieBig && selfie != null;
     final big = showSelfie ? selfie : _rear!;
-    final title = _spottedTitle();
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Image.memory(big, fit: BoxFit.cover, gaplessPlayback: true),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SpotSizes.screenPadH,
-              vertical: SpotSizes.screenPadV,
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SpotSizes.screenPadH,
+          vertical: SpotSizes.screenPadV,
+        ),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            Text(
+              _l10n.captureReviewLabel.toUpperCase(),
+              style: text.labelLarge?.copyWith(
+                fontSize: 12,
+                letterSpacing: 1.68,
+                color: SpotColors.pink,
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: .stretch,
-              children: [
-                _header(
-                  _headerBox(marked: title, intent: SpotIntent.spot),
-                ),
-                const Spacer(),
-                Row(
-                  crossAxisAlignment: .end,
-                  children: [
-                    _locationChip(),
-                    const Spacer(),
-                    if (selfie != null)
-                      _inset(
-                        showSelfie ? _rear! : selfie,
-                        showSelfie ? SpotIntent.spot : SpotIntent.self,
+            const SizedBox(height: 16),
+            Expanded(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // The card stops 18 short of the Stack so the inset hangs
+                  // below it and stays inside the Stack, where it can be
+                  // tapped.
+                  Positioned.fill(
+                    bottom: 18,
+                    child: Container(
+                      padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+                      decoration: BoxDecoration(
+                        color: SpotColors.stickerBlack,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(21),
+                        child: Image.memory(
+                          big,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    right: 16,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: _dareChip(),
+                    ),
+                  ),
+                  if (selfie != null)
+                    Positioned(
+                      right: -10,
+                      bottom: 0,
+                      child: GestureDetector(
                         onTap: () =>
                             setState(() => _showSelfieBig = !_showSelfieBig),
+                        child: _framedPhoto(
+                          showSelfie ? _rear! : selfie,
+                          size: 132,
+                          radius: 22,
+                          angle: 0.122, // 7 degrees
+                        ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                // Guarded rather than assumed: the review is only reachable
-                // with a selfie in hand, and this keeps it true if a new
-                // path into it ever appears.
-                SpotButton(
-                  label: _l10n.captureShareWithCrew,
-                  onPressed: selfie == null ? null : _finish,
-                ),
-                const SizedBox(height: 12),
-                if (showSelfie)
-                  SpotButton(
-                    label: _l10n.captureRetakeSelfie,
-                    emphasis: SpotEmphasis.secondary,
-                    variant: SpotButtonVariant.outlined,
-                    onPressed: _openSelfieCam,
-                  )
-                else
-                  SpotButton(
-                    label: _l10n.captureRetakeSpot,
-                    emphasis: SpotEmphasis.secondary,
-                    variant: SpotButtonVariant.outlined,
-                    onPressed: _retakeSpot,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Flexible(child: _locationButton()),
+                if (_location == null) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    _l10n.captureOptional.toUpperCase(),
+                    style: text.labelSmall,
                   ),
+                ],
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(_l10n.captureReviewNote, style: text.bodySmall),
+            const SizedBox(height: 16),
+            // Guarded rather than assumed: the review is only reachable
+            // with a selfie in hand, and this keeps it true if a new
+            // path into it ever appears.
+            SpotButton(
+              label: _l10n.captureShare,
+              onPressed: selfie == null ? null : _finish,
+            ),
+            const SizedBox(height: 10),
+            if (showSelfie)
+              SpotButton(
+                label: _l10n.captureRetakeSelfie,
+                emphasis: SpotEmphasis.secondary,
+                variant: SpotButtonVariant.outlined,
+                onPressed: _openSelfieCam,
+              )
+            else
+              SpotButton(
+                label: _l10n.captureRetakeSpot,
+                emphasis: SpotEmphasis.secondary,
+                variant: SpotButtonVariant.outlined,
+                onPressed: _retakeSpot,
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  // Success selfy (mockup): the selfie just taken, shown large. Add keeps
-  // it, Retake shoots again, Back throws it away.
+  // The selfie just taken, shown large. Validate keeps it, Retake shoots
+  // again, the back button of the bar throws it away.
   Widget _selfieReviewBody() {
     return Stack(
       fit: StackFit.expand,
       children: [
         Image.memory(_pendingSelfie!, fit: BoxFit.cover,
             gaplessPlayback: true),
+        _stageShade(),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -876,36 +1014,29 @@ class _CaptureScreenState extends State<CaptureScreen> {
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                _header(
-                  _headerBox(
-                    marked: _l10n.captureSelfieDone,
-                    intent: SpotIntent.self,
-                    centered: true,
+                _topBar(
+                  leading: _roundButton(
+                    icon: Icons.chevron_left,
+                    label: _l10n.commonBack,
+                    onTap: _discardSelfie,
+                  ),
+                  step: _l10n.captureStepSelfie,
+                ),
+                const SizedBox(height: 20),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _limeSticker(
+                    _l10n.captureSelfieDone.replaceAll('*', ''),
                   ),
                 ),
                 const Spacer(),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SpotButton(
-                        label: _l10n.commonBack,
-                        emphasis: SpotEmphasis.system,
-                        variant: SpotButtonVariant.text,
-                        onPressed: _discardSelfie,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SpotButton(
-                        label: _l10n.captureRetake,
-                        emphasis: SpotEmphasis.secondary,
-                        variant: SpotButtonVariant.outlined,
-                        onPressed: _openSelfieCam,
-                      ),
-                    ),
-                  ],
+                SpotButton(
+                  label: _l10n.captureRetake,
+                  emphasis: SpotEmphasis.secondary,
+                  variant: SpotButtonVariant.outlined,
+                  onPressed: _openSelfieCam,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 SpotButton(
                   // "Add" read as one more optional step, which the selfie
                   // stopped being on 19 Aug. It confirms a shot now.
@@ -925,7 +1056,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // spinner that never resolves.
   Widget _cameraErrorBody(String message) {
     final text = Theme.of(context).textTheme;
-    final title = _promptTitle();
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -935,9 +1065,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
-            _header(
-              _headerBox(marked: title, intent: SpotIntent.spot),
-            ),
+            _topBar(leading: _closeButton()),
+            const SizedBox(height: 20),
+            MissionCard(text: _missionText(), fontSize: 22),
             const Spacer(),
             Text(message, style: text.bodyMedium, textAlign: TextAlign.center),
             const SizedBox(height: 24),
@@ -964,13 +1094,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   : SpotButtonVariant.filled,
               onPressed: _retryCamera,
             ),
-            const SizedBox(height: 12),
-            SpotButton(
-              label: _l10n.commonBack,
-              emphasis: SpotEmphasis.system,
-              variant: SpotButtonVariant.text,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
           ],
         ),
       ),
@@ -979,7 +1102,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   Widget _sampleBody() {
     final text = Theme.of(context).textTheme;
-    final title = _promptTitle();
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -989,9 +1111,12 @@ class _CaptureScreenState extends State<CaptureScreen> {
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
-            _header(
-              _headerBox(marked: title, intent: SpotIntent.spot),
+            _topBar(
+              leading: _closeButton(),
+              step: _l10n.captureStepTarget,
             ),
+            const SizedBox(height: 20),
+            MissionCard(text: _missionText(), fontSize: 22),
             const Spacer(),
             Text(
               _l10n.captureNoCamera,
@@ -1008,44 +1133,27 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 }
 
-// The shutter, on both camera stages. A plain ring, the shape every camera
-// app on a phone already uses, in place of the full-width "Spot it" CTA that
-// was there until 23 Aug: a labelled button at the bottom of a camera reads
-// as a form to submit rather than as a trigger to press.
-//
-// Black at low opacity over a blur rather than a solid colour. A white ring
-// disappears on a bright sky and a black one on a night shot, but a blurred
-// disc of the photo's own colours separates from the photo either way, which
-// is what makes it readable without putting a brand colour on a control that
-// belongs to the camera and not to the game.
+// The shutter, on both camera stages: a lime ring around a lime disc with a
+// black border, per the Mix 3 canvas. It REVERSES the white blurred ring of
+// 24 Aug, DESIGN.md: lime carries its own contrast on a dark frame and the
+// black border holds it on a bright one.
 //
 // The touch target is the full 100 square, deliberately larger than the ring
 // it draws: the shutter is pressed one-handed, at arm's length, often while
 // aiming, and it is the only control on the screen that a missed tap costs
 // a shot.
-class _ShutterRing extends StatelessWidget {
-  const _ShutterRing({required this.onTap, required this.semanticLabel});
+class _Shutter extends StatelessWidget {
+  const _Shutter({required this.onTap, required this.semanticLabel});
 
   final VoidCallback onTap;
   final String semanticLabel;
 
   static const double _target = 100;
-  static const double _diameter = 84;
-  static const double _stroke = 6;
+  static const double _diameter = 92;
+  static const double _disc = 68;
 
   @override
   Widget build(BuildContext context) {
-    // Outer circle minus inner circle, evenOdd, so the blur applies to the
-    // ring alone and the middle stays the untouched camera preview.
-    final ring = Path()
-      ..addOval(Rect.fromCircle(
-          center: const Offset(_diameter / 2, _diameter / 2),
-          radius: _diameter / 2))
-      ..addOval(Rect.fromCircle(
-          center: const Offset(_diameter / 2, _diameter / 2),
-          radius: _diameter / 2 - _stroke))
-      ..fillType = PathFillType.evenOdd;
-
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -1056,15 +1164,23 @@ class _ShutterRing extends StatelessWidget {
           width: _target,
           height: _target,
           child: Center(
-            child: SizedBox(
+            child: Container(
               width: _diameter,
               height: _diameter,
-              child: ClipPath(
-                clipper: _RingClipper(ring),
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                  child: ColoredBox(
-                    color: SpotColors.pureWhite.withValues(alpha: 0.7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: SpotColors.bratLime, width: 4),
+              ),
+              child: Container(
+                width: _disc,
+                height: _disc,
+                decoration: BoxDecoration(
+                  color: SpotColors.bratLime,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: SpotColors.stickerBlack,
+                    width: SpotSizes.stickerBorder,
                   ),
                 ),
               ),
@@ -1076,64 +1192,60 @@ class _ShutterRing extends StatelessWidget {
   }
 }
 
-class _RingClipper extends CustomClipper<Path> {
-  const _RingClipper(this.path);
-
-  final Path path;
-
-  @override
-  Path getClip(Size size) => path;
-
-  @override
-  bool shouldReclip(_RingClipper oldClipper) => oldClipper.path != path;
-}
-
-// The reticle from the Capture / Selfy mockups: a thin cross in the screen
-// colour, violet on the target and lime on the selfie.
-class _Crosshair extends StatelessWidget {
-  const _Crosshair({required this.color});
-
-  final Color color;
+// The aiming frame of the target stage: four lime corners around the middle
+// of the screen, replacing the thin cross.
+class _Brackets extends StatelessWidget {
+  const _Brackets();
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
+    return const IgnorePointer(
       child: Center(
         child: SizedBox(
-          width: 150,
-          height: 150,
-          child: CustomPaint(painter: _CrosshairPainter(color: color)),
+          width: 240,
+          height: 240,
+          child: CustomPaint(painter: _BracketsPainter()),
         ),
       ),
     );
   }
 }
 
-class _CrosshairPainter extends CustomPainter {
-  const _CrosshairPainter({required this.color});
+class _BracketsPainter extends CustomPainter {
+  const _BracketsPainter();
 
-  final Color color;
+  static const double _arm = 44;
+  static const double _radius = 14;
+  static const double _stroke = 4;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
-    canvas.drawLine(
-      Offset(size.width / 2, 0),
-      Offset(size.width / 2, size.height),
-      paint,
-    );
-    canvas.drawLine(
-      Offset(0, size.height / 2),
-      Offset(size.width, size.height / 2),
-      paint,
-    );
+      ..color = SpotColors.bratLime
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke;
+    // One corner, the top left, drawn on the middle of its stroke, then
+    // mirrored into the three others.
+    const h = _stroke / 2;
+    final corner = Path()
+      ..moveTo(h, _arm)
+      ..lineTo(h, _radius)
+      ..arcToPoint(
+        const Offset(_radius, h),
+        radius: const Radius.circular(_radius - h),
+      )
+      ..lineTo(_arm, h);
+    for (final (sx, sy) in const [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)]) {
+      canvas.save();
+      canvas.translate(sx > 0 ? 0 : size.width, sy > 0 ? 0 : size.height);
+      canvas.scale(sx, sy);
+      canvas.drawPath(corner, paint);
+      canvas.restore();
+    }
   }
 
   @override
-  bool shouldRepaint(_CrosshairPainter oldDelegate) =>
-      color != oldDelegate.color;
+  bool shouldRepaint(_BracketsPainter oldDelegate) => false;
 }
 
 // Sample photo generated for the simulator: a colour block with a lime
