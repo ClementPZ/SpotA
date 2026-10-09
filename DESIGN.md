@@ -29,6 +29,39 @@ uppercase: each screen's title will do it when its brick lands. The zigzag under
 the titles stays until then. The splash still writes TikTok Sans in
 [splash.dart](lib/screens/splash.dart), it goes with its own brick.
 
+## Mix 3 capture, 9 Oct
+
+Brick 4, [capture.dart](lib/screens/capture.dart), off the canvas boards
+"Capture, cible", "Capture, selfie" and "Capture review". Four things here
+**reverse** a call written further down, so putting the old one back undoes a
+decision:
+
+- **The step pill says which camera is open**, "1 of 2 · the target" then
+  "2 of 2 · you", not the accent colour of the title. The translucent title
+  panel, its zigzag and the brand badge are gone from every capture stage.
+- **The shutter is lime**, a lime ring around a lime disc with a black border,
+  not the white blurred ring of 24 Aug.
+- **Lime corner brackets replace the thin cross**, on the target only. The
+  selfie stage has no aiming frame.
+- **The review is a card on the dark ground**, not a full screen photo: the
+  dare on a black chip, the other photo tilted over the corner, still tap to
+  swap.
+
+Back and close moved to a round button in the top bar, left. On the selfie
+review that button throws the selfie away, so the old Back text button is gone.
+The target stage shows the dare on a `MissionCard`, the selfie stage a lime
+"Now, you." sticker and the target as a tilted thumbnail with a check.
+
+**Kept although the canvas does not draw them**: the flash toggle, top right,
+lime when armed on both stages, and the retake label naming the photo it
+retakes ("Retake spot", "Retake selfy"), since the swap decides which one.
+**Drawn and not built**: the flip camera button on the selfie stage, the selfie
+is front camera only.
+
+Seen on the simulator: the sample screen, the selfie review, the review and
+its swap. **Not seen**: both camera stages, so the bar over a live preview, the
+brackets, the shutter and the selfie stage. Device only.
+
 ## Two colour tokens, two different questions
 
 Both live in [theme.dart](lib/theme.dart), and they are the only names for
