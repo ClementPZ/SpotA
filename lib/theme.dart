@@ -177,6 +177,14 @@ ThemeData spotTheme() {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: SpotColors.background,
+    // A dialog title took the dark ink of a headline and vanished on the
+    // dark card. Anton, white, like every other title.
+    dialogTheme: DialogThemeData(
+      titleTextStyle: GoogleFonts.anton(
+        fontSize: 24,
+        color: SpotColors.white,
+      ),
+    ),
     // The age gate switch on Register, and any switch added later.
     switchTheme: SwitchThemeData(
       thumbColor: const WidgetStatePropertyAll(SpotColors.white),

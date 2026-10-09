@@ -1,11 +1,13 @@
 // Smoke test: the app builds, the splash shows, then it routes to onboarding
 // (Supabase is not initialized in test, so the fallback is Invitation).
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spota/main.dart';
 import 'package:spota/screens/invitation.dart';
 import 'package:spota/screens/splash.dart';
+import 'package:spota/theme.dart';
 
 void main() {
   testWidgets('SpotAApp builds and routes to onboarding',
@@ -34,5 +36,36 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(InvitationScreen), findsOneWidget);
+  });
+
+  testWidgets('a dialog title is white, not the dark ink of a headline',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: spotTheme(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const AlertDialog(title: Text('Delete?')),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    final style = tester
+        .widget<DefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.text('Delete?'),
+                matching: find.byType(DefaultTextStyle),
+              )
+              .first,
+        )
+        .style;
+    expect(style.color, SpotColors.white);
   });
 }
