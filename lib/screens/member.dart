@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show consolidateHttpClientResponseBytes;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
 import '../l10n/app_localizations.dart';
@@ -302,6 +305,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   bool _busy = false;
   // The thread, closed by default so it never covers the photo on arrival.
   bool _showComments = false;
+  // The share sheet is being prepared, the photo is on its way down.
+  bool _sharing = false;
   // The rail's More button, open: the actions wear their names and delete
   // shows beside the dots. Closed by default, a photo first.
   bool _expanded = false;
@@ -493,6 +498,42 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       ),
     );
     if (ok == true) await _delete();
+  }
+
+  // Opens the iOS share sheet with the photo on screen, spot or selfie, as a
+  // file: the sheet takes a path, and the photo only lives behind a signed
+  // URL. Own spots only, see _actionRail.
+  Future<void> _share() async {
+    if (_sharing) return;
+    final m = widget.member;
+    final url = _showSelfie ? m.selfieUrl! : m.spotUrl;
+    final size = MediaQuery.sizeOf(context);
+    setState(() => _sharing = true);
+    try {
+      final client = HttpClient();
+      final request = await client.getUrl(Uri.parse(url));
+      final response = await request.close();
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}');
+      }
+      final bytes = await consolidateHttpClientResponseBytes(response);
+      client.close();
+      final file = File(
+        '${Directory.systemTemp.path}/spot-${m.id}-${_showSelfie ? 'selfie' : 'spot'}.jpg',
+      );
+      await file.writeAsBytes(bytes);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          // Required on iPad, ignored on iPhone.
+          sharePositionOrigin: Rect.fromLTWH(size.width / 2, size.height / 2, 1, 1),
+        ),
+      );
+    } catch (e) {
+      if (mounted) _snack(_l10n.memberShareFailed('$e'));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   Future<void> _delete() async {
@@ -838,6 +879,19 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         ),
         44,
       ),
+      // The iOS share sheet, on my own spot only: a spot photo is the crew's,
+      // so a player can send their own out and not somebody else's.
+      if (widget.isMine)
+        _grow(
+          _RailButton(
+            size: 50,
+            icon: Icons.ios_share,
+            label: l10n.memberActionShare,
+            shownLabel: _expanded ? l10n.memberActionShare : null,
+            onTap: _sharing ? null : _share,
+          ),
+          50,
+        ),
       // The private bookmark, off behind kFavoritesEnabled.
       if (kFavoritesEnabled)
         _grow(

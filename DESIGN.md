@@ -122,6 +122,12 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   positioned layer and tested every tap against its own box at the top left of
   the screen, so each tap fell through to the dim and closed it. The follower
   is the outermost widget now, [member.dart](lib/screens/member.dart).
+- **Share is a rail button on my own spot**, Clement's call of 10 Oct: an
+  iOS share icon between More and react that opens the **standard iOS share
+  sheet** with the photo on screen, spot or selfie, as a JPEG file. Own spots
+  only, since a spot photo belongs to the crew and a player sends out their
+  own. This is a plain photo share, **not the drawn share card**, which stays
+  unbuilt: no board draws it and the photo carries no dare or frame yet.
 - **The rail has real sizes and one centre line**: react 70, thread 58, close
   and More 44, each padded so its icon sits on the 70 wide column's centre,
   open or closed. **The selfie thumbnail has a violet edge**, 4 wide, the black
@@ -387,7 +393,9 @@ same sticker** over the app's dark ground, with the word "Spot" above it in
 white: the lime screen shrinks into the sticker's own lime dot, which bounces,
 rings and throws the five emoji. The old black "a" with the lime pin is gone
 from the icon and the opening, [pin_path.dart](lib/pin_path.dart) is now
-unused and left in place. The text below is the history of the first reveal.
+unused and left in place. **The emoji thrown out are fanned with the heart
+eyes in the middle**, the one that flies highest. The text below is the
+history of the first reveal.
 
 **9 Oct night, the burst.** Clement's pick of three. The beat is **1.5 s**,
 up from 1 s, tap to skip kept. The lime reveal now takes the first 55 percent
