@@ -74,11 +74,11 @@ class SpotTile extends StatelessWidget {
                   // so both badges show even though the frame renders a
                   // single one.
                   if (spot.isTopSpot) ...[
-                    _distinctionChip(SpotDistinction.topSpot, text),
+                    _distinctionBadge(SpotDistinction.topSpot),
                     const SizedBox(height: 4),
                   ],
                   if (spot.isFirstSpot) ...[
-                    _distinctionChip(SpotDistinction.firstSpot, text),
+                    _distinctionBadge(SpotDistinction.firstSpot),
                   ],
                 ],
               ),
@@ -135,29 +135,20 @@ class SpotTile extends StatelessWidget {
     );
   }
 
-  Widget _chip(String label, Color bg, TextTheme text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: text.bodySmall?.copyWith(
-          color: SpotColors.blackBrat,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
   // Distinction badge: label and colour both come from tokens, and it is
-  // the same colour the frame wears.
-  Widget _distinctionChip(SpotDistinction d, TextTheme text) => _chip(
-        SpotDistinctions.labelFor(d)!,
-        SpotDistinctions.colorFor(d)!,
-        text,
+  // the same colour the frame wears. TOP SPOT is the round pink pastille,
+  // two lines, tilted 12 degrees; 1ST SPOT is the lime label, tilted 9.
+  Widget _distinctionBadge(SpotDistinction d) {
+    final label = SpotDistinctions.labelFor(d)!;
+    final color = SpotDistinctions.colorFor(d)!;
+    if (d == SpotDistinction.topSpot) {
+      return SpotSticker(
+        label: label.replaceFirst(' ', '\n'),
+        color: color,
+        angle: 0.21,
+        circle: true,
       );
-
+    }
+    return SpotSticker(label: label, color: color);
+  }
 }

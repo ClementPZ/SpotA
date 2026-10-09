@@ -4,6 +4,31 @@ How Spot a looks and why. The calls that are settled, and the ones that are
 not. Product in [SPEC.md](SPEC.md), current state in [HANDOFF.md](HANDOFF.md),
 build and run in [README.md](README.md), languages in [I18N.md](I18N.md).
 
+## Mix 3 foundations, 9 Oct
+
+Brick 1 of the redesign, in [theme.dart](lib/theme.dart) and the badge in
+[spot_tile.dart](lib/widgets/spot_tile.dart). The kit is the canvas page "Mix 3".
+Three calls of Clement's, each one **reversing** a rule written above:
+
+- **CTA labels uppercase**, see "Every CTA" below.
+- **The secondary CTA is a white outline**, no longer violet. Any violet button
+  from before is now that outline, filled or outlined.
+- **TOP SPOT is sticker black text on pink**, not white as the kit draws it:
+  white measured about 3.3:1 at that size, black about 6:1.
+
+What changed: the ground is `#121014` and cards `#1A1720` instead of pure black,
+Anton for titles, Space Grotesk for text and buttons, Work Sans for the capital
+labels (`labelSmall`). The primary CTA is lime with a black 3 border, radius 26,
+height 56; the quiet one is a 1 point hairline, radius 22, height 44. 1ST SPOT is
+a lime tilted label, TOP SPOT a round pink pastille, one frame per spot with TOP
+SPOT winning. `SpotSticker` and `MissionCard` exist and are used by the next
+bricks, only the sticker is on a screen yet.
+
+**Anton has one weight**, so titles are not w800 any more, and a font cannot
+uppercase: each screen's title will do it when its brick lands. The zigzag under
+the titles stays until then. The splash still writes TikTok Sans in
+[splash.dart](lib/screens/splash.dart), it goes with its own brick.
+
 ## Two colour tokens, two different questions
 
 Both live in [theme.dart](lib/theme.dart), and they are the only names for
@@ -14,7 +39,7 @@ hue 72).
 - `SpotIntent { spot, self, system }`, violet / lime / white,
   [theme.dart:15](lib/theme.dart:15). Accents only: prompt banner, crosshairs,
   inset frames, distinctions. It answers "what is this about".
-- `SpotEmphasis { primary, secondary, system }`, lime / violet / white,
+- `SpotEmphasis { primary, secondary, system }`, lime / white outline / white,
   [theme.dart:23](lib/theme.dart:23). `SpotButton` takes this and nothing else,
   default `primary`. It answers "how loud is this".
 
@@ -287,8 +312,10 @@ unreachable once a device has one, so a tester could never hold two.
 - **"Let's go" and "Join" stay English in all three languages.** They are
   brand phrases, not system labels, and this dialog is Clement's tool.
 
-**Every CTA is sentence case**, first letter up and the rest down. Only
-"go spot it" broke it, lowercase since the design review in `5e2b7d3`.
+**Primary and secondary CTAs are uppercase since 9 Oct**, Clement's call, off
+the Mix 3 kit ("SPOT IT"). It **reverses** the sentence case rule held until
+then, so going back to "Spot it" undoes a decision. `SpotButton` does it
+itself, callers pass the label as written. The quiet CTA keeps sentence case.
 
 ## One round button, two screens
 
