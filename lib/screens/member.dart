@@ -1432,26 +1432,23 @@ class _ReactionArcState extends State<_ReactionArc>
   OverlayEntry? _entry;
 
   static const double _trigger = 56;
-  static const double _item = 58;
-  // Anything below this is as tight as three reactions sat. Growing past it
-  // is what lets five sit no closer together, see _radius.
-  static const double _minRadius = 72;
-  // Due left to due up, a quarter turn. The thread button sits right below
-  // this slot and the open photo runs on above it, so the arc opens the one
-  // way that neither fights a neighbour nor gets painted over by one:
-  // everything the arc draws lands above or level with the trigger, never
-  // below it.
-  static const double _spanDegrees = 90;
+  // The tray opens to the LEFT of the trigger, level with it, a black pill
+  // holding the five choices side by side. Close, so a thumb that just
+  // pressed the trigger reaches every one without moving, and the whole row
+  // fits a narrow phone beside the rail.
+  static const double _item = 46;
+  static const double _trayGap = 6;
+  static const double _trayPad = 10;
   // Fraction of the open duration each later icon waits before its own
-  // entrance starts, the "slight stagger".
-  static const double _staggerStep = 0.12;
-  // The Overlay box the arc is positioned inside, anchored by its
-  // bottom-right corner offset (_followerPad, _followerPad) from the
-  // trigger's centre. Generous on purpose: it has to clear the full radius
-  // a five-reaction arc needs (see _radius) plus half an icon and a ghost's
-  // drift on every side.
-  static const double _followerBox = 320;
-  static const double _followerPad = 64;
+  // entrance starts, the "slight stagger", nearest the trigger first.
+  static const double _staggerStep = 0.1;
+  // The Overlay box the tray is positioned inside. The trigger's centre sits
+  // at (_cx, _cy) in it, and every pixel the tray draws has to be INSIDE the
+  // box, or it paints but never takes a tap, see the LayerLink comment above.
+  static const double _boxW = 380;
+  static const double _boxH = 100;
+  static const double _cx = 340;
+  static const double _cy = 50;
 
   @override
   void didUpdateWidget(_ReactionArc oldWidget) {
@@ -1490,9 +1487,10 @@ class _ReactionArcState extends State<_ReactionArc>
   }
 
   // A drop: the toggle itself is unchanged _toggleReaction plumbing, plus
-  // the physical confirmation session 10 asks for. The arc folds itself
-  // away on a short delay of its own rather than racing the landing to the
-  // eye, so the drop is seen and felt first, done when in V2.md session 10.
+  // the physical confirmation session 10 asks for. The tray STAYS OPEN: a
+  // player can drop several reactions on one spot, and closing after each
+  // one made them reopen it every time. The cross, or a tap on the dim,
+  // closes it.
   void _drop(int index, String emoji) {
     widget.onReact(emoji);
     HapticFeedback.lightImpact();
@@ -1508,34 +1506,6 @@ class _ReactionArcState extends State<_ReactionArc>
     // See _toggleOpen: the entry does not rebuild on its own just because
     // this State did.
     _entry?.markNeedsBuild();
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (!mounted || _landing != landing) return;
-      setState(() => _isOpen = false);
-      _entry?.markNeedsBuild();
-      _open.reverse();
-    });
-  }
-
-  // Angle for item `index` of `count`, standard maths convention (0 is due
-  // right, increasing anticlockwise). Spread evenly across _spanDegrees,
-  // centred so a single reaction would sit due left.
-  static double _angle(int index, int count) {
-    if (count <= 1) return math.pi;
-    final span = _spanDegrees * math.pi / 180;
-    final step = span / (count - 1);
-    return math.pi - step * index;
-  }
-
-  // Grows with the count so five reactions land no closer together than
-  // three did: an arc buys that headroom by spending more RADIUS, never by
-  // spending the vertical room the rows above and below this slot do not
-  // have.
-  static double _radius(int count) {
-    if (count <= 1) return _minRadius;
-    final span = _spanDegrees * math.pi / 180;
-    final step = span / (count - 1);
-    const minChord = _item + 10;
-    return math.max(_minRadius, (minChord / 2) / math.sin(step / 2));
   }
 
   // One or two small copies drifting outward and fading, the physical
@@ -1555,11 +1525,9 @@ class _ReactionArcState extends State<_ReactionArc>
     ];
   }
 
-  // One choice: a white disc, the emoji, the crew's count on its corner. A
-  // small fixed tilt per slot, so the burst reads as thrown rather than
-  // ruled.
+  // One choice: a round chip on the black tray, the emoji, the crew's count
+  // on its corner. Lime ringed and tinted when I already dropped it.
   Widget _disc(int index, String emoji) {
-    const tilts = [-0.105, 0.087, -0.07, 0.122, -0.087];
     final mine = widget.activeReactions.contains(emoji);
     final count = widget.counts[emoji] ?? 0;
     return Semantics(
@@ -1568,49 +1536,42 @@ class _ReactionArcState extends State<_ReactionArc>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _drop(index, emoji),
-        child: Transform.rotate(
-          angle: tilts[index % tilts.length],
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: _item,
-                height: _item,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: SpotColors.pureWhite,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: mine ? SpotColors.bratLime : SpotColors.stickerBlack,
-                    width: SpotSizes.stickerBorder,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x73000000),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: _item,
+              height: _item,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: mine
+                    ? SpotColors.bratLime.withValues(alpha: 0.28)
+                    : SpotColors.pureWhite.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: mine ? SpotColors.bratLime : Colors.transparent,
+                  width: 2,
                 ),
-                child: Text(emoji, style: const TextStyle(fontSize: 29)),
               ),
-              if (count > 0)
-                Positioned(
-                  top: -8,
-                  right: -8,
-                  child: _CountBadge('$count', lime: false),
-                ),
-            ],
-          ),
+              child: Text(emoji, style: const TextStyle(fontSize: 26)),
+            ),
+            if (count > 0)
+              Positioned(
+                top: -6,
+                right: -6,
+                child: _CountBadge('$count', lime: false),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _arcItem(int index, int count, double radius) {
+  // One slot of the tray. It pops in on the open clock, the one nearest the
+  // trigger first, and a drop makes it swell and shed two small ghosts.
+  Widget _arcItem(int index, int count) {
     final emoji = widget.emojis[index];
-    final angle = _angle(index, count);
-    final staggerStart = (index * _staggerStep).clamp(0.0, 0.85);
+    final staggerStart = ((count - 1 - index) * _staggerStep).clamp(0.0, 0.85);
     final entrance = CurvedAnimation(
       parent: _open,
       curve: Interval(staggerStart, 1, curve: Curves.easeOutBack),
@@ -1622,37 +1583,25 @@ class _ReactionArcState extends State<_ReactionArc>
     return AnimatedBuilder(
       animation: Listenable.merge([entrance, ?landing]),
       builder: (context, child) {
-        // Unclamped: easeOutBack briefly pushes this past 1, the burst's
-        // own overshoot on the way out and, played backwards, on the way
-        // in when the arc closes.
+        // Unclamped: easeOutBack briefly pushes this past 1, the pop's own
+        // overshoot on the way out and, played backwards, on the way in.
         final raw = entrance.value;
         final bump = landing == null
             ? 1.0
-            : 1 + 0.55 * math.sin(landing.value * math.pi);
-        // -sin, not sin: `_angle` is standard maths convention (y up),
-        // screen coordinates grow downward, so the vertical component has
-        // to flip or "due up" draws due down, straight at the thread button
-        // this arc is built to clear.
-        final dx = math.cos(angle) * radius * raw;
-        final dy = -math.sin(angle) * radius * raw;
-        const half = _item / 2;
-        return Positioned(
-          left: _followerBox - _followerPad - half + dx,
-          top: _followerBox - _followerPad - half + dy,
+            : 1 + 0.45 * math.sin(landing.value * math.pi);
+        return SizedBox(
           width: _item,
           height: _item,
-          child: Opacity(
-            opacity: raw.clamp(0.0, 1.0),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                if (landing != null) ..._ghosts(emoji, landing),
-                // The icon grows past its resting size then settles back,
-                // separate from the ghosts so only the icon itself pops.
-                Transform.scale(scale: raw * bump, child: child),
-              ],
-            ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (landing != null) ..._ghosts(emoji, landing),
+              Opacity(
+                opacity: raw.clamp(0.0, 1.0),
+                child: Transform.scale(scale: raw * bump, child: child),
+              ),
+            ],
           ),
         );
       },
@@ -1724,8 +1673,9 @@ class _ReactionArcState extends State<_ReactionArc>
   // widget ever measuring anything by hand.
   Widget _follower() {
     final count = widget.emojis.length;
-    final radius = _radius(count);
-    const centre = _followerBox - _followerPad;
+    final trayWidth =
+        count * _item + (count - 1) * _trayGap + 2 * _trayPad;
+    final trayLeft = _cx - _trigger / 2 - 10 - trayWidth;
     return IgnorePointer(
       ignoring: !_isOpen,
       child: CompositedTransformFollower(
@@ -1735,18 +1685,47 @@ class _ReactionArcState extends State<_ReactionArc>
         // which the Overlay does not let it choose. The real shift lives in
         // `offset`, computed by hand.
         followerAnchor: Alignment.topLeft,
-        offset: const Offset(-centre, -centre),
+        offset: const Offset(-_cx, -_cy),
         child: SizedBox(
-          width: _followerBox,
-          height: _followerBox,
+          width: _boxW,
+          height: _boxH,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              for (var i = 0; i < count; i++) _arcItem(i, count, radius),
+              Positioned(
+                left: trayLeft,
+                top: _cy - (_item + 2 * 8) / 2,
+                child: FadeTransition(
+                  opacity: _open,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _trayPad,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: SpotColors.stickerBlack,
+                      borderRadius: BorderRadius.circular(40),
+                      border: Border.all(
+                        color: SpotColors.pureWhite,
+                        width: SpotSizes.stickerBorder,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: .min,
+                      children: [
+                        for (var i = 0; i < count; i++) ...[
+                          if (i > 0) const SizedBox(width: _trayGap),
+                          _arcItem(i, count),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               // The trigger again, above the dim, as the cross that closes.
               Positioned(
-                left: centre - _trigger / 2,
-                top: centre - _trigger / 2,
+                left: _cx - _trigger / 2,
+                top: _cy - _trigger / 2,
                 child: FadeTransition(
                   opacity: _open,
                   child: GestureDetector(

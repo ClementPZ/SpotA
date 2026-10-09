@@ -57,6 +57,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   int? _crewSize;
   // Free spots already taken today, against kFreeSpotsPerDay.
   int _freeSpotsUsed = 0;
+  // False until the count was actually read, and again after a failed load.
+  // An unread count is not zero: it offered a free spot past the daily cap.
+  bool _freeSpotsKnown = false;
   // Drives the first-spotter panel's second CTA. Starts true so the offer
   // never flashes at a player who already granted the reminder.
   bool _remindersOn = true;
@@ -119,12 +122,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _topSpotIds = results[1] as Set<String>;
       spots = results[2] as List<MemberSpot>;
       _freeSpotsUsed = results[3] as int;
+      _freeSpotsKnown = true;
       final size = results[4] as int;
       _crewSize = size < 0 ? null : size;
       _hasMore = spots.length == _pageSize;
     } catch (e) {
       // Network error: show an empty list, pull to refresh to retry.
       debugPrint('[feed] load failed: $e');
+      _freeSpotsKnown = false;
     }
     if (!mounted) return;
     setState(() {
@@ -692,10 +697,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               // Capped at kFreeSpotsPerDay, see config. PRIMARY: it is the one
               // thing this page lets you make, and the crew card above sends a
               // message rather than opening a camera.
+              // Until the count has been read the button offers nothing: a
+              // failed load turns it into a retry, never a free spot.
               SpotButton(
-                label: _freeSpotLabel,
-                onPressed:
-                    _freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot,
+                label: _freeSpotsKnown
+                    ? _freeSpotLabel
+                    : (_loading ? '...' : l10n.commonRetry),
+                onPressed: !_freeSpotsKnown
+                    ? (_loading ? null : _refresh)
+                    : (_freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot),
               ),
               const SizedBox(height: 12),
               // The crew page is where a player lands every day after
