@@ -140,6 +140,7 @@
   "memberCommentEmpty": "Pas encore de commentaire.",
   "memberCommentBlocked": "Ce mot n'est pas autorisé ici.",
   "memberCommentPost": "Publier le commentaire",
+  "memberCommentCancelEdit": "Annuler la modification",
   "memberCommentDelete": "Supprimer le commentaire",
   "memberCommentPostFailed": "Commentaire raté : {error}",
   "memberCommentDeleteFailed": "Suppression ratée : {error}",

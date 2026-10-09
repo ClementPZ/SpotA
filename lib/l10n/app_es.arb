@@ -140,6 +140,7 @@
   "memberCommentEmpty": "Todavía no hay comentarios.",
   "memberCommentBlocked": "Esa palabra no está permitida aquí.",
   "memberCommentPost": "Publicar comentario",
+  "memberCommentCancelEdit": "Cancelar la edición",
   "memberCommentDelete": "Eliminar comentario",
   "memberCommentPostFailed": "Comentario fallido: {error}",
   "memberCommentDeleteFailed": "Eliminación fallida: {error}",

@@ -257,6 +257,16 @@ class _CommentOverlayState extends State<CommentOverlay> {
                 ),
               ),
               const SizedBox(width: 10),
+              // The way out of an edit without saving, right beside send.
+              if (_editing != null) ...[
+                _BarButton(
+                  icon: Icons.close,
+                  label: l10n.memberCommentCancelEdit,
+                  lime: false,
+                  onTap: widget.busy ? null : _stopEditing,
+                ),
+                const SizedBox(width: 10),
+              ],
               _BarButton(
                 // A check while a comment of mine is being rewritten, the
                 // plane for a new one.

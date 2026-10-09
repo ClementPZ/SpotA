@@ -773,7 +773,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // One section per day: "Today" or the date, that day's prompt, then its
-  // spots as full width cards, prompt spots and free spots mixed together.
+  // spots as a grid two cards wide, prompt spots and free spots mixed together.
   List<Widget> _sections(TextTheme text) {
     final order = <String>[];
     final byDate = <String, List<MemberSpot>>{};
@@ -823,15 +823,29 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             ],
           ),
         ),
-        for (final spot in byDate[date]!)
+        // Two cards a row. An odd last card leaves its right half empty
+        // rather than stretching across it.
+        for (var i = 0; i < byDate[date]!.length; i += 2)
           Padding(
             padding: const EdgeInsets.only(bottom: 20),
-            child: SpotTile(
-              spot: spot,
-              favorite: _favorites.contains(spot.id),
-              onTap: () => _openMember(spot),
-              photoHeight: 186,
-              showFooter: true,
+            child: Row(
+              crossAxisAlignment: .start,
+              children: [
+                for (var j = i; j < i + 2; j++) ...[
+                  if (j > i) const SizedBox(width: 18),
+                  Expanded(
+                    child: j < byDate[date]!.length
+                        ? SpotTile(
+                            spot: byDate[date]![j],
+                            favorite: _favorites.contains(byDate[date]![j].id),
+                            onTap: () => _openMember(byDate[date]![j]),
+                            photoHeight: 200,
+                            showFooter: true,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
             ),
           ),
         // FIRST SPOTTER ONLY, which reverses the 21 Aug call that had the

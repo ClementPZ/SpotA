@@ -527,8 +527,6 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     // The large photo and the thumbnail, swappable.
     final bigUrl = _showSelfie ? m.selfieUrl! : m.spotUrl;
     final otherUrl = _showSelfie ? m.spotUrl : m.selfieUrl;
-    // The screen takes the colour of whatever it shows large.
-    final frame = _showSelfie ? SpotColors.bratLime : SpotColors.electricViolet;
 
     return Scaffold(
       body: Stack(
@@ -554,14 +552,6 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 child: _spotLayer(m, otherUrl),
               ),
             ),
-          // The frame, over everything and deaf to touch.
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border.all(color: frame, width: 6),
-              ),
-            ),
-          ),
         ],
       ),
     );

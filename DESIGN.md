@@ -78,8 +78,10 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   not on this page any more**, it does not fit beside a title, it stays on
   Today. The long press that opens the crew switcher is on the logo and the
   title.
-- **One card per row, not a grid of two.** A card is the target in a black
-  sticker frame, 186 high, the selfie as a tilted thumbnail off its top left
+- **A grid two cards wide**, Clement's call of 9 Oct night, **reversing** the
+  one card per row of the first Mix 3 pass. An odd last card leaves its right
+  half empty. A card is the target in a black
+  sticker frame, 200 high, the selfie as a tilted thumbnail off its top left
   corner, TOP SPOT and 1ST SPOT as stickers off its top right. **No coloured
   frame round a distinguished spot any more**, the sticker says it.
 - Under a card, what the crew did with it: one chip with the emoji it took
@@ -89,9 +91,11 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   in capitals on the right.
 
 **The spot page.**
-- **A coloured frame runs round the screen**, violet on the spot and lime on
-  the selfie. The title panel, the zigzag and the brand badge are gone. The
-  owner's name is on a sticker, lime on the spot and violet on the selfie.
+- **No frame runs round the screen any more**, Clement's call of 9 Oct night,
+  **reversing** the violet on the spot and lime on the selfie that the canvas
+  drew: the violet border belongs to the opening alone. The title panel, the
+  zigzag and the brand badge are gone. The owner's name is on a sticker, lime
+  on the spot and violet on the selfie.
 - **The other photo is a tilted thumbnail, top left**, with a lime swap badge,
   no longer an inset at the bottom.
 - **Every action is one column, bottom right**: react, the thread, then delete
@@ -109,7 +113,9 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   "Author", a chip at each change of day, the time behind each line. Mine are
   violet, right. A dark band on top carries the way back, another at the
   bottom the typing bar. Still no scrim over the photo between the two.
-  A tap on one of my bubbles rewrites it, and a bin appears beside the field.
+  A tap on one of my bubbles rewrites it, and a bin appears beside the field,
+  with a close button right beside send that leaves the edit without saving
+  (Clement's call, 9 Oct night).
 
 **Drawn and not built**: the report button, it belongs to the friend graph.
 **Built and not drawn**: the location chip above the title, the faded react
@@ -350,6 +356,14 @@ recoloured to match, `public/spota/member-spot-retint.jpg`. Reverting here
 without reverting there leaves the landing page violet around a lime app.
 
 ## The splash reveal
+
+**9 Oct night, the burst.** Clement's pick of three. The beat is **1.5 s**,
+up from 1 s, tap to skip kept. The lime reveal now takes the first 55 percent
+and lands the pin, then the pin bounces on a damped spring, a lime ring leaves
+it and the five reaction emoji of `kReactionEmoji` fan out over it, fall back
+under gravity, spin and fade, so the last frame is still. Seen frame by frame
+off an iPhone 17 simulator recording, never on the device. The text below is
+the original 20 Aug reveal, which is now the first half of the beat.
 
 `8b41c41`, 20 Aug. The splash opens full lime, which is the pin of the brand
 mark blown up past the screen edges, then shrinks and travels from the centre

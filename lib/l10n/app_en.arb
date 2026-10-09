@@ -352,6 +352,10 @@
   "@memberCommentPost": {
     "description": "Semantic label on the send button in the comment composer"
   },
+  "memberCommentCancelEdit": "Cancel edit",
+  "@memberCommentCancelEdit": {
+    "description": "Semantic label on the close button beside send while a comment of mine is being rewritten"
+  },
   "memberCommentDelete": "Delete comment",
   "@memberCommentDelete": {
     "description": "Semantic label on the small delete icon on my own comment bubble"
