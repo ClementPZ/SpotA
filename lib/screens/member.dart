@@ -299,6 +299,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   bool _busy = false;
   // The thread, closed by default so it never covers the photo on arrival.
   bool _showComments = false;
+  // The rail's More button, open: the actions wear their names and delete
+  // shows beside the dots. Closed by default, a photo first.
+  bool _expanded = false;
   late final List<MemberComment> _comments = [...widget.member.comments];
 
   void _swap() => widget.onSwap();
@@ -786,59 +789,101 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     _ => emoji,
   };
 
-  // Every action in one column, bottom right, biggest first: react, the
-  // thread, then delete on my own spot. Leaving is the close button, top
-  // right. The More button and its labels are gone with Mix 3; delete is in
-  // plain sight again on my own spots, the smallest of the column, and still
-  // behind its confirmation.
+  // Each rail entry animates its own width, so the pills grow leftwards out
+  // of the circles rather than the column jumping to a new layout.
+  Widget _grow(Widget child) => AnimatedSize(
+    duration: const Duration(milliseconds: 200),
+    curve: Curves.easeOut,
+    alignment: Alignment.centerRight,
+    child: child,
+  );
+
+  // Every action in one column, pinned bottom right. Bottom to top: close,
+  // the thread, react, More. Closed it is bare icons; More turns its dots
+  // and every action grows leftwards into a pill with its name, and delete,
+  // on my own spot only, shows beside the dots. Delete lives behind More
+  // because it is one mis-tap from a photo and a row that do not come back,
+  // and it carries no name for the same reason it is not in plain sight:
+  // it is not an invitation. The rail bounds the slide, see _grow.
   Widget _actionRail(MemberSpot m) {
     final l10n = _l10n;
     final rows = <Widget>[
-      _RailButton(
-        size: 44,
-        icon: Icons.close,
-        label: l10n.memberActionBack,
-        onTap: _busy ? null : widget.onClose,
-      ),
-      // Opens the thread over the photo, on my own spot or anyone else's:
-      // unlike reactions, commenting on your own spot is allowed.
-      _RailButton(
-        size: 50,
-        icon: Icons.chat_bubble_outline,
-        label: l10n.memberActionComments,
-        badge: _comments.isEmpty ? null : '${_comments.length}',
-        onTap: () => setState(() => _showComments = true),
-      ),
-      // One trigger that bursts open into an arc of reactions, see
-      // _ReactionArc below. Never on your own spot.
-      _ReactionArc(
-        emojis: kReactionEmoji,
-        activeReactions: _myReactions,
-        counts: _reactionCounts,
-        enabled: !widget.isMine,
-        triggerLabel: l10n.memberActionReact,
-        labelFor: (emoji) => _reactionLabel(l10n, emoji),
-        onReact: _toggleReaction,
+      _grow(
+        Row(
+          mainAxisSize: .min,
+          children: [
+            if (_expanded && widget.isMine) ...[
+              _RailButton(
+                size: 44,
+                icon: Icons.delete_outline,
+                label: l10n.memberActionDelete,
+                onTap: _busy ? null : _confirmDelete,
+              ),
+              const SizedBox(width: 12),
+            ],
+            _RailButton(
+              size: 44,
+              icon: Icons.more_vert,
+              label: l10n.memberActionMore,
+              turns: _expanded ? -0.25 : 0,
+              onTap: () => setState(() => _expanded = !_expanded),
+            ),
+          ],
+        ),
       ),
       // The private bookmark, off behind kFavoritesEnabled.
       if (kFavoritesEnabled)
+        _grow(
+          _RailButton(
+            size: 44,
+            icon: _fav ? Icons.bookmark : Icons.bookmark_border,
+            label: l10n.feedFavorites,
+            shownLabel: _expanded ? l10n.feedFavorites : null,
+            iconColor: _fav ? SpotColors.bratLime : SpotColors.pureWhite,
+            onTap: _toggleFavorite,
+          ),
+        ),
+      // One trigger that bursts open into an arc of reactions, see
+      // _ReactionArc below. Never on your own spot.
+      _grow(
+        _ReactionArc(
+          emojis: kReactionEmoji,
+          activeReactions: _myReactions,
+          counts: _reactionCounts,
+          enabled: !widget.isMine,
+          triggerLabel: l10n.memberActionReact,
+          shownLabel: _expanded ? l10n.memberActionReact : null,
+          labelFor: (emoji) => _reactionLabel(l10n, emoji),
+          onReact: _toggleReaction,
+        ),
+      ),
+      // Opens the thread over the photo, on my own spot or anyone else's:
+      // unlike reactions, commenting on your own spot is allowed.
+      _grow(
+        _RailButton(
+          size: 50,
+          icon: Icons.chat_bubble_outline,
+          label: l10n.memberActionComments,
+          shownLabel: _expanded ? l10n.memberActionComments : null,
+          badge: _comments.isEmpty ? null : '${_comments.length}',
+          onTap: () => setState(() => _showComments = true),
+        ),
+      ),
+      _grow(
         _RailButton(
           size: 44,
-          icon: _fav ? Icons.bookmark : Icons.bookmark_border,
-          label: l10n.feedFavorites,
-          iconColor: _fav ? SpotColors.bratLime : SpotColors.pureWhite,
-          onTap: _toggleFavorite,
+          icon: Icons.close,
+          label: l10n.memberActionBack,
+          shownLabel: _expanded ? l10n.memberActionBack : null,
+          onTap: _busy ? null : widget.onClose,
         ),
-      if (widget.isMine)
-        _RailButton(
-          size: 44,
-          icon: Icons.delete_outline,
-          label: l10n.memberActionDelete,
-          onTap: _busy ? null : _confirmDelete,
-        ),
+      ),
     ];
     return Column(
       mainAxisSize: .min,
+      // Pinned right, which is what makes the pills open leftwards over the
+      // photo instead of pushing the rail off the screen.
+      crossAxisAlignment: .end,
       children: [
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0) const SizedBox(height: _railGap),
@@ -1116,20 +1161,33 @@ class _RailButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.shownLabel,
     this.badge,
+    this.turns = 0,
     this.iconColor = SpotColors.pureWhite,
   });
 
   final double size;
   final IconData icon;
+  // What a screen reader says, always.
   final String label;
+  // The name written beside the icon while the rail is open. Null keeps the
+  // button a circle; set, it stretches into a pill with the text on the left
+  // and the icon still on the right, so the icon does not move as the name
+  // arrives.
+  final String? shownLabel;
   // Null disables the button, which fades rather than disappearing.
   final VoidCallback? onTap;
   final String? badge;
+  // Turns the icon is rotated to, animated. More tips its dots from vertical
+  // to horizontal as the names come out, the one bit of feedback saying the
+  // rail opened rather than that something appeared next to it.
+  final double turns;
   final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
+    final shown = shownLabel;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -1140,11 +1198,13 @@ class _RailButton extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             SizedBox(
-              width: size,
+              // A stadium of equal width and height IS a circle, so the named
+              // and bare forms are one shape growing sideways.
+              width: shown == null ? size : null,
               height: size,
               child: Material(
                 color: SpotColors.stickerBlack,
-                shape: const CircleBorder(
+                shape: const StadiumBorder(
                   side: BorderSide(
                     color: SpotColors.pureWhite,
                     width: SpotSizes.stickerBorder,
@@ -1153,7 +1213,38 @@ class _RailButton extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  child: Icon(icon, size: size * 0.38, color: iconColor),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: shown == null ? 0 : 18,
+                    ),
+                    child: Row(
+                      mainAxisSize: .min,
+                      mainAxisAlignment: .center,
+                      children: [
+                        if (shown != null) ...[
+                          Text(
+                            shown,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: SpotColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        AnimatedRotation(
+                          turns: turns,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          child: Icon(
+                            icon,
+                            size: size * 0.38,
+                            color: iconColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1288,6 +1379,7 @@ class _ReactionArc extends StatefulWidget {
     required this.triggerLabel,
     required this.labelFor,
     required this.onReact,
+    this.shownLabel,
   });
 
   final List<String> emojis;
@@ -1300,6 +1392,9 @@ class _ReactionArc extends StatefulWidget {
   // exists.
   final bool enabled;
   final String triggerLabel;
+  // The name written beside the trigger while the rail is open, null when it
+  // is closed.
+  final String? shownLabel;
   final String Function(String emoji) labelFor;
   final ValueChanged<String> onReact;
 
@@ -1669,17 +1764,51 @@ class _ReactionArcState extends State<_ReactionArc>
 
   @override
   Widget build(BuildContext context) {
-    return CompositedTransformTarget(
-      link: _link,
-      child: Semantics(
-        button: true,
-        enabled: widget.enabled,
-        label: widget.triggerLabel,
-        child: Opacity(
-          opacity: widget.enabled ? 1 : 0.4,
-          child: GestureDetector(
-            onTap: widget.enabled ? _toggleOpen : null,
-            child: _triggerDisc(open: false),
+    final shown = widget.shownLabel;
+    return Semantics(
+      button: true,
+      enabled: widget.enabled,
+      label: widget.triggerLabel,
+      child: Opacity(
+        opacity: widget.enabled ? 1 : 0.4,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? _toggleOpen : null,
+          child: Stack(
+            alignment: Alignment.centerRight,
+            children: [
+              // The name sits on a pill that runs under the disc, so the lime
+              // trigger stays the one anchor the arc is measured from.
+              if (shown != null)
+                Container(
+                  height: 44,
+                  margin: const EdgeInsets.only(right: _trigger / 2),
+                  padding: const EdgeInsets.only(
+                    left: 18,
+                    right: _trigger / 2 + 10,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: SpotColors.stickerBlack,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: SpotColors.pureWhite,
+                      width: SpotSizes.stickerBorder,
+                    ),
+                  ),
+                  child: Text(
+                    shown,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: SpotColors.pureWhite,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              CompositedTransformTarget(
+                link: _link,
+                child: _triggerDisc(open: false),
+              ),
+            ],
           ),
         ),
       ),

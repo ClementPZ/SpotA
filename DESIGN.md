@@ -101,9 +101,13 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   TOP SPOT and 1ST SPOT stickers under it. Top right, the reactions pill, only
   once somebody has reacted. Bottom left, the last two comments, then the other
   photo as a tilted thumbnail with its lime swap badge. **Bottom right, one
-  column, top to bottom: close, the thread, react**, then delete on my own
-  spot, behind its confirmation. The close is a rail disc like the others, no
-  longer a button top right. The More button and its labels stay gone.
+  column, bottom to top: close, the thread, react, More** (three dots). The
+  close is a rail disc like the others, no longer a button top right. **More is
+  back**, Clement's call of 9 Oct night, **reversing** the "More and its labels
+  are gone" of the first Mix 3 pass: tapped, the dots turn a quarter and every
+  action grows leftwards into a pill with its name, and **delete shows beside
+  the dots, on my own spot only**, still behind its confirmation and with no
+  name. Closed, delete is out of sight again.
 - The reactions are one black pill, a count in lime when I am in it. The last
   two comments show above the thumbnail as white bubbles, a tap opens the
   thread.
