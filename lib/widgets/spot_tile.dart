@@ -9,7 +9,7 @@ import '../theme.dart';
 // stickers off the top right, the name on a black chip. Under the card, on
 // the crew page, what the crew did with it: the reactions it took and how
 // many comments.
-// Used by the crew page as a full width card of a fixed height, and by the
+// Used by the crew page as a card of a fixed height, two to a row, and by the
 // Favourites album as a grid cell, which passes no height and no footer.
 // No FREE badge: an off-prompt capture is already announced by its day
 // section, which reads "Freestyle" instead of a prompt.

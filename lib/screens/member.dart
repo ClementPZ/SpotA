@@ -248,10 +248,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
 }
 
 // One spot, full screen, Mix 3: one photo large, the other as a tilted
-// thumbnail top left, and a tap swaps them. A coloured frame runs round the
-// screen and says which one is showing, violet for the spot and lime for the
-// selfie. Every action sits in one column, bottom right. A favourite is a
-// private bookmark. Your own spot can be deleted, row and files together.
+// thumbnail bottom left, and a tap swaps them. The owner's sticker sits top
+// left, the reactions pill top right, and every action in one column,
+// bottom right. A favourite is a private bookmark. Your own spot can be
+// deleted, row and files together.
 class _MemberSpotView extends StatefulWidget {
   const _MemberSpotView({
     super.key,
