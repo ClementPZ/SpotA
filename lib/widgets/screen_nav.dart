@@ -43,7 +43,7 @@ class ScreenNav extends StatelessWidget {
         child: Row(
           mainAxisSize: .min,
           children: [
-            _LanguageEntry(text: text, l10n: l10n),
+            LanguageEntry(text: text, l10n: l10n),
             _NavEntry(
               icon: Icons.help_outline,
               label: l10n.commonRules,
@@ -102,8 +102,8 @@ class _NavEntry extends StatelessWidget {
 //
 // The menu is forced onto surfaceDark because Material renders a popup white
 // by default, which on a black screen reads as a different app.
-class _LanguageEntry extends StatelessWidget {
-  const _LanguageEntry({required this.text, required this.l10n});
+class LanguageEntry extends StatelessWidget {
+  const LanguageEntry({super.key, required this.text, required this.l10n});
 
   final TextTheme text;
   final AppLocalizations l10n;

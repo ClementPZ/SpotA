@@ -481,7 +481,9 @@ class MissionCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 20, 4, 6),
+            // Right margin wider than the left: the tilted card is inset 10
+            // on that side, so a full width line would touch its edge.
+            padding: const EdgeInsets.fromLTRB(4, 20, 18, 6),
             child: Text.rich(
               TextSpan(
                 style: style,

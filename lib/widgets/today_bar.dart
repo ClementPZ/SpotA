@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme.dart';
+import 'screen_nav.dart';
+
+// The top bar of Today in the Mix 3 kit: the sticker logo on the left, the
+// language pill, then rules and profile as two round icons. It replaces the
+// badge, the zigzag title and the three-entry row on this screen only, the
+// other screens keep ScreenHeader until their own brick.
+//
+// The language switcher stays here although the canvas drops it, Clement's
+// call 9 Oct: it is a shipped feature and the testers play in three
+// languages. The profile circle carries the player's first letter.
+class TodayBar extends StatelessWidget {
+  const TodayBar({
+    super.key,
+    required this.initial,
+    required this.onRules,
+    required this.onProfile,
+  });
+
+  // First letter of the pseudo, null until it loads.
+  final String? initial;
+  final VoidCallback onRules;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      children: [
+        const _LogoSticker(),
+        const Spacer(),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
+            border: Border.all(
+              color: SpotColors.pureWhite.withValues(alpha: 0.3),
+            ),
+          ),
+          child: LanguageEntry(text: text, l10n: l10n),
+        ),
+        const SizedBox(width: 6),
+        _RoundEntry(
+          label: l10n.commonRules,
+          onTap: onRules,
+          borderColor: SpotColors.pureWhite.withValues(alpha: 0.3),
+          child: Text(
+            '?',
+            style: text.labelLarge?.copyWith(
+              fontSize: 13,
+              color: SpotColors.textPrimary,
+            ),
+          ),
+        ),
+        _RoundEntry(
+          label: l10n.commonProfile,
+          onTap: onProfile,
+          fill: SpotColors.electricViolet.withValues(alpha: 0.3),
+          borderColor: SpotColors.pureWhite.withValues(alpha: 0.14),
+          child: initial == null || initial!.isEmpty
+              ? const Icon(Icons.person, size: 16, color: SpotColors.pureWhite)
+              : Text(
+                  initial!.substring(0, 1).toUpperCase(),
+                  style: text.labelLarge?.copyWith(
+                    fontSize: 13,
+                    color: SpotColors.textPrimary,
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// The brand mark as a sticker: violet square tilted 6 degrees, black 3 border,
+// the Anton "a" and a lime dot on its corner.
+class _LogoSticker extends StatelessWidget {
+  const _LogoSticker();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Transform.rotate(
+      angle: -0.105, // -6 degrees
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: SpotColors.electricViolet,
+          borderRadius: BorderRadius.circular(11),
+          border: const Border.fromBorderSide(BorderSide(
+            color: SpotColors.stickerBlack,
+            width: SpotSizes.stickerBorder,
+          )),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Text(
+              'a',
+              style: text.titleMedium?.copyWith(
+                fontSize: 19,
+                color: SpotColors.white,
+              ),
+            ),
+            Positioned(
+              bottom: -7,
+              right: -7,
+              child: Container(
+                width: 13,
+                height: 13,
+                decoration: const BoxDecoration(
+                  color: SpotColors.bratLime,
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(BorderSide(
+                    color: SpotColors.stickerBlack,
+                    width: SpotSizes.stickerBorder,
+                  )),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// A 33 point circle inside a 44 point touch target.
+class _RoundEntry extends StatelessWidget {
+  const _RoundEntry({
+    required this.label,
+    required this.onTap,
+    required this.borderColor,
+    required this.child,
+    this.fill,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Color borderColor;
+  final Color? fill;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              width: 33,
+              height: 33,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: fill,
+                shape: BoxShape.circle,
+                border: Border.all(color: borderColor, width: 1.5),
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

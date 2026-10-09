@@ -8,9 +8,7 @@ import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
-import '../widgets/screen_header.dart';
-import '../widgets/screen_nav.dart';
-import '../widgets/spot_title.dart';
+import '../widgets/today_bar.dart';
 import 'capture.dart';
 import 'feed.dart';
 import 'profile.dart';
@@ -43,6 +41,11 @@ class _TodayScreenState extends State<TodayScreen> {
   // happens on the device, the real photo is downloaded before it is
   // hidden, same as the app-side gate on the feed itself.
   List<String> _crewPhotoUrls = [];
+  // Players in my crew, me included, null when the count could not be read.
+  // It sets how many circles the progress row draws.
+  int? _crewSize;
+  // My pseudo, for the first letter on the profile circle.
+  String? _pseudo;
   // autoOpenFeed fires once and only once. _openFeed() calls _load() again
   // on the way back, so without this flag closing the crew page would just
   // reopen it.
@@ -60,6 +63,8 @@ class _TodayScreenState extends State<TodayScreen> {
     String? groupId;
     var spotted = false;
     var crewPhotoUrls = <String>[];
+    int? crewSize;
+    String? pseudo;
     // Today's prompt AND the week behind it, in one round trip. The screen
     // reads the first day, the notifications read all seven: a dare has to
     // travel into the notification that carries it, and only a fetch that
@@ -95,10 +100,26 @@ class _TodayScreenState extends State<TodayScreen> {
       try {
         final me = await supabase
             .from('players')
-            .select('group_id')
+            .select('group_id, display_name')
             .eq('id', uid)
             .maybeSingle();
         groupId = me?['group_id'] as String?;
+        pseudo = me?['display_name'] as String?;
+        // The size of the crew, me included. RLS scopes players to my own
+        // group, so the group filter only names what the policy already does.
+        // Its own try: a failed count must not take the spotted check or
+        // the teaser down with it, the row then draws only who posted.
+        if (groupId != null) {
+          try {
+            final members = await supabase
+                .from('players')
+                .select('id')
+                .eq('group_id', groupId);
+            crewSize = members.length;
+          } catch (e) {
+            debugPrint('[today] crew size failed: $e');
+          }
+        }
         final spot = await supabase
             .from('spots')
             .select('id')
@@ -135,6 +156,8 @@ class _TodayScreenState extends State<TodayScreen> {
       _groupId = groupId;
       _spotted = spotted;
       _crewPhotoUrls = crewPhotoUrls;
+      _crewSize = crewSize;
+      _pseudo = pseudo;
       _loading = false;
     });
     // Stage 2 of the notification ask, which only re-arms the ritual for a
@@ -208,30 +231,150 @@ class _TodayScreenState extends State<TodayScreen> {
     if (posted == true && mounted) await _openFeed();
   }
 
-  // One shape per crew member already in on today's prompt, shown blurred.
-  // Nothing at zero, same as the counter it replaces: the empty case has its
-  // own screen on the crew page.
-  Widget _crewTeaser() {
-    return Row(
+  // The crew as a row of circles, one per player. Before I post, each player
+  // who already did shows as a blurred photo behind a padlock and the others
+  // as empty rings: seeing shapes you want to unlock is the whole lever,
+  // arbitration 4, V2.md, the photo is blurred on the device. After I post
+  // the padlocks open in lime. Nothing at zero, the empty case has its own
+  // screen on the crew page. Circles are capped by the crew size, falling
+  // back to who posted when the count could not be read.
+  Widget _crewProgress(TextTheme text, AppLocalizations l10n) {
+    final spotted = _crewPhotoUrls.length + (_spotted ? 1 : 0);
+    if (spotted == 0) return const SizedBox.shrink();
+    final size = (_crewSize ?? 0) < spotted ? spotted : _crewSize!;
+    final label = _spotted
+        ? l10n.todayProgressDone(spotted, size)
+        : l10n.todayProgressLocked(spotted, size);
+    return Column(
+      crossAxisAlignment: .start,
       children: [
-        for (final url in _crewPhotoUrls) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(SpotRadius.image),
+        Text(label.toUpperCase(), style: text.labelSmall),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            if (_spotted)
+              for (var i = 0; i < spotted; i++) _openLock()
+            else
+              for (final url in _crewPhotoUrls) _lockedPhoto(url),
+            for (var i = spotted; i < size; i++) _emptySlot(),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static const double _slot = 36;
+
+  Widget _lockedPhoto(String url) {
+    return Container(
+      width: _slot,
+      height: _slot,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: SpotColors.violetSoft.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Scaled up so the blur never fades to transparent at the rim.
+          Transform.scale(
+            scale: 1.5,
             child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              imageFilter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
               child: Image.network(
                 url,
-                width: 44,
-                height: 44,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) =>
                     const ColoredBox(color: SpotColors.surfaceDark),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          ColoredBox(color: SpotColors.background.withValues(alpha: 0.28)),
+          const Center(
+            child: Icon(Icons.lock, size: 13, color: SpotColors.pureWhite),
+          ),
         ],
-      ],
+      ),
+    );
+  }
+
+  Widget _openLock() {
+    return Container(
+      width: _slot,
+      height: _slot,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: SpotColors.bratLime.withValues(alpha: 0.14),
+        border: Border.all(color: SpotColors.bratLime.withValues(alpha: 0.6)),
+      ),
+      child: const Icon(
+        Icons.lock_open_rounded,
+        size: 14,
+        color: SpotColors.bratLime,
+      ),
+    );
+  }
+
+  Widget _emptySlot() {
+    return Container(
+      width: _slot,
+      height: _slot,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: SpotColors.pureWhite.withValues(alpha: 0.16),
+        ),
+      ),
+    );
+  }
+
+  // Once I have posted: the dare, small, behind a lime check.
+  Widget _doneCard(String dare, TextTheme text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: SpotColors.surfaceDark,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: SpotColors.pureWhite.withValues(alpha: 0.1),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(
+              color: SpotColors.bratLime,
+              shape: BoxShape.circle,
+              border: Border.fromBorderSide(
+                BorderSide(color: SpotColors.stickerBlack, width: 2),
+              ),
+            ),
+            child: const Icon(
+              Icons.check,
+              size: 14,
+              color: SpotColors.stickerBlack,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              dare.toUpperCase(),
+              style: text.titleMedium?.copyWith(
+                fontSize: 17,
+                height: 1.1,
+                color: SpotColors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -269,39 +412,80 @@ class _TodayScreenState extends State<TodayScreen> {
           ],
         ),
       );
-    } else {
-      // First word in violet, as in the mockup (a | happy dog doing...).
-      final space = dare.indexOf(' ');
-      final lead = space == -1 ? dare : dare.substring(0, space + 1);
-      final rest = space == -1 ? '' : dare.substring(space + 1);
+    } else if (_spotted) {
+      // Played: the dare as a compact card, the crew's padlocks open, and
+      // the way into their spots. The canvas draws the photo grid here too,
+      // the crew page owns it, Clement's call 9 Oct.
       body = Expanded(
         child: Column(
           crossAxisAlignment: .start,
           children: [
-            SpotTitle(lead: lead, rest: rest),
+            _doneCard(dare, text),
+            const SizedBox(height: 20),
+            _crewProgress(text, l10n),
+            const SizedBox(height: 14),
+            Text(
+              l10n.todayDone,
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const Spacer(),
+            Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                    color: SpotColors.pink,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  l10n.todayResets,
+                  style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SpotButton(label: l10n.todaySeeCrewSpots, onPressed: _openFeed),
+          ],
+        ),
+      );
+    } else {
+      // To play: the date, the dare on its mission card, the crew's
+      // padlocks and the one CTA.
+      final date = MaterialLocalizations.of(context)
+          .formatMediumDate(DateTime.now());
+      body = Expanded(
+        child: Column(
+          crossAxisAlignment: .start,
+          children: [
+            Text(
+              l10n.todayDateLine(date).toUpperCase(),
+              style: text.labelLarge?.copyWith(
+                fontSize: 12,
+                letterSpacing: 1.68,
+                color: SpotColors.pink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            MissionCard(text: dare, fontSize: 36),
             // The way in for a player with nobody around. Only the SOCIAL
             // rows carry one, and it stays quiet: it is read after the dare
             // has already failed them, never instead of it.
             if (hint != null) ...[
               const SizedBox(height: 12),
-              Text(
-                hint,
-                style: text.bodySmall?.copyWith(color: SpotColors.textMuted),
-              ),
+              Text(hint, style: text.bodySmall),
             ],
-            if (_crewPhotoUrls.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              _crewTeaser(),
-            ],
+            const SizedBox(height: 22),
+            _crewProgress(text, l10n),
+            const SizedBox(height: 16),
+            Text(
+              l10n.todayLockedHint,
+              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const Spacer(),
-            if (_spotted) ...[
-              // Viewing the crew's spots is about the spot, so violet.
-              SpotButton(
-                label: l10n.todaySeeCrewSpots,
-                onPressed: _openFeed,
-              ),
-            ] else
-              SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
+            SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
           ],
         ),
       );
@@ -314,13 +498,13 @@ class _TodayScreenState extends State<TodayScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              // The title line is the title's alone again. Rules and Profile
-              // came off it and joined the language switcher under the
-              // zigzag, the same row the crew page carries, so the two
-              // screens a player lives on offer the same three entries in
-              // the same place, screen_nav.dart.
-              ScreenHeader(label: l10n.todayHeader, reverse: true),
-              ScreenNav(onRules: _openRules, onProfile: _openProfile),
+              // The Mix 3 top bar, see today_bar.dart. Rules and profile are
+              // round icons now, the language rides beside them.
+              TodayBar(
+                initial: _pseudo,
+                onRules: _openRules,
+                onProfile: _openProfile,
+              ),
               const SizedBox(height: 20),
               body,
             ],

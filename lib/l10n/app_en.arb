@@ -89,6 +89,39 @@
     }
   },
   "todaySeeCrewSpots": "See crew spots",
+  "todayDateLine": "Today · {date}",
+  "todayProgressLocked": "{spotted} of {total} in your crew already spotted",
+  "todayProgressDone": "{spotted} of {total} spotted",
+  "todayLockedHint": "Same dare for everyone. Post your spot to see your crew's.",
+  "todayDone": "Mission done, together.",
+  "todayResets": "The dare changes at midnight.",
+  "@todayDateLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@todayProgressLocked": {
+    "placeholders": {
+      "spotted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@todayProgressDone": {
+    "placeholders": {
+      "spotted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "todayGoSpotIt": "Go spot it",
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
