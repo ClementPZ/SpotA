@@ -282,6 +282,9 @@ class _MemberSpotView extends StatefulWidget {
 class _MemberSpotViewState extends State<_MemberSpotView> {
   // Gap between two rail buttons, off the canvas.
   static const double _railGap = 14;
+  // The widest rail button. Every row is padded so its icon sits on the
+  // centre line of this one, otherwise right edges align and centres drift.
+  static const double _railMax = 70;
 
   // The mode is shared across the pager now, so it can arrive on a spot whose
   // owner skipped the selfie. That page falls back to the target photo on its
@@ -791,11 +794,14 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
 
   // Each rail entry animates its own width, so the pills grow leftwards out
   // of the circles rather than the column jumping to a new layout.
-  Widget _grow(Widget child) => AnimatedSize(
-    duration: const Duration(milliseconds: 200),
-    curve: Curves.easeOut,
-    alignment: Alignment.centerRight,
-    child: child,
+  Widget _grow(Widget child, double size) => Padding(
+    padding: EdgeInsets.only(right: (_railMax - size) / 2),
+    child: AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: Alignment.centerRight,
+      child: child,
+    ),
   );
 
   // Every action in one column, pinned bottom right. Bottom to top: close,
@@ -830,6 +836,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             ),
           ],
         ),
+        44,
       ),
       // The private bookmark, off behind kFavoritesEnabled.
       if (kFavoritesEnabled)
@@ -842,6 +849,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             iconColor: _fav ? SpotColors.bratLime : SpotColors.pureWhite,
             onTap: _toggleFavorite,
           ),
+          44,
         ),
       // One trigger that bursts open into an arc of reactions, see
       // _ReactionArc below. Never on your own spot.
@@ -856,18 +864,20 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           labelFor: (emoji) => _reactionLabel(l10n, emoji),
           onReact: _toggleReaction,
         ),
+        _ReactionArcState._trigger,
       ),
       // Opens the thread over the photo, on my own spot or anyone else's:
       // unlike reactions, commenting on your own spot is allowed.
       _grow(
         _RailButton(
-          size: 50,
+          size: 58,
           icon: Icons.chat_bubble_outline,
           label: l10n.memberActionComments,
           shownLabel: _expanded ? l10n.memberActionComments : null,
           badge: _comments.isEmpty ? null : '${_comments.length}',
           onTap: () => setState(() => _showComments = true),
         ),
+        58,
       ),
       _grow(
         _RailButton(
@@ -877,6 +887,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           shownLabel: _expanded ? l10n.memberActionBack : null,
           onTap: _busy ? null : widget.onClose,
         ),
+        44,
       ),
     ];
     return Column(
@@ -1021,6 +1032,9 @@ class _PhotoShade extends StatelessWidget {
 // The other photo of the pair, as a tilted sticker. Its "border" is the
 // container background showing through the padding, so the image clip can
 // never eat it. The lime badge in its corner says it swaps.
+// The violet edge round the other photo of the pair.
+const double _thumbEdge = 4;
+
 class _Thumb extends StatelessWidget {
   const _Thumb({
     required this.url,
@@ -1049,9 +1063,11 @@ class _Thumb extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
-            padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+            // The edge is violet, 4 wide: the black sticker edge vanished on
+            // a dark photo, and violet reads on both light and dark.
+            padding: const EdgeInsets.all(_thumbEdge),
             decoration: BoxDecoration(
-              color: SpotColors.stickerBlack,
+              color: SpotColors.electricViolet,
               borderRadius: BorderRadius.circular(radius),
               boxShadow: const [
                 BoxShadow(
@@ -1065,9 +1081,7 @@ class _Thumb extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(
-                    radius - SpotSizes.stickerBorder,
-                  ),
+                  borderRadius: BorderRadius.circular(radius - _thumbEdge),
                   child: Image.network(
                     url,
                     fit: BoxFit.cover,
@@ -1214,8 +1228,11 @@ class _RailButton extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: shown == null ? 0 : 18,
+                    // Open, the icon keeps the centre of the circle it was,
+                    // so the column's centre line holds.
+                    padding: EdgeInsets.only(
+                      left: shown == null ? 0 : 18,
+                      right: shown == null ? 0 : (size - size * 0.38) / 2,
                     ),
                     child: Row(
                       mainAxisSize: .min,
@@ -1431,24 +1448,31 @@ class _ReactionArcState extends State<_ReactionArc>
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
 
-  static const double _trigger = 56;
-  // The tray opens to the LEFT of the trigger, level with it, a black pill
-  // holding the five choices side by side. Close, so a thumb that just
-  // pressed the trigger reaches every one without moving, and the whole row
-  // fits a narrow phone beside the rail.
+  // The trigger is the biggest button of the rail, see _actionRail.
+  static const double _trigger = 70;
   static const double _item = 46;
-  static const double _trayGap = 6;
-  static const double _trayPad = 10;
+  // The five choices sit on a circle round the trigger, close to it, on its
+  // left side only: from 120 degrees round due left to 240, 30 apart. The
+  // radius is the smallest that keeps neighbours 8 points apart. Past 120 or
+  // below 240 a choice would land on the More or the thread button.
+  static const double _arcStart = 120;
+  static const double _arcStep = 30;
+  static const double _radius = 104;
   // Fraction of the open duration each later icon waits before its own
-  // entrance starts, the "slight stagger", nearest the trigger first.
+  // entrance starts, the "slight stagger".
   static const double _staggerStep = 0.1;
-  // The Overlay box the tray is positioned inside. The trigger's centre sits
-  // at (_cx, _cy) in it, and every pixel the tray draws has to be INSIDE the
+  // The Overlay box the arc is positioned inside. The trigger's centre sits
+  // at (_cx, _cy) in it, and every pixel the arc draws has to be INSIDE the
   // box, or it paints but never takes a tap, see the LayerLink comment above.
-  static const double _boxW = 380;
-  static const double _boxH = 100;
-  static const double _cx = 340;
-  static const double _cy = 50;
+  static const double _boxW = 180;
+  static const double _boxH = 236;
+  static const double _cx = 135;
+  static const double _cy = 118;
+
+  // Angle of choice `index`, standard maths convention (0 is due right,
+  // anticlockwise).
+  static double _angle(int index) =>
+      (_arcStart + _arcStep * index) * math.pi / 180;
 
   @override
   void didUpdateWidget(_ReactionArc oldWidget) {
@@ -1525,9 +1549,11 @@ class _ReactionArcState extends State<_ReactionArc>
     ];
   }
 
-  // One choice: a round chip on the black tray, the emoji, the crew's count
-  // on its corner. Lime ringed and tinted when I already dropped it.
+  // One choice: a white disc, the emoji, the crew's count on its corner. A
+  // small fixed tilt per slot, so the burst reads as thrown rather than
+  // ruled. Lime ringed when I already dropped it.
   Widget _disc(int index, String emoji) {
+    const tilts = [-0.105, 0.087, -0.07, 0.122, -0.087];
     final mine = widget.activeReactions.contains(emoji);
     final count = widget.counts[emoji] ?? 0;
     return Semantics(
@@ -1536,42 +1562,51 @@ class _ReactionArcState extends State<_ReactionArc>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _drop(index, emoji),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: _item,
-              height: _item,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: mine
-                    ? SpotColors.bratLime.withValues(alpha: 0.28)
-                    : SpotColors.pureWhite.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: mine ? SpotColors.bratLime : Colors.transparent,
-                  width: 2,
+        child: Transform.rotate(
+          angle: tilts[index % tilts.length],
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: _item,
+                height: _item,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: SpotColors.pureWhite,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: mine ? SpotColors.bratLime : SpotColors.stickerBlack,
+                    width: SpotSizes.stickerBorder,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x73000000),
+                      blurRadius: 16,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
                 ),
+                child: Text(emoji, style: const TextStyle(fontSize: 24)),
               ),
-              child: Text(emoji, style: const TextStyle(fontSize: 26)),
-            ),
-            if (count > 0)
-              Positioned(
-                top: -6,
-                right: -6,
-                child: _CountBadge('$count', lime: false),
-              ),
-          ],
+              if (count > 0)
+                Positioned(
+                  top: -8,
+                  right: -8,
+                  child: _CountBadge('$count', lime: false),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // One slot of the tray. It pops in on the open clock, the one nearest the
-  // trigger first, and a drop makes it swell and shed two small ghosts.
-  Widget _arcItem(int index, int count) {
+  // One slot of the arc. It flies out from the trigger on the open clock,
+  // staggered, and a drop makes it swell and shed two small ghosts.
+  Widget _arcItem(int index) {
     final emoji = widget.emojis[index];
-    final staggerStart = ((count - 1 - index) * _staggerStep).clamp(0.0, 0.85);
+    final angle = _angle(index);
+    final staggerStart = (index * _staggerStep).clamp(0.0, 0.85);
     final entrance = CurvedAnimation(
       parent: _open,
       curve: Interval(staggerStart, 1, curve: Curves.easeOutBack),
@@ -1583,25 +1618,32 @@ class _ReactionArcState extends State<_ReactionArc>
     return AnimatedBuilder(
       animation: Listenable.merge([entrance, ?landing]),
       builder: (context, child) {
-        // Unclamped: easeOutBack briefly pushes this past 1, the pop's own
+        // Unclamped: easeOutBack briefly pushes this past 1, the burst's own
         // overshoot on the way out and, played backwards, on the way in.
         final raw = entrance.value;
         final bump = landing == null
             ? 1.0
-            : 1 + 0.45 * math.sin(landing.value * math.pi);
-        return SizedBox(
+            : 1 + 0.55 * math.sin(landing.value * math.pi);
+        // -sin, not sin: the angle is in maths convention (y up), screen
+        // coordinates grow downward.
+        final dx = math.cos(angle) * _radius * raw;
+        final dy = -math.sin(angle) * _radius * raw;
+        const half = _item / 2;
+        return Positioned(
+          left: _cx - half + dx,
+          top: _cy - half + dy,
           width: _item,
           height: _item,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              if (landing != null) ..._ghosts(emoji, landing),
-              Opacity(
-                opacity: raw.clamp(0.0, 1.0),
-                child: Transform.scale(scale: raw * bump, child: child),
-              ),
-            ],
+          child: Opacity(
+            opacity: raw.clamp(0.0, 1.0),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                if (landing != null) ..._ghosts(emoji, landing),
+                Transform.scale(scale: raw * bump, child: child),
+              ],
+            ),
           ),
         );
       },
@@ -1631,7 +1673,7 @@ class _ReactionArcState extends State<_ReactionArc>
       ),
       child: Icon(
         open ? Icons.close : Icons.add_reaction_outlined,
-        size: open ? 24 : 26,
+        size: open ? 28 : 32,
         color: SpotColors.stickerBlack,
       ),
     );
@@ -1673,55 +1715,28 @@ class _ReactionArcState extends State<_ReactionArc>
   // widget ever measuring anything by hand.
   Widget _follower() {
     final count = widget.emojis.length;
-    final trayWidth =
-        count * _item + (count - 1) * _trayGap + 2 * _trayPad;
-    final trayLeft = _cx - _trigger / 2 - 10 - trayWidth;
-    return IgnorePointer(
-      ignoring: !_isOpen,
-      child: CompositedTransformFollower(
-        link: _link,
-        targetAnchor: Alignment.center,
-        // topLeft, so the maths never depends on the follower's own size,
-        // which the Overlay does not let it choose. The real shift lives in
-        // `offset`, computed by hand.
-        followerAnchor: Alignment.topLeft,
-        offset: const Offset(-_cx, -_cy),
+    // The follower is the OUTERMOST widget, and IgnorePointer sits inside it.
+    // The other way round, IgnorePointer tests a tap against its own box,
+    // which is laid out at the top left of the screen, so every tap further
+    // down was refused and fell through to the dim: the arc was drawn and
+    // dead to touch. A follower tests children through its transform instead.
+    return CompositedTransformFollower(
+      link: _link,
+      targetAnchor: Alignment.center,
+      // topLeft, so the maths never depends on the follower's own size,
+      // which the Overlay does not let it choose. The real shift lives in
+      // `offset`, computed by hand.
+      followerAnchor: Alignment.topLeft,
+      offset: const Offset(-_cx, -_cy),
+      child: IgnorePointer(
+        ignoring: !_isOpen,
         child: SizedBox(
           width: _boxW,
           height: _boxH,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: trayLeft,
-                top: _cy - (_item + 2 * 8) / 2,
-                child: FadeTransition(
-                  opacity: _open,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _trayPad,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SpotColors.stickerBlack,
-                      borderRadius: BorderRadius.circular(40),
-                      border: Border.all(
-                        color: SpotColors.pureWhite,
-                        width: SpotSizes.stickerBorder,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: .min,
-                      children: [
-                        for (var i = 0; i < count; i++) ...[
-                          if (i > 0) const SizedBox(width: _trayGap),
-                          _arcItem(i, count),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              for (var i = 0; i < count; i++) _arcItem(i),
               // The trigger again, above the dim, as the cross that closes.
               Positioned(
                 left: _cx - _trigger / 2,
