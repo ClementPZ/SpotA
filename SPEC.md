@@ -96,8 +96,8 @@ preference. That last one is what favourites are for.
 - A spot can earn both badges but wears a single frame, `TOP SPOT` winning.
 - **Favourite**: a private bookmark, invisible to everyone else.
 - **Free spot**: a capture outside today's prompt. Excluded from every
-  distinction, since without a prompt there is no contest to win. **Two a
-  day.** The button carries the allowance, "Free spot (0/2)", then a real
+  distinction, since without a prompt there is no contest to win. **One a
+  day.** The button carries the allowance, "Free spot (0/1)", then a real
   countdown once spent. The reset is local midnight, so a flat "24 hours"
   would be wrong for anyone who did not spend their last one at midnight.
 - **The crew counter on Today**: how many crew members are already in on
