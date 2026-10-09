@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../config.dart';
@@ -712,16 +715,20 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           onTap: _toggleFavorite,
           activeColor: _fav ? SpotColors.bratLime : null,
         )),
-      // Three independent reactions, never on your own spot. Each toggles on
-      // its own, so more than one can be lit at once.
-      for (final emoji in kReactionEmoji)
-        grow(RoundAction(
-          emoji: emoji,
-          semanticLabel: _reactionLabel(l10n, emoji),
-          label: _expanded ? _reactionLabel(l10n, emoji) : null,
-          onTap: widget.isMine ? null : () => _toggleReaction(emoji),
-          activeColor: _myReactions.contains(emoji) ? accent : null,
-        )),
+      // One trigger that bursts open into an arc of reactions, replacing the
+      // three round buttons that used to sit out permanently, see
+      // _ReactionArc below. Never on your own spot, same rule as before.
+      // Not wrapped in grow(): it carries no label of its own to animate a
+      // width change for, the arc handles its own motion end to end.
+      _ReactionArc(
+        emojis: kReactionEmoji,
+        activeReactions: _myReactions,
+        accent: accent,
+        enabled: !widget.isMine,
+        triggerLabel: l10n.memberActionReact,
+        labelFor: (emoji) => _reactionLabel(l10n, emoji),
+        onReact: _toggleReaction,
+      ),
       // Opens the bubble stack over the photo, on my own spot or anyone
       // else's: unlike reactions, commenting on your own spot is allowed.
       // The count rides the label, same as every other rail button's text.
@@ -779,6 +786,307 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 const ColoredBox(color: SpotColors.surfaceDark),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// One trigger that bursts open into an arc of reaction choices, the
+// Facebook/Messenger reaction-picker pattern, replacing three round buttons
+// that used to sit out on the rail permanently. Stays local to this screen
+// rather than moving beside RoundAction in round_action.dart: nowhere else
+// in the app puts an interactive rail over a full-screen photo, feed and
+// favorites only ever show reaction COUNTS on a tile (read-only, no tap). If
+// a second screen ever needs the same picker, that is the moment to move
+// it, the same reasoning round_action.dart's own header gives for RoundAction.
+class _ReactionArc extends StatefulWidget {
+  const _ReactionArc({
+    required this.emojis,
+    required this.activeReactions,
+    required this.accent,
+    required this.enabled,
+    required this.triggerLabel,
+    required this.labelFor,
+    required this.onReact,
+  });
+
+  final List<String> emojis;
+  // Which of `emojis` I have already dropped here. The three separate
+  // buttons used to carry this as a permanent tint each; collapsed into one
+  // trigger, that fact would otherwise disappear until the arc is opened.
+  final Set<String> activeReactions;
+  final Color accent;
+  // False on my own spot. The trigger still renders, faded rather than
+  // hidden, RoundAction's own convention: an action you cannot take has to
+  // stay legible as an action that exists.
+  final bool enabled;
+  final String triggerLabel;
+  final String Function(String emoji) labelFor;
+  final ValueChanged<String> onReact;
+
+  @override
+  State<_ReactionArc> createState() => _ReactionArcState();
+}
+
+class _ReactionArcState extends State<_ReactionArc>
+    with TickerProviderStateMixin {
+  // Opening and closing share this ONE controller and therefore the same
+  // duration and the same curve, forward or in reverse. The old rail's
+  // abrupt-close feeling came from a label vanishing the instant a boolean
+  // flipped while only the container's width kept easing on a clock of its
+  // own, member.dart's grow(). Nothing here is removed from the tree on a
+  // boolean: every icon's position, scale and opacity are read straight off
+  // this controller's value, whichever way it is currently running.
+  late final AnimationController _open = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  );
+  bool _isOpen = false;
+
+  // The landing confirmation plays on a second, short-lived clock of its
+  // own: it fires once per tap and must not restart or stretch the arc's
+  // own open motion.
+  AnimationController? _landing;
+  int _landedIndex = -1;
+
+  // The arc items cannot live in the trigger's own 56 point box: a
+  // RenderBox gates hitTestChildren on ITS OWN size before it ever looks at
+  // an overflowing child (verified against Flutter's own source, not
+  // guessed), so Clip.none only ever changed what PAINTS outside that box,
+  // never what gets TAPPED, and every item beyond the trigger sat there
+  // dead to touch. This link plus the Overlay below are what make the
+  // burst itself receive taps rather than only its trigger.
+  final LayerLink _link = LayerLink();
+  OverlayEntry? _entry;
+
+  // Anything below this is as tight as three reactions sit today. Growing
+  // past it is what lets a fourth or fifth reaction arrive later without
+  // touching this number, see _radius.
+  static const double _minRadius = 72;
+  // Due left to due up, a quarter turn. The rail's "back" button sits right
+  // below this slot and the open photo runs on above it, so the arc opens
+  // the one way that neither fights a neighbour nor gets painted over by
+  // one: everything the arc draws lands above or level with the trigger,
+  // never below it.
+  static const double _spanDegrees = 90;
+  // Fraction of the open duration each later icon waits before its own
+  // entrance starts, the "slight stagger".
+  static const double _staggerStep = 0.12;
+  // The Overlay box the arc is positioned inside, anchored by its
+  // bottom-right corner offset (_followerPad, _followerPad) from the
+  // trigger's centre. Generous on purpose: it has to clear the full radius
+  // a five-reaction arc would need (see _radius) plus half an icon and a
+  // ghost's drift on every side, comfortably, not just for three today.
+  static const double _followerBox = 320;
+  static const double _followerPad = 64;
+
+  @override
+  void dispose() {
+    if (_entry?.mounted ?? false) _entry!.remove();
+    _open.dispose();
+    _landing?.dispose();
+    super.dispose();
+  }
+
+  void _toggleOpen() {
+    _entry ??= OverlayEntry(builder: (_) => _follower());
+    if (!_entry!.mounted) Overlay.of(context).insert(_entry!);
+    setState(() => _isOpen = !_isOpen);
+    // The entry lives outside this State's own subtree, so setState alone
+    // never rebuilds it; the animated items still tick fine on their own
+    // clock either way, but the IgnorePointer guarding them is a plain bool
+    // read once at build time; without this it would still ignore its
+    // FIRST value forever, wrong on the second open.
+    _entry!.markNeedsBuild();
+    if (_isOpen) {
+      _open.forward();
+    } else {
+      _open.reverse();
+    }
+  }
+
+  // A drop: the toggle itself is unchanged _toggleReaction plumbing, plus
+  // the physical confirmation session 10 asks for. The arc folds itself
+  // away on a short delay of its own rather than racing the landing to the
+  // eye, so the drop is seen and felt first, done when in V2.md session 10.
+  void _drop(int index, String emoji) {
+    widget.onReact(emoji);
+    HapticFeedback.lightImpact();
+    _landing?.dispose();
+    final landing = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    )..forward();
+    setState(() {
+      _landing = landing;
+      _landedIndex = index;
+    });
+    // See _toggleOpen: the entry does not rebuild on its own just because
+    // this State did.
+    _entry?.markNeedsBuild();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (!mounted || _landing != landing) return;
+      setState(() => _isOpen = false);
+      _entry?.markNeedsBuild();
+      _open.reverse();
+    });
+  }
+
+  // Angle for item `index` of `count`, standard maths convention (0 is due
+  // right, increasing anticlockwise). Spread evenly across _spanDegrees,
+  // centred so a single reaction would sit due left.
+  static double _angle(int index, int count) {
+    if (count <= 1) return math.pi;
+    final span = _spanDegrees * math.pi / 180;
+    final step = span / (count - 1);
+    return math.pi - step * index;
+  }
+
+  // Grows with the count so five reactions land no closer together than
+  // three do today: an arc buys that headroom by spending more RADIUS,
+  // never by spending the vertical room the rows above and below this slot
+  // do not have.
+  static double _radius(int count) {
+    if (count <= 1) return _minRadius;
+    final span = _spanDegrees * math.pi / 180;
+    final step = span / (count - 1);
+    const minChord = SpotSizes.iconButton + 10;
+    return math.max(_minRadius, (minChord / 2) / math.sin(step / 2));
+  }
+
+  // One or two small copies drifting outward and fading, the physical
+  // confirmation a drop landed. Two rather than one so it reads as a burst
+  // and not a single glitch; more would crowd a 56 point button.
+  static List<Widget> _ghosts(String emoji, AnimationController landing) {
+    const offsets = [Offset(-14, -30), Offset(18, -26)];
+    return [
+      for (final o in offsets)
+        Opacity(
+          opacity: (1 - landing.value).clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: o * landing.value,
+            child: Text(emoji, style: const TextStyle(fontSize: 14)),
+          ),
+        ),
+    ];
+  }
+
+  Widget _arcItem(int index, int count, double radius) {
+    final emoji = widget.emojis[index];
+    final angle = _angle(index, count);
+    final staggerStart = (index * _staggerStep).clamp(0.0, 0.85);
+    final entrance = CurvedAnimation(
+      parent: _open,
+      curve: Interval(staggerStart, 1, curve: Curves.easeOutBack),
+    );
+    final landing = (_landing != null && _landedIndex == index)
+        ? _landing
+        : null;
+
+    final button = RoundAction(
+      emoji: emoji,
+      semanticLabel: widget.labelFor(emoji),
+      activeColor: widget.activeReactions.contains(emoji) ? widget.accent : null,
+      onTap: () => _drop(index, emoji),
+    );
+
+    return AnimatedBuilder(
+      animation: Listenable.merge([entrance, ?landing]),
+      builder: (context, child) {
+        // Unclamped: easeOutBack briefly pushes this past 1, the burst's
+        // own overshoot on the way out and, played backwards, on the way
+        // in when the arc closes.
+        final raw = entrance.value;
+        final bump =
+            landing == null ? 1.0 : 1 + 0.55 * math.sin(landing.value * math.pi);
+        // -sin, not sin: `_angle` is standard maths convention (y up),
+        // screen coordinates grow downward, so the vertical component has
+        // to flip or "due up" draws due down, straight at the back button
+        // this arc is built to clear.
+        final dx = math.cos(angle) * radius * raw;
+        final dy = -math.sin(angle) * radius * raw;
+        const half = SpotSizes.iconButton / 2;
+        return Positioned(
+          left: _followerBox - _followerPad - half + dx,
+          top: _followerBox - _followerPad - half + dy,
+          width: SpotSizes.iconButton,
+          height: SpotSizes.iconButton,
+          child: Opacity(
+            opacity: raw.clamp(0.0, 1.0),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                if (landing != null) ..._ghosts(emoji, landing),
+                // The icon grows past its resting size then settles back,
+                // separate from the ghosts so only the icon itself pops.
+                Transform.scale(scale: raw * bump, child: child),
+              ],
+            ),
+          ),
+        );
+      },
+      child: button,
+    );
+  }
+
+  // The arc itself, positioned in the app's Overlay rather than under the
+  // trigger: see the LayerLink comment above for why it has to live here to
+  // be tappable at all. CompositedTransformFollower keeps it locked to the
+  // trigger's on-screen position through swipes and rotation without this
+  // widget ever measuring anything by hand.
+  Widget _follower() {
+    final count = widget.emojis.length;
+    final radius = _radius(count);
+    return IgnorePointer(
+      ignoring: !_isOpen,
+      child: CompositedTransformFollower(
+        link: _link,
+        targetAnchor: Alignment.center,
+        // topLeft, not bottomRight: RenderFollowerLayer positions itself as
+        // leaderAnchor.alongSize(leaderSize) - followerAnchor.alongSize(size)
+        // + offset, and "size" there is the FOLLOWER's OWN reported size.
+        // The Overlay hands every entry TIGHT full-screen constraints, and
+        // BoxConstraints.constrain() always wins a tight bound regardless of
+        // any shrink-wrap trick further down, so that size is the SCREEN's,
+        // not this box's 320, no matter how the child beneath is built.
+        // Alignment.topLeft is the one anchor whose alongSize() is always
+        // (0,0), the only way to make the maths stop depending on a size
+        // that is silently wrong. The real (followerBox - pad) shift moves
+        // into `offset` instead, computed by hand below.
+        followerAnchor: Alignment.topLeft,
+        offset: const Offset(
+          -(_followerBox - _followerPad),
+          -(_followerBox - _followerPad),
+        ),
+        child: Align(
+          alignment: Alignment.topLeft,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox(
+            width: _followerBox,
+            height: _followerBox,
+            child: Stack(
+              children: [
+                for (var i = 0; i < count; i++) _arcItem(i, count, radius),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reacted = widget.activeReactions.isNotEmpty;
+    return CompositedTransformTarget(
+      link: _link,
+      child: RoundAction(
+        icon: Icons.add_reaction_outlined,
+        semanticLabel: widget.triggerLabel,
+        activeColor: reacted ? widget.accent : null,
+        onTap: widget.enabled ? _toggleOpen : null,
       ),
     );
   }

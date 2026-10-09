@@ -226,6 +226,10 @@
   "@memberActionMore": {
     "description": "The button that reveals the labels on the spot page action rail"
   },
+  "memberActionReact": "React",
+  "@memberActionReact": {
+    "description": "Semantic label for the trigger that bursts open the reaction arc on the spot page rail. Never read aloud as a visible label, the button carries no text of its own."
+  },
   "memberActionReactFire": "Slay slay slay",
   "@memberActionReactFire": {
     "description": "Rail action label for the fire emoji reaction, not a literal translation of the English"
