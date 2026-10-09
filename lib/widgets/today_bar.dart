@@ -136,9 +136,12 @@ class TodayBar extends StatelessWidget {
 // 38 in a top bar. The way in and the welcome draw it larger, everything in
 // it scales off `size`.
 class LogoSticker extends StatelessWidget {
-  const LogoSticker({super.key, this.size = 38});
+  const LogoSticker({super.key, this.size = 38, this.dotKey});
 
   final double size;
+  // Lets the opening measure where the lime dot sits, so the lime screen
+  // can shrink into exactly that circle.
+  final Key? dotKey;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +175,7 @@ class LogoSticker extends StatelessWidget {
               bottom: -7 * k,
               right: -7 * k,
               child: Container(
+                key: dotKey,
                 width: 13 * k,
                 height: 13 * k,
                 decoration: const BoxDecoration(

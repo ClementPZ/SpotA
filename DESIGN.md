@@ -111,9 +111,14 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 - The reactions are one black pill, a count in lime when I am in it. The last
   two comments show above the thumbnail as white bubbles, a tap opens the
   thread.
-- **Five reactions**, nail polish and finger heart added. Open, the choices are
-  white discs carrying the crew's count, lime edged when mine, and the photo
-  dims behind them. The arc keeps its quarter turn, the canvas scatters them.
+- **Five reactions**, nail polish and finger heart added. **The choices open in
+  a tray, not an arc**, Clement's call of 9 Oct night, **reversing** the
+  quarter turn arc: the arc spread five discs about 170 points from the react
+  button. Now a black pill with a white edge opens to the left of the button,
+  level with it, holding the five emoji side by side, the crew's count on each
+  corner, lime ringed when mine. **It stays open until the cross or the dim
+  closes it**, so several reactions are one visit, and it no longer folds
+  itself after a pick.
 - **The thread is a real one**: several comments per player, grouped by author
   under a name and a round avatar in a colour of their own, the owner tagged
   "Author", a chip at each change of day, the time behind each line. Mine are
@@ -364,6 +369,18 @@ recoloured to match, `public/spota/member-spot-retint.jpg`. Reverting here
 without reverting there leaves the landing page violet around a lime app.
 
 ## The splash reveal
+
+**The logo and the opening are one thing since 10 Oct**, Clement's call. The
+app icon is the in-app logo sticker (violet tile tilted 6 degrees, black edge,
+the Anton "a" in white, the lime dot on its corner) on the launch screen's own
+lime, drawn from [LogoSticker](lib/widgets/today_bar.dart) with the letter and
+tile enlarged for legibility at home screen size. The 15 AppIcon PNGs are
+regenerated from one 1024 render, RGB, no alpha. **The opening now ends on that
+same sticker** over the app's dark ground, with the word "Spot" above it in
+white: the lime screen shrinks into the sticker's own lime dot, which bounces,
+rings and throws the five emoji. The old black "a" with the lime pin is gone
+from the icon and the opening, [pin_path.dart](lib/pin_path.dart) is now
+unused and left in place. The text below is the history of the first reveal.
 
 **9 Oct night, the burst.** Clement's pick of three. The beat is **1.5 s**,
 up from 1 s, tap to skip kept. The lime reveal now takes the first 55 percent
