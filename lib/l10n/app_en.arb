@@ -200,6 +200,18 @@
   "captureFlashUnavailable": "This camera has no flash.",
   "@_FEED": {},
   "feedHeader": "*Your crew*",
+  "feedCrewCount": "{spotted} of {total}",
+  "@feedCrewCount": {
+    "description": "Under the crew name on the crew page: how many of the crew have spotted today, out of how many.",
+    "placeholders": {
+      "spotted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "feedFavorites": "Favorites",
   "feedEmpty": "No spots yet.\nPull to refresh.",
   "feedBackToToday": "Back to today",
@@ -311,6 +323,20 @@
     "placeholders": {
       "error": {
         "type": "String"
+      }
+    }
+  },
+  "memberActionReactNails": "Nailed it",
+  "memberActionReactFingerHeart": "Love it",
+  "memberSeeSelfie": "See the selfie",
+  "memberSeeSpot": "See the spot",
+  "memberBackToSpot": "Back to the spot",
+  "memberCommentAuthor": "Author",
+  "memberCommentCount": "{count, plural, =1{1 comment} other{{count} comments}}",
+  "@memberCommentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

@@ -2,44 +2,47 @@ import 'package:flutter/material.dart';
 
 import '../comment_filter.dart';
 import '../l10n/app_localizations.dart';
+import '../prompt_text.dart';
 import '../screens/member.dart';
 import '../theme.dart';
-import 'round_action.dart';
 
-// The comment thread, V2 session 9. It sits directly on the spot or
-// selfie photo with no darkening scrim behind it, a deliberate break from
-// every other overlay in this app, worth a line in DESIGN.md once this
-// ships. Each bubble carries its own background, filled or translucent,
-// which is what keeps the photo readable without one.
+// The comment thread of a spot, Mix 3. It sits directly on the spot or
+// selfie photo with no darkening scrim behind it, DESIGN.md: each bubble
+// carries its own opaque ground, which is what keeps the photo readable
+// without one. Only the typing bar gets a dark band, at the bottom edge.
 //
-// One comment per player per spot: the list the caller hands in already
-// holds at most one entry per authorId, the upsert in member.dart is what
-// makes that true.
+// A real thread since 9 Oct 2026: a player can post as often as they like,
+// so consecutive bubbles from one author are grouped under one name and one
+// avatar, and a chip marks each change of day.
 class CommentOverlay extends StatefulWidget {
   const CommentOverlay({
     super.key,
     required this.comments,
     required this.myId,
+    required this.ownerId,
     required this.busy,
     required this.onPost,
+    required this.onEdit,
     required this.onDelete,
-    required this.onClose,
+    this.leading,
   });
 
+  // Oldest first.
   final List<MemberComment> comments;
-  // Whoever is looking at the screen, to tell my bubble from everyone
-  // else's and to offer delete only on my own.
+  // Whoever is looking at the screen, to tell my bubbles from everyone
+  // else's and to offer edit and delete only on my own.
   final String? myId;
+  // The spot's owner, who wears an "Author" tag in their own thread.
+  final String ownerId;
   final bool busy;
   // The text already trimmed and checked against the wordlist and the 120
   // cap; the caller does the network round trip and reports its own
-  // failure, same split as _toggleReaction and _toggleFavorite in
-  // member.dart.
+  // failure, same split as _toggleReaction in member.dart.
   final Future<void> Function(String text) onPost;
-  final Future<void> Function() onDelete;
-  // Leaves the thread. The typing bar takes the bottom edge while it is open,
-  // where the spot page's own rail normally sits, so the way out lives here.
-  final VoidCallback onClose;
+  final Future<void> Function(MemberComment comment, String text) onEdit;
+  final Future<void> Function(MemberComment comment) onDelete;
+  // Rides above the bubbles, top left: the other photo of the pair.
+  final Widget? leading;
 
   @override
   State<CommentOverlay> createState() => _CommentOverlayState();
@@ -48,10 +51,10 @@ class CommentOverlay extends StatefulWidget {
 class _CommentOverlayState extends State<CommentOverlay> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
-  // True once I tapped my own bubble: the field then holds its text and the
-  // send button saves over it. The upsert in member.dart already replaces my
-  // one comment, so editing needs nothing on the server side.
-  bool _editing = false;
+  // The comment of mine being rewritten, set by a tap on its bubble: the
+  // field then holds its text, the send button saves over it and a bin
+  // appears beside the field.
+  MemberComment? _editing;
 
   @override
   void dispose() {
@@ -62,7 +65,7 @@ class _CommentOverlayState extends State<CommentOverlay> {
 
   void _edit(MemberComment c) {
     setState(() {
-      _editing = true;
+      _editing = c;
       _controller.value = TextEditingValue(
         text: c.text,
         selection: TextSelection.collapsed(offset: c.text.length),
@@ -71,9 +74,19 @@ class _CommentOverlayState extends State<CommentOverlay> {
     _focus.requestFocus();
   }
 
+  void _stopEditing() {
+    _controller.clear();
+    setState(() => _editing = null);
+  }
+
   Future<void> _submit() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    final editing = _editing;
+    if (text.isEmpty) {
+      // An emptied field is the way out of an edit, nothing is saved.
+      if (editing != null) _stopEditing();
+      return;
+    }
     if (containsBlockedWord(text)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -82,210 +95,476 @@ class _CommentOverlayState extends State<CommentOverlay> {
       );
       return;
     }
-    _controller.clear();
-    setState(() => _editing = false);
-    await widget.onPost(text);
+    _stopEditing();
+    if (editing != null) {
+      if (text != editing.text) await widget.onEdit(editing, text);
+    } else {
+      await widget.onPost(text);
+    }
+  }
+
+  Future<void> _deleteEditing() async {
+    final editing = _editing;
+    if (editing == null) return;
+    _stopEditing();
+    await widget.onDelete(editing);
+  }
+
+  static String _dayKey(DateTime? t) => t == null
+      ? ''
+      : '${t.year.toString().padLeft(4, '0')}-'
+          '${t.month.toString().padLeft(2, '0')}-'
+          '${t.day.toString().padLeft(2, '0')}';
+
+  // The thread as widgets, oldest first: a chip at every change of day, then
+  // each run of bubbles from one author as a single group.
+  List<Widget> _items(AppLocalizations l10n) {
+    final items = <Widget>[];
+    final comments = widget.comments;
+    var i = 0;
+    String? day;
+    while (i < comments.length) {
+      final first = comments[i];
+      final key = _dayKey(first.createdAt);
+      if (key.isNotEmpty && key != day) {
+        day = key;
+        items.add(_DayChip(label: dayLabel(key, l10n.feedToday)));
+      }
+      final group = <MemberComment>[first];
+      i++;
+      while (i < comments.length &&
+          comments[i].authorId == first.authorId &&
+          _dayKey(comments[i].createdAt) == key) {
+        group.add(comments[i]);
+        i++;
+      }
+      final mine = first.authorId == widget.myId;
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _Group(
+            comments: group,
+            mine: mine,
+            isOwner: first.authorId == widget.ownerId,
+            authorTag: l10n.memberCommentAuthor,
+            editing: _editing,
+            // A bubble still waiting for its id cannot be edited yet.
+            onEdit: mine && !widget.busy ? _edit : null,
+          ),
+        ),
+      );
+    }
+    return items;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    final items = _items(l10n);
+    final bottom = MediaQuery.of(context).padding.bottom;
     return Column(
-      mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
         Expanded(
-          child: widget.comments.isEmpty
-              ? Center(
-                  // A chip of its own, not bare text: there is no scrim
-                  // behind this stack, so the line needs a ground.
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SpotColors.surfaceDark,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      l10n.memberCommentEmpty,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: SpotColors.textMuted,
-                      ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SpotSizes.screenPadH,
+            ),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                if (widget.leading != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18, bottom: 6),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: widget.leading,
                     ),
                   ),
-                )
-              // Newest at the bottom like a real thread. comments arrives
-              // oldest first (member.dart keeps insertion order), so a
-              // reversed ListView reads it back to front.
-              : ListView.builder(
-                  reverse: true,
-                  itemCount: widget.comments.length,
-                  itemBuilder: (_, i) {
-                    final c = widget.comments[widget.comments.length - 1 - i];
-                    final mine = c.authorId == widget.myId;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _Bubble(
-                        comment: c,
-                        mine: mine,
-                        onEdit: mine && !widget.busy ? () => _edit(c) : null,
-                        onDelete: mine && !widget.busy ? widget.onDelete : null,
-                      ),
-                    );
-                  },
+                Expanded(
+                  child: items.isEmpty
+                      ? Center(
+                          // A chip of its own, not bare text: there is no
+                          // scrim behind this stack, so the line needs a
+                          // ground.
+                          child: _DayChip(label: l10n.memberCommentEmpty),
+                        )
+                      // Newest at the bottom like a real thread, so the list
+                      // is reversed and fed back to front.
+                      : ListView(
+                          reverse: true,
+                          padding: const EdgeInsets.only(top: 8, bottom: 4),
+                          children: items.reversed.toList(),
+                        ),
                 ),
-        ),
-        const SizedBox(height: 8),
-        // The typing bar, on the bottom edge: leave, field, send.
-        Row(
-          crossAxisAlignment: .center,
-          children: [
-            RoundAction(
-              icon: Icons.close,
-              semanticLabel: l10n.memberActionBack,
-              onTap: widget.onClose,
-              size: 44,
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                focusNode: _focus,
-                maxLength: 120,
-                maxLines: 1,
-                style: const TextStyle(color: SpotColors.pureWhite),
-                decoration:
-                    spotInputDecoration(
-                      context,
-                      hint: l10n.memberCommentHint,
-                    ).copyWith(
+          ),
+        ),
+        // The typing bar, on a dark band on the bottom edge.
+        Container(
+          color: SpotColors.background,
+          padding: EdgeInsets.fromLTRB(
+            SpotSizes.screenPadH,
+            14,
+            SpotSizes.screenPadH,
+            bottom + 14,
+          ),
+          child: Row(
+            children: [
+              if (_editing != null) ...[
+                _BarButton(
+                  icon: Icons.delete_outline,
+                  label: l10n.memberCommentDelete,
+                  lime: false,
+                  onTap: widget.busy ? null : _deleteEditing,
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Container(
+                  height: 52,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  decoration: BoxDecoration(
+                    color: SpotColors.surfaceDark,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: SpotColors.violetSoft.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    maxLength: 120,
+                    maxLines: 1,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: text.bodyMedium?.copyWith(fontSize: 14),
+                    cursorColor: SpotColors.bratLime,
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
                       counterText: '',
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(30),
-                        borderSide: BorderSide.none,
+                      hintText: l10n.memberCommentHint,
+                      hintStyle: text.bodyMedium?.copyWith(
+                        fontSize: 14,
+                        color: SpotColors.textLabel,
                       ),
                     ),
-                onSubmitted: (_) => _submit(),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            RoundAction(
-              // A check while a comment of mine is being rewritten, the
-              // plane for a new one.
-              icon: _editing ? Icons.check : Icons.send,
-              semanticLabel: l10n.memberCommentPost,
-              onTap: widget.busy ? null : _submit,
-              activeColor: SpotColors.bratLime,
-              fillWhenActive: true,
-              size: 44,
-            ),
-          ],
+              const SizedBox(width: 10),
+              _BarButton(
+                // A check while a comment of mine is being rewritten, the
+                // plane for a new one.
+                icon: _editing != null ? Icons.check : Icons.send,
+                label: l10n.memberCommentPost,
+                lime: true,
+                onTap: widget.busy ? null : _submit,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-// One bubble. Mine right aligned in lime with dark text, the CTA colours
-// (SpotButton), everyone else's left aligned in the same translucent black
-// the rest of this screen's chips already use (_locationChip, _reactionChip
-// in member.dart), so a stranger's bubble reads as one more chip on the
-// photo rather than a new surface.
-class _Bubble extends StatelessWidget {
-  const _Bubble({
-    required this.comment,
-    required this.mine,
-    this.onEdit,
-    this.onDelete,
-  });
+// A stable soft colour per member, for the avatar and the name above their
+// bubbles. Keyed on the id, so a player keeps theirs from one spot to the
+// next and across reloads.
+Color _memberColor(String id) {
+  const palette = [
+    Color(0xFFE8C99A),
+    Color(0xFFB79BFF),
+    Color(0xFF9AE8C9),
+    Color(0xFF9AB4E8),
+    Color(0xFFF2A6C8),
+    Color(0xFFE8E29A),
+  ];
+  return palette[id.hashCode.abs() % palette.length];
+}
 
-  final MemberComment comment;
-  final bool mine;
-  // Tap my own bubble to rewrite it. Null on everyone else's.
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
+String _clock(DateTime? t) => t == null
+    ? ''
+    : '${t.hour.toString().padLeft(2, '0')}:'
+        '${t.minute.toString().padLeft(2, '0')}';
+
+// A small dark chip centred in the thread: the day, or the empty state.
+class _DayChip extends StatelessWidget {
+  const _DayChip({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final bubble = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        // Opaque both ways, so a bubble reads as its own object whatever
-        // the photo behind it. Everyone else's gets a hairline edge to lift
-        // it off a dark photo.
-        color: mine ? SpotColors.bratLime : SpotColors.surfaceButton,
-        border: mine
-            ? null
-            : Border.all(color: SpotColors.pureWhite.withValues(alpha: 0.18)),
-        // The tail corner, bottom right for mine and bottom left for
-        // everyone else's, is the one that stays square: the classic chat
-        // bubble shape, built from four independent radii rather than a
-        // second asset.
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(16),
-          topRight: const Radius.circular(16),
-          bottomLeft: Radius.circular(mine ? 16 : 4),
-          bottomRight: Radius.circular(mine ? 4 : 16),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: .start,
-        mainAxisSize: .min,
-        children: [
-          if (!mine)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(
-                comment.displayName,
-                style: text.bodySmall?.copyWith(
-                  color: SpotColors.bratLime,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          Text(
-            comment.text,
-            style: text.bodyMedium?.copyWith(
-              color: mine ? SpotColors.blackBrat : SpotColors.pureWhite,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: SpotColors.background,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(
+            label.toUpperCase(),
+            style: text.labelSmall?.copyWith(
+              fontSize: 10,
+              color: SpotColors.textSecondary,
             ),
           ),
-        ],
+        ),
       ),
     );
+  }
+}
 
-    return Row(
-      mainAxisAlignment: mine ? .end : .start,
-      children: [
-        Flexible(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.72,
+// One author's run of bubbles. Everyone else's sit left under their name,
+// beside a round avatar in their colour; mine sit right in violet with the
+// sticker border, no name and no avatar.
+class _Group extends StatelessWidget {
+  const _Group({
+    required this.comments,
+    required this.mine,
+    required this.isOwner,
+    required this.authorTag,
+    required this.editing,
+    this.onEdit,
+  });
+
+  final List<MemberComment> comments;
+  final bool mine;
+  final bool isOwner;
+  final String authorTag;
+  final MemberComment? editing;
+  // Tap one of my own bubbles to rewrite it. Null on everyone else's.
+  final ValueChanged<MemberComment>? onEdit;
+
+  static const double _maxWidth = 262;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    if (mine) {
+      return Column(
+        crossAxisAlignment: .end,
+        children: [
+          for (var i = 0; i < comments.length; i++) ...[
+            if (i > 0) const SizedBox(height: 4),
+            GestureDetector(
+              onTap: comments[i].id == null || onEdit == null
+                  ? null
+                  : () => onEdit!(comments[i]),
+              child: _bubble(text, comments[i], first: false),
             ),
-            child: GestureDetector(onTap: onEdit, child: bubble),
+          ],
+        ],
+      );
+    }
+    final color = _memberColor(comments.first.authorId);
+    return Row(
+      crossAxisAlignment: .end,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: SpotColors.stickerBlack,
+              width: SpotSizes.stickerBorder,
+            ),
           ),
         ),
-        if (onDelete != null) ...[
-          const SizedBox(width: 4),
-          Semantics(
-            button: true,
-            label: AppLocalizations.of(context)!.memberCommentDelete,
-            child: GestureDetector(
-              onTap: onDelete,
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.close, size: 16, color: SpotColors.textMuted),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: SpotColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        comments.first.displayName.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          fontSize: 10,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w600,
+                          color: color,
+                        ),
+                      ),
+                    ),
+                    if (isOwner) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: SpotColors.bratLime.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: Text(
+                          authorTag.toUpperCase(),
+                          style: text.labelSmall?.copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: SpotColors.bratLime,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              for (var i = 0; i < comments.length; i++) ...[
+                const SizedBox(height: 4),
+                _bubble(text, comments[i], first: i == 0),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // One bubble, its time small behind the text. The tail corner is the one
+  // that stays square: bottom right on mine, top left on the first of
+  // somebody else's run, none on the bubbles that follow it.
+  Widget _bubble(TextTheme text, MemberComment c, {required bool first}) {
+    const round = Radius.circular(18);
+    const tail = Radius.circular(4);
+    final time = _clock(c.createdAt);
+    return Container(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      padding: EdgeInsets.symmetric(horizontal: 13, vertical: mine ? 8 : 9),
+      decoration: BoxDecoration(
+        color: mine ? SpotColors.electricViolet : SpotColors.surfaceDark,
+        border: mine
+            ? Border.all(
+                // Lime while this is the one being rewritten.
+                color: identical(editing, c)
+                    ? SpotColors.bratLime
+                    : SpotColors.stickerBlack,
+                width: SpotSizes.stickerBorder,
+              )
+            : Border.all(color: SpotColors.pureWhite.withValues(alpha: 0.14)),
+        borderRadius: mine
+            ? const BorderRadius.only(
+                topLeft: round,
+                topRight: round,
+                bottomLeft: round,
+                bottomRight: tail,
+              )
+            : BorderRadius.only(
+                topLeft: first ? tail : round,
+                topRight: round,
+                bottomLeft: round,
+                bottomRight: round,
+              ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x59000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Text.rich(
+        TextSpan(
+          text: c.text,
+          style: text.bodyMedium?.copyWith(
+            fontSize: 14,
+            height: 1.35,
+            color: mine ? SpotColors.pureWhite : SpotColors.textPrimary,
+          ),
+          children: [
+            if (time.isNotEmpty)
+              TextSpan(
+                text: '   $time',
+                style: text.labelSmall?.copyWith(
+                  fontSize: 10,
+                  letterSpacing: 0,
+                  color: mine
+                      ? const Color(0xFFE8D5FF)
+                      : SpotColors.textSecondary,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// A 52 disc of the typing bar: lime with the sticker border to send, dark
+// with a hairline for the bin.
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.icon,
+    required this.label,
+    required this.lime,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool lime;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: SizedBox(
+          width: 52,
+          height: 52,
+          child: Material(
+            color: lime ? SpotColors.bratLime : SpotColors.surfaceDark,
+            shape: CircleBorder(
+              side: lime
+                  ? const BorderSide(
+                      color: SpotColors.stickerBlack,
+                      width: SpotSizes.stickerBorder,
+                    )
+                  : BorderSide(
+                      color: SpotColors.pureWhite.withValues(alpha: 0.3),
+                    ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Icon(
+                icon,
+                size: 20,
+                color: lime ? SpotColors.stickerBlack : SpotColors.pureWhite,
               ),
             ),
           ),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }

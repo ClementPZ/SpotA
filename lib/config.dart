@@ -30,7 +30,10 @@ const bool kFavoritesEnabled = false;
 // only taxed the one person it was never hiding anything from.
 const String kCrewSwitchUnlockCode = 'GO';
 
-// The three reactions, emoji session 10 Sep 2026. Order is the rail's, top
-// to bottom under the More button, straight off the mockup. Replaces both
-// peer validation and the best-spot upvote.
-const List<String> kReactionEmoji = ['🔥', '😍', '😂'];
+// The five reactions. Three since the emoji session of 10 Sep 2026, which
+// replaced both peer validation and the best-spot upvote, plus nail polish
+// and finger heart with the Mix 3 redesign, Oct 2026. The order is the arc's
+// and the counters'. The list is copied by hand in the reactions_emoji_check
+// constraint, the two skin tone modifiers included: a string that differs by
+// one code point is refused by the database.
+const List<String> kReactionEmoji = ['🔥', '😍', '😂', '💅🏼', '🫰🏼'];

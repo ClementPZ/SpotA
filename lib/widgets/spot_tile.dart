@@ -4,140 +4,228 @@ import '../config.dart';
 import '../screens/member.dart';
 import '../theme.dart';
 
-// One spot as a tile, used by the crew grid and the Favourites album: the
-// target, the selfie inset (its border is the container background, so it
-// never gets clipped), the display name in the member colour, the
-// validation count, and a heart when favourited. A decorated spot also
-// carries a gradient frame and its badge.
+// One spot as a card, Mix 3: the target in a black sticker frame, the selfie
+// as a tilted thumbnail hanging off the top left corner, the distinction
+// stickers off the top right, the name on a black chip. Under the card, on
+// the crew page, what the crew did with it: the reactions it took and how
+// many comments.
+// Used by the crew page as a full width card of a fixed height, and by the
+// Favourites album as a grid cell, which passes no height and no footer.
 // No FREE badge: an off-prompt capture is already announced by its day
-// section, which reads "Freestyle" instead of a prompt, and the badge only
-// crowded the corner (mockups p.3).
+// section, which reads "Freestyle" instead of a prompt.
 class SpotTile extends StatelessWidget {
   const SpotTile({
     super.key,
     required this.spot,
     required this.favorite,
     required this.onTap,
+    this.photoHeight,
+    this.showFooter = false,
   });
 
   final MemberSpot spot;
   final bool favorite;
   final VoidCallback onTap;
+  // Null lets the card fill whatever its parent hands it, a grid cell.
+  final double? photoHeight;
+  final bool showFooter;
+
+  static const double _radius = 22;
+
+  // A small stable tilt per spot, so a column of cards does not read as a
+  // row of identical stamps and a card does not change angle on a reload.
+  double get _thumbAngle {
+    const angles = [-0.14, 0.105, -0.087]; // -8, 6, -5 degrees
+    return angles[spot.id.hashCode.abs() % angles.length];
+  }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final selfieUrl = spot.selfieUrl;
-    final frame = SpotDistinctions.colorFor(spot.distinction);
-    final tile = ClipRRect(
-        borderRadius: BorderRadius.circular(SpotRadius.image),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.network(
+    final card = Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        // The frame is the container BACKGROUND, revealed by the padding, so
+        // the image clip can never eat it.
+        Container(
+          padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+          decoration: BoxDecoration(
+            color: SpotColors.stickerBlack,
+            borderRadius: BorderRadius.circular(_radius),
+          ),
+          child: ClipRRect(
+            borderRadius:
+                BorderRadius.circular(_radius - SpotSizes.stickerBorder),
+            child: Image.network(
               spot.spotUrl,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) =>
                   const ColoredBox(color: SpotColors.surfaceDark),
             ),
-            if (selfieUrl != null)
-              Positioned(
-                right: 6,
-                top: 6,
-                child: Container(
-                  width: 44,
-                  height: 56,
-                  padding: const EdgeInsets.all(1.5),
-                  decoration: BoxDecoration(
-                    color: SpotColors.bratLime,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8.5),
-                    child: Image.network(
-                      selfieUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const ColoredBox(color: SpotColors.surfaceDark),
-                    ),
-                  ),
-                ),
-              ),
-            // Top-left badges: first spot, top spot.
-            Positioned(
-              left: 6,
-              top: 6,
-              child: Column(
-                crossAxisAlignment: .start,
-                children: [
-                  // A spot can hold both distinctions but wears one frame,
-                  // so both badges show even though the frame renders a
-                  // single one.
-                  if (spot.isTopSpot) ...[
-                    _distinctionBadge(SpotDistinction.topSpot),
-                    const SizedBox(height: 4),
-                  ],
-                  if (spot.isFirstSpot) ...[
-                    _distinctionBadge(SpotDistinction.firstSpot),
-                  ],
-                ],
-              ),
-            ),
-            Positioned(
-              left: 6,
-              bottom: 6,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: SpotColors.blackBrat.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  spot.displayName,
-                  style: text.bodySmall?.copyWith(
-                    color: SpotColors.pureWhite,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-            if (kFavoritesEnabled && favorite)
-              const Positioned(
-                right: 8,
-                bottom: 8,
-                child: Icon(
-                  Icons.favorite,
-                  size: 18,
-                  color: SpotColors.bratLime,
-                ),
-              ),
-          ],
+          ),
         ),
-      );
-
-    return GestureDetector(
-      onTap: onTap,
-      // The frame is the container BACKGROUND, revealed by the padding.
-      // Same trick as the selfie inset: the image clip can never eat it.
-      child: frame == null
-          ? tile
-          : Container(
-              padding: const EdgeInsets.all(SpotDistinctions.borderWidth),
-              decoration: BoxDecoration(
-                color: frame,
-                borderRadius: BorderRadius.circular(
-                  SpotRadius.image + SpotDistinctions.borderWidth,
+        if (selfieUrl != null)
+          Positioned(
+            left: -8,
+            top: -8,
+            child: Transform.rotate(
+              angle: _thumbAngle,
+              child: Container(
+                width: 58,
+                height: 58,
+                padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+                decoration: BoxDecoration(
+                  color: SpotColors.stickerBlack,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: Image.network(
+                    selfieUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: SpotColors.surfaceDark),
+                  ),
                 ),
               ),
-              child: tile,
+            ),
+          ),
+        // A spot can hold both distinctions, and then wears both stickers.
+        Positioned(
+          right: -8,
+          top: -10,
+          child: Column(
+            crossAxisAlignment: .end,
+            children: [
+              if (spot.isTopSpot) _distinctionBadge(SpotDistinction.topSpot),
+              if (spot.isTopSpot && spot.isFirstSpot)
+                const SizedBox(height: 4),
+              if (spot.isFirstSpot)
+                _distinctionBadge(SpotDistinction.firstSpot),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 12,
+          bottom: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: SpotColors.stickerBlack,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              spot.displayName,
+              style: text.bodySmall?.copyWith(
+                fontSize: 12,
+                color: SpotColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        if (kFavoritesEnabled && favorite)
+          const Positioned(
+            right: 12,
+            bottom: 12,
+            child: Icon(
+              Icons.favorite,
+              size: 18,
+              color: SpotColors.bratLime,
+            ),
+          ),
+      ],
+    );
+
+    final footer = showFooter ? _footer(text) : null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: photoHeight == null
+          ? card
+          : Column(
+              crossAxisAlignment: .stretch,
+              mainAxisSize: .min,
+              children: [
+                SizedBox(height: photoHeight, child: card),
+                ?footer,
+              ],
             ),
     );
   }
 
-  // Distinction badge: label and colour both come from tokens, and it is
-  // the same colour the frame wears. TOP SPOT is the round pink pastille,
-  // two lines, tilted 12 degrees; 1ST SPOT is the lime label, tilted 9.
+  // What the crew did with the spot: one chip with every emoji it took and
+  // the number of reactions, then the comment count. Null when there is
+  // nothing to say, so a quiet spot keeps no empty line under it.
+  Widget? _footer(TextTheme text) {
+    final emojis = [
+      for (final e in kReactionEmoji)
+        if ((spot.reactionCounts[e] ?? 0) > 0) e,
+    ];
+    final reactions =
+        emojis.fold<int>(0, (sum, e) => sum + spot.reactionCounts[e]!);
+    final comments = spot.comments.length;
+    if (reactions == 0 && comments == 0) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+      child: Row(
+        children: [
+          if (reactions > 0) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: SpotColors.surfaceDark,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: SpotColors.pureWhite.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Text(
+                    emojis.join(),
+                    style: const TextStyle(fontSize: 14, letterSpacing: 1),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$reactions',
+                    style: text.labelLarge?.copyWith(
+                      fontSize: 12,
+                      color: SpotColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+          if (comments > 0) ...[
+            const Icon(
+              Icons.chat_bubble_outline,
+              size: 15,
+              color: SpotColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$comments',
+              style: text.labelLarge?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: SpotColors.textPrimary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // Distinction sticker: label and colour both come from tokens. TOP SPOT is
+  // the round pink pastille, two lines, tilted 12 degrees; 1ST SPOT is the
+  // lime label, tilted 9.
   Widget _distinctionBadge(SpotDistinction d) {
     final label = SpotDistinctions.labelFor(d)!;
     final color = SpotDistinctions.colorFor(d)!;
@@ -147,6 +235,7 @@ class SpotTile extends StatelessWidget {
         color: color,
         angle: 0.21,
         circle: true,
+        size: 62,
       );
     }
     return SpotSticker(label: label, color: color);

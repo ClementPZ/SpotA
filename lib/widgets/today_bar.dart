@@ -12,18 +12,32 @@ import 'screen_nav.dart';
 // The language switcher stays here although the canvas drops it, Clement's
 // call 9 Oct: it is a shipped feature and the testers play in three
 // languages. The profile circle carries the player's first letter.
+//
+// The crew page reuses it with a title beside the logo, the crew's name over
+// a small count, and without the language pill, which does not fit beside a
+// title: the language stays one screen back, on Today.
 class TodayBar extends StatelessWidget {
   const TodayBar({
     super.key,
     required this.initial,
     required this.onRules,
     required this.onProfile,
+    this.title,
+    this.subtitle,
+    this.showLanguage = true,
+    this.onTitleLongPress,
   });
 
   // First letter of the pseudo, null until it loads.
   final String? initial;
   final VoidCallback onRules;
   final VoidCallback onProfile;
+  // The crew page's title block, beside the logo. Null on Today.
+  final String? title;
+  final String? subtitle;
+  final bool showLanguage;
+  // The crew switcher's hidden door, on the logo and the title together.
+  final VoidCallback? onTitleLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -31,18 +45,59 @@ class TodayBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
-        const _LogoSticker(),
-        const Spacer(),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
-            border: Border.all(
-              color: SpotColors.pureWhite.withValues(alpha: 0.3),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: onTitleLongPress,
+            child: Row(
+              children: [
+                const _LogoSticker(),
+                if (title != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: .start,
+                      mainAxisSize: .min,
+                      children: [
+                        Text(
+                          title!.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleMedium?.copyWith(
+                            fontSize: 18,
+                            height: 1,
+                            color: SpotColors.textPrimary,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle!.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelSmall,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          child: LanguageEntry(text: text, l10n: l10n),
         ),
-        const SizedBox(width: 6),
+        if (showLanguage) ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
+              border: Border.all(
+                color: SpotColors.pureWhite.withValues(alpha: 0.3),
+              ),
+            ),
+            child: LanguageEntry(text: text, l10n: l10n),
+          ),
+          const SizedBox(width: 6),
+        ],
         _RoundEntry(
           label: l10n.commonRules,
           onTap: onRules,

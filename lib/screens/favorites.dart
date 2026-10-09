@@ -53,7 +53,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               'prompts(date, text), '
               'players!spots_player_id_fkey(display_name), '
               'reactions(voter_id, emoji), '
-              'comments(author_id, text, players!comments_author_id_fkey(display_name)))')
+              'comments(id, author_id, text, created_at, '
+              'players!comments_author_id_fkey(display_name)))')
           .eq('player_id', uid)
           .order('created_at', ascending: false);
 
@@ -113,15 +114,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
       if (map['voter_id'] as String == uid) myReactions.add(emoji);
     }
-    final comments = [
-      for (final row in (r['comments'] as List? ?? const []))
-        MemberComment(
-          authorId: (row as Map)['author_id'] as String,
-          displayName: (row['players'] as Map?)?['display_name'] as String? ??
-              _l10n.commonAMate,
-          text: row['text'] as String,
-        ),
-    ];
+    final comments = MemberComment.listFrom(
+      r['comments'] as List?,
+      fallbackName: _l10n.commonAMate,
+    );
     final id = r['id'] as String;
     return MemberSpot(
       id: id,

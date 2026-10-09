@@ -388,6 +388,7 @@ class SpotSticker extends StatelessWidget {
     this.angle = 0.157, // 9 degrees, clockwise
     this.circle = false,
     this.size = 64,
+    this.fontSize = 12,
   });
 
   final String label;
@@ -395,11 +396,12 @@ class SpotSticker extends StatelessWidget {
   final double angle;
   final bool circle;
   final double size;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final style = GoogleFonts.anton(
-      fontSize: 12,
+      fontSize: fontSize,
       height: 1.1,
       color: SpotColors.stickerBlack,
     );

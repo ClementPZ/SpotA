@@ -10,9 +10,8 @@ import '../prompt_text.dart';
 import '../rankings.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
-import '../widgets/screen_header.dart';
-import '../widgets/screen_nav.dart';
 import '../widgets/spot_tile.dart';
+import '../widgets/today_bar.dart';
 import 'capture.dart';
 import 'favorites.dart';
 import 'member.dart';
@@ -54,6 +53,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // The player's own name, kept so the switcher can re-join another crew
   // without asking for it again. join_group() takes both or neither.
   String? _displayName;
+  // Players in my crew, me included, null when the count could not be read.
+  int? _crewSize;
   // Free spots already taken today, against kFreeSpotsPerDay.
   int _freeSpotsUsed = 0;
   // Drives the first-spotter panel's second CTA. Starts true so the offer
@@ -112,11 +113,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         fetchTopSpotIds(),
         _fetchPage(0),
         _fetchFreeSpotsUsed(),
+        _fetchCrewSize(),
       ]);
       _firstSpotIds = results[0] as Set<String>;
       _topSpotIds = results[1] as Set<String>;
       spots = results[2] as List<MemberSpot>;
       _freeSpotsUsed = results[3] as int;
+      final size = results[4] as int;
+      _crewSize = size < 0 ? null : size;
       _hasMore = spots.length == _pageSize;
     } catch (e) {
       // Network error: show an empty list, pull to refresh to retry.
@@ -169,6 +173,36 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     }
     if (!mounted) return;
     setState(() => _loadingMore = false);
+  }
+
+  // The size of the crew, me included. RLS scopes players to my own group,
+  // so the filter only names what the policy already does. -1 on failure
+  // rather than a throw: a missing count must not empty the whole page.
+  Future<int> _fetchCrewSize() async {
+    try {
+      final members = await supabase
+          .from('players')
+          .select('id')
+          .eq('group_id', _groupId!);
+      return members.length;
+    } catch (e) {
+      debugPrint('[feed] crew size failed: $e');
+      return -1;
+    }
+  }
+
+  // "4 of 12": who answered today's dare, out of the crew. Read off the
+  // loaded page, which holds the newest 40 spots, so today's are on it. A
+  // free spot does not count, it answers no dare.
+  String? get _crewCount {
+    final total = _crewSize;
+    if (total == null) return null;
+    final today = todayKey();
+    final spotted = {
+      for (final s in _spots)
+        if (s.promptDate == today && !s.isFree) s.playerId,
+    }.length;
+    return _l10n.feedCrewCount(spotted, total);
   }
 
   // How many free spots I have taken today. A free spot is one with no
@@ -226,7 +260,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             'prompts(date, text, text_fr, text_es), '
             'players!spots_player_id_fkey(display_name), '
             'reactions(voter_id, emoji), '
-            'comments(author_id, text, players!comments_author_id_fkey(display_name))')
+            'comments(id, author_id, text, created_at, '
+            'players!comments_author_id_fkey(display_name))')
         .eq('group_id', _groupId!)
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
@@ -281,15 +316,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
       if (map['voter_id'] as String == _uid) myReactions.add(emoji);
     }
-    final comments = [
-      for (final row in (r['comments'] as List? ?? const []))
-        MemberComment(
-          authorId: (row as Map)['author_id'] as String,
-          displayName: (row['players'] as Map?)?['display_name'] as String? ??
-              _l10n.commonAMate,
-          text: row['text'] as String,
-        ),
-    ];
+    final comments = MemberComment.listFrom(
+      r['comments'] as List?,
+      fallbackName: _l10n.commonAMate,
+    );
     final id = r['id'] as String;
     return MemberSpot(
       id: id,
@@ -572,19 +602,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           child: Column(
             crossAxisAlignment: .start,
             children: [
-              // The long press is the crew switcher's only entry point. On
-              // the header rather than on a button: there is nothing to
-              // advertise, and a tester who has not been told is meant to go
-              // their whole test without meeting it.
-              GestureDetector(
-                onLongPress: _askCrewSwitch,
-                child: ScreenHeader(label: l10n.feedHeader, reverse: true),
+              // The Mix 3 top bar: logo, the crew's name over today's count,
+              // then rules and profile. The long press on the logo and the
+              // title is the crew switcher's only entry point: there is
+              // nothing to advertise, and a tester who has not been told is
+              // meant to go their whole test without meeting it.
+              // The language pill is not here, it does not fit beside a
+              // title. It stays on Today, one screen back.
+              TodayBar(
+                initial: _displayName,
+                onRules: _openRules,
+                onProfile: _openProfile,
+                title: _groupName ?? l10n.feedHeader.replaceAll('*', ''),
+                subtitle: _crewCount,
+                showLanguage: false,
+                onTitleLongPress: _askCrewSwitch,
               ),
-              // The same three entries Today carries, in the same order and
-              // in the same place. The crew page used to offer the profile
-              // alone, so a player who lived here could not reach the rules
-              // or change language without going back a screen.
-              ScreenNav(onRules: _openRules, onProfile: _openProfile),
+              const SizedBox(height: 18),
               // Favourites album. Private bookmarks, so lime for self. Off
               // its own line rather than a fourth nav entry: the row above
               // is navigation between screens, this one opens an album.
@@ -609,11 +643,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 child: _loading
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: SpotColors.electricViolet,
+                          color: SpotColors.bratLime,
                         ),
                       )
                     : RefreshIndicator(
-                        color: SpotColors.electricViolet,
+                        color: SpotColors.bratLime,
                         onRefresh: _refresh,
                         child: _spots.isEmpty
                             ? ListView(
@@ -628,6 +662,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               )
                             : ListView(
                                 controller: _scroll,
+                                // Room inside the list for the stickers
+                                // that hang off the cards, top, left and
+                                // right. The list still clips, or a card
+                                // would scroll under the buttons below.
+                                padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
                                 children: [
                                   ..._sections(text),
                                   if (_loadingMore)
@@ -639,7 +678,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                           height: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: SpotColors.electricViolet,
+                                            color: SpotColors.bratLime,
                                           ),
                                         ),
                                       ),
@@ -733,8 +772,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
-  // One section per day: "Today" or the date, that day's prompt, then the
-  // grid of its spots with prompt spots and free spots mixed together.
+  // One section per day: "Today" or the date, that day's prompt, then its
+  // spots as full width cards, prompt spots and free spots mixed together.
   List<Widget> _sections(TextTheme text) {
     final order = <String>[];
     final byDate = <String, List<MemberSpot>>{};
@@ -746,40 +785,55 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       byDate[s.promptDate]!.add(s);
     }
     order.sort((a, b) => b.compareTo(a));
+    final today = todayKey();
     return [
       for (final date in order) ...[
+        // The day on the left, pink for today and grey behind it, its dare
+        // on the right in capitals.
         Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 10),
-          child: Text.rich(
-            TextSpan(
-              text: dayLabel(date, _l10n.feedToday),
-              style: text.titleLarge,
-              children: [
-                TextSpan(
-                  text: '   ${_sectionText(byDate[date]!)}',
-                  style: text.bodySmall,
+          padding: EdgeInsets.only(top: date == order.first ? 0 : 22, bottom: 14),
+          child: Row(
+            crossAxisAlignment: .baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                dayLabel(date, _l10n.feedToday).toUpperCase(),
+                style: text.labelLarge?.copyWith(
+                  fontSize: 12,
+                  letterSpacing: 1.68,
+                  color:
+                      date == today ? SpotColors.pink : SpotColors.textLabel,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _sectionText(byDate[date]!).toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: text.titleMedium?.copyWith(
+                    fontSize: 13,
+                    color: date == today
+                        ? SpotColors.textSecondary
+                        : SpotColors.textLabel,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          childAspectRatio: SpotSizes.tileAspect,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          children: [
-            for (final spot in byDate[date]!)
-              SpotTile(
-                spot: spot,
-                favorite: _favorites.contains(spot.id),
-                onTap: () => _openMember(spot),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        for (final spot in byDate[date]!)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: SpotTile(
+              spot: spot,
+              favorite: _favorites.contains(spot.id),
+              onTap: () => _openMember(spot),
+              photoHeight: 186,
+              showFooter: true,
+            ),
+          ),
         // FIRST SPOTTER ONLY, which reverses the 21 Aug call that had the
         // card close today's section every day. Once somebody else has
         // posted, the crew is awake and the card has nothing left to ask:

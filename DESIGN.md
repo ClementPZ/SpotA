@@ -62,6 +62,65 @@ Seen on the simulator: the sample screen, the selfie review, the review and
 its swap. **Not seen**: both camera stages, so the bar over a live preview, the
 brackets, the shutter and the selfie stage. Device only.
 
+## Mix 3 crew page and spot page, 9 Oct
+
+Brick 5, off the canvas boards "Feed", "Page membre" in both views, "Spot,
+réactions ouvertes" and "Spot, fil de commentaires". Files:
+[feed.dart](lib/screens/feed.dart), [spot_tile.dart](lib/widgets/spot_tile.dart),
+[member.dart](lib/screens/member.dart),
+[comment_overlay.dart](lib/widgets/comment_overlay.dart). Each point below
+**reverses** something written further down.
+
+**The crew page.**
+- **The top bar is Today's**, [today_bar.dart](lib/widgets/today_bar.dart),
+  with the crew's name over "4 of 12", who answered today's dare out of the
+  crew. Rules and profile ride it as round icons. **The language switcher is
+  not on this page any more**, it does not fit beside a title, it stays on
+  Today. The long press that opens the crew switcher is on the logo and the
+  title.
+- **One card per row, not a grid of two.** A card is the target in a black
+  sticker frame, 186 high, the selfie as a tilted thumbnail off its top left
+  corner, TOP SPOT and 1ST SPOT as stickers off its top right. **No coloured
+  frame round a distinguished spot any more**, the sticker says it.
+- Under a card, what the crew did with it: one chip with the emoji it took
+  and the number of reactions, then the comment count. Nothing when there is
+  nothing.
+- A day opens on its label, pink for today and grey behind it, with the dare
+  in capitals on the right.
+
+**The spot page.**
+- **A coloured frame runs round the screen**, violet on the spot and lime on
+  the selfie. The title panel, the zigzag and the brand badge are gone. The
+  owner's name is on a sticker, lime on the spot and violet on the selfie.
+- **The other photo is a tilted thumbnail, top left**, with a lime swap badge,
+  no longer an inset at the bottom.
+- **Every action is one column, bottom right**: react, the thread, then delete
+  on my own spot. **The More button and its labels are gone**, and delete is
+  in plain sight again on my own spots, the smallest of the column, still
+  behind its confirmation. Leaving is a close button, top right.
+- The reactions are one black pill, bottom left, a count in lime when I am in
+  it. The last two comments show above the title as white bubbles, a tap opens
+  the thread.
+- **Five reactions**, nail polish and finger heart added. Open, the choices are
+  white discs carrying the crew's count, lime edged when mine, and the photo
+  dims behind them. The arc keeps its quarter turn, the canvas scatters them.
+- **The thread is a real one**: several comments per player, grouped by author
+  under a name and a round avatar in a colour of their own, the owner tagged
+  "Author", a chip at each change of day, the time behind each line. Mine are
+  violet, right. A dark band on top carries the way back, another at the
+  bottom the typing bar. Still no scrim over the photo between the two.
+  A tap on one of my bubbles rewrites it, and a bin appears beside the field.
+
+**Drawn and not built**: the report button, it belongs to the friend graph.
+**Built and not drawn**: the location chip above the title, the faded react
+button on my own spot.
+
+Seen on the simulator: the crew page, the spot page on my own spot and on
+somebody else's, the empty thread, the open reactions. **Not seen**: a spot
+wearing a distinction, a thread with comments in it, the selfie view, a drop.
+The frame is a plain rectangle, how it sits in a phone's round corners is to
+judge on the device.
+
 ## Two colour tokens, two different questions
 
 Both live in [theme.dart](lib/theme.dart), and they are the only names for
