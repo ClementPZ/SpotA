@@ -121,6 +121,43 @@ wearing a distinction, a thread with comments in it, the selfie view, a drop.
 The frame is a plain rectangle, how it sits in a phone's round corners is to
 judge on the device.
 
+## Mix 3 rules, profile and the way in, 9 Oct
+
+Brick 6, off the canvas boards "Règles", "Profil" and the three "Onboarding".
+The last screens still wearing the old header: after this brick nothing uses
+`ScreenHeader`, `ScreenNav` or the zigzag under a title, and the two files stay
+in place unused.
+
+- **The title of a screen outside the game is the mission card**, with the
+  lime highlight on what sits between asterisks in the translated string,
+  `MissionCard(marked: true)` in [theme.dart](lib/theme.dart). A dare never
+  passes `marked`.
+- **Every text field** takes the Mix 3 shape through `spotInputDecoration`:
+  radius 16 and a soft violet hairline, the dialogs of the crew switcher
+  included.
+- **Rules**: each number on a small tilted violet sticker, the "on someone
+  else's spot" block on one calm card, a line added for the comments, the
+  reactions line naming all five.
+- **Profile**: the pseudo and its Save side by side, the two reminder hours on
+  a card, read off the constants that arm them, the switch kept beside the
+  label, the rules as a row with a chevron, a close button top right.
+- **Code entry and account**: the big logo sticker, a pink label, the mission
+  card, the age gate as one wide button that turns lime instead of a switch,
+  Back as a round button top left instead of a text button at the bottom.
+- **Welcome**: the logo sticker and the word on a big lime sticker, pink in the
+  confetti in place of white.
+- **The splash writes Anton**, TikTok Sans is gone from the app.
+
+**Drawn and not built**, all of it the friend graph: "Léa invites you", Sign in
+with Apple, the friends row and account deletion on the profile, the two
+avatars on the welcome. **Not built either: the share card.** The canvas draws
+the image and no screen draws where it is sent from, see HANDOFF.md.
+
+Seen on the simulator: rules and profile. **Not seen**: code entry, account and
+welcome, which need a signed out phone, and the splash. The three were pumped
+in a throwaway test at 402 by 874 and 375 by 667, in three languages, and
+threw no overflow.
+
 ## Two colour tokens, two different questions
 
 Both live in [theme.dart](lib/theme.dart), and they are the only names for
