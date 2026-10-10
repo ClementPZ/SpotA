@@ -264,7 +264,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             // playing in (prompt_text.dart).
             'prompts(date, text, text_fr, text_es), '
             'players!spots_player_id_fkey(display_name), '
-            'reactions(voter_id, emoji), '
+            'reactions(voter_id, emoji, swept), '
             'comments(id, author_id, text, created_at, '
             'players!comments_author_id_fkey(display_name))')
         .eq('group_id', _groupId!)
@@ -315,11 +315,18 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     final created = r['created_at'] as String? ?? '';
     final reactionCounts = <String, int>{};
     final myReactions = <String>{};
+    var slayStamp = false;
+    var mySlayStamp = false;
     for (final row in (r['reactions'] as List? ?? const [])) {
       final map = row as Map;
       final emoji = map['emoji'] as String;
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
-      if (map['voter_id'] as String == _uid) myReactions.add(emoji);
+      final mine = map['voter_id'] as String == _uid;
+      if (mine) myReactions.add(emoji);
+      if (map['swept'] == true) {
+        slayStamp = true;
+        if (mine) mySlayStamp = true;
+      }
     }
     final comments = MemberComment.listFrom(
       r['comments'] as List?,
@@ -327,6 +334,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
     final id = r['id'] as String;
     return MemberSpot(
+      slayStamp: slayStamp,
+      mySlayStamp: mySlayStamp,
       id: id,
       playerId: r['player_id'] as String,
       displayName:

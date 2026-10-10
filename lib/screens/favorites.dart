@@ -52,7 +52,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               'id, player_id, photo_url, selfie_url, location, created_at, '
               'prompts(date, text), '
               'players!spots_player_id_fkey(display_name), '
-              'reactions(voter_id, emoji), '
+              'reactions(voter_id, emoji, swept), '
               'comments(id, author_id, text, created_at, '
               'players!comments_author_id_fkey(display_name)))')
           .eq('player_id', uid)
@@ -108,11 +108,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final created = r['created_at'] as String? ?? '';
     final reactionCounts = <String, int>{};
     final myReactions = <String>{};
+    var slayStamp = false;
+    var mySlayStamp = false;
     for (final row in (r['reactions'] as List? ?? const [])) {
       final map = row as Map;
       final emoji = map['emoji'] as String;
       reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
-      if (map['voter_id'] as String == uid) myReactions.add(emoji);
+      final mine = map['voter_id'] as String == uid;
+      if (mine) myReactions.add(emoji);
+      if (map['swept'] == true) {
+        slayStamp = true;
+        if (mine) mySlayStamp = true;
+      }
     }
     final comments = MemberComment.listFrom(
       r['comments'] as List?,
@@ -120,6 +127,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
     final id = r['id'] as String;
     return MemberSpot(
+      slayStamp: slayStamp,
+      mySlayStamp: mySlayStamp,
       id: id,
       playerId: r['player_id'] as String,
       displayName:
