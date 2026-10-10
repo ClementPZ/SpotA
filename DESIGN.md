@@ -651,7 +651,8 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   explosion of the nail polish emoji from the react button. Missing one starts
   the sweep over. **The sweep is a hidden move that drops the slay reaction and
   stamps the spot**: a big violet SLAY sticker, under TOP SPOT and 1ST SPOT, for
-  the whole crew. It lives on the reaction row (`swept`, migration
+  the whole crew. **One stamp per player who made the move, piled**: each lands
+  on the one before and leaves about a sixth of it showing. It lives on the reaction row (`swept`, migration
   `20261010130000_reactions_swept.sql`), so taking my slay back takes my stamp
   with it. Spot page only, not on the crew page card. The add comment bubble is right aligned, like my own.
 - **The comment button shows and hides the comments on the spot page itself**,

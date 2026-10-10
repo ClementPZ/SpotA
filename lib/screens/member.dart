@@ -86,7 +86,7 @@ class MemberSpot {
     this.isFree = false,
     this.isFirstSpot = false,
     this.isTopSpot = false,
-    this.slayStamp = false,
+    this.slayCount = 0,
     this.mySlayStamp = false,
     this.reactionCounts = const {},
     this.myReactions = const {},
@@ -108,9 +108,9 @@ class MemberSpot {
   // and on the spot page. A spot can hold both.
   final bool isFirstSpot; // first to spot this prompt
   final bool isTopSpot; // most people reacting on this prompt
-  // Somebody made the hidden slay sweep on this spot, which stamps it SLAY for
-  // the crew, and whether that somebody is me.
-  final bool slayStamp;
+  // How many players made the hidden slay sweep on this spot, each one adds a
+  // SLAY stamp to the pile, and whether one of them is me.
+  final int slayCount;
   final bool mySlayStamp;
   // Emoji reaction, count of DISTINCT people who dropped it on this spot.
   final Map<String, int> reactionCounts;
@@ -327,12 +327,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   late final Map<String, int> _reactionCounts = {
     ...widget.member.reactionCounts,
   };
-  // The SLAY stamp, from the hidden sweep. Mine is tracked apart: taking my
-  // slay back takes my stamp with it, somebody else's stays.
+  // The SLAY stamps, one per player who made the hidden sweep. Mine is
+  // tracked apart: taking my slay back takes my stamp with it, the others
+  // stay.
   late bool _mySwept = widget.member.mySlayStamp;
-  late final bool _othersSwept =
-      widget.member.slayStamp && !widget.member.mySlayStamp;
-  bool get _slayStamp => _othersSwept || _mySwept;
+  late final int _othersSwept =
+      widget.member.slayCount - (widget.member.mySlayStamp ? 1 : 0);
+  int get _slayCount => _othersSwept + (_mySwept ? 1 : 0);
   bool _busy = false;
   // The comments, hidden by default so they never cover the photo on arrival.
   // The comment button on the rail shows and hides them, nothing else on the
@@ -744,17 +745,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 SpotSticker(
                   label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
                 ),
-              // The hidden move's stamp, big, under the others.
-              if (_slayStamp) ...[
+              // The hidden move's stamps, big, under the others, piled.
+              if (_slayCount > 0) ...[
                 if (m.isTopSpot || m.isFirstSpot) const SizedBox(height: 8),
-                const SpotSticker(
-                  label: '💅🏼\nSLAY',
-                  color: SpotColors.electricViolet,
-                  angle: -0.19, // -11 degrees
-                  circle: true,
-                  size: 124,
-                  fontSize: 26,
-                ),
+                _SlayPile(count: _slayCount),
               ],
             ],
           ),
@@ -1048,11 +1042,11 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     // Under the owner's sticker and the distinctions, above the location chip
     // and the other photo.
     var top = 62.0;
-    if (m.isTopSpot || m.isFirstSpot || _slayStamp) {
+    if (m.isTopSpot || m.isFirstSpot || _slayCount > 0) {
       top = 76 +
           (m.isTopSpot ? 80 : 0) +
           (m.isFirstSpot ? 44 : 0) +
-          (_slayStamp ? 124 : 0) +
+          (_slayCount > 0 ? _SlayPile.height(_slayCount) : 0) +
           (m.isTopSpot || m.isFirstSpot ? 8 : 0) +
           12;
     }
@@ -1079,6 +1073,50 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   }
 
   String? _otherUrl(MemberSpot m) => _showSelfie ? m.spotUrl : m.selfieUrl;
+}
+
+// The SLAY stamps of a spot, one per player who made the hidden sweep. Each
+// new one lands on the one before and covers all but a crescent of it, about
+// a sixth, so the pile reads as a stack. The offsets turn round a small
+// circle, so the pile never drifts far however tall it grows.
+class _SlayPile extends StatelessWidget {
+  const _SlayPile({required this.count});
+
+  final int count;
+
+  static const double _size = 124;
+  // Radius of the circle the stamps' centres turn on. Two neighbours are about
+  // 17 apart, a sixth of a stamp left showing.
+  static const double _drift = 9;
+
+  static double height(int count) => _size + 2 * _drift;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _size + 2 * _drift,
+      height: _size + 2 * _drift,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < count; i++)
+            Positioned(
+              left: _drift + math.cos(i * 2.4) * _drift,
+              top: _drift + math.sin(i * 2.4) * _drift,
+              child: SpotSticker(
+                label: '💅🏼\nSLAY',
+                color: SpotColors.electricViolet,
+                // Each one tilted a little differently, oldest first.
+                angle: -0.19 + ((i % 3) - 1) * 0.1,
+                circle: true,
+                size: _size,
+                fontSize: 26,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 // Two black gradients, top and bottom, so the stickers and the rail read on

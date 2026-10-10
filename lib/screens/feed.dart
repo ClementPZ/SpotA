@@ -315,7 +315,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     final created = r['created_at'] as String? ?? '';
     final reactionCounts = <String, int>{};
     final myReactions = <String>{};
-    var slayStamp = false;
+    var slayCount = 0;
     var mySlayStamp = false;
     for (final row in (r['reactions'] as List? ?? const [])) {
       final map = row as Map;
@@ -324,7 +324,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       final mine = map['voter_id'] as String == _uid;
       if (mine) myReactions.add(emoji);
       if (map['swept'] == true) {
-        slayStamp = true;
+        slayCount++;
         if (mine) mySlayStamp = true;
       }
     }
@@ -334,7 +334,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
     final id = r['id'] as String;
     return MemberSpot(
-      slayStamp: slayStamp,
+      slayCount: slayCount,
       mySlayStamp: mySlayStamp,
       id: id,
       playerId: r['player_id'] as String,
