@@ -634,3 +634,37 @@ and "Spotéate", and they are read aloud rather than pressed.
   shrinks, so the old handoff jumped violet to lime on every cold start. The
   three LaunchImage PNGs are still Flutter 1x1 placeholders, so it stays a flat
   colour with no logo.
+
+## Spot page tweaks, 10 Oct
+
+Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
+
+- **The rail is a thumb arc.** Every button 52, centres on a circle of radius
+  170 round the bottom right corner, the top one pinned 86 degrees up, the
+  lowest 6, the rest spread between. Bottom to top: close, comments, react,
+  share (my own spot), More. Labels float on a pill to the left of their
+  button over the photo and push nothing. Delete opens above More, no label.
+- **Reactions open on a half circle round the react button**, the half that
+  faces away from the corner, five emoji at 58 with a 32 emoji, radius 110.
+- **No comment bubbles on the resting spot page.** The comment button carries
+  the count. A tap opens the whole thread over the spot, scrollable. At its
+  foot one wide lime "Add a comment" button, a tap opens the typing bar and
+  the keyboard, send or cancel puts the button back. Tap on my own bubble
+  rewrites it, long press deletes it after a question.
+- **The pager does not swipe while a thread is open**, so the keyboard cannot
+  end up over the next spot.
+- **Go wake up your crew** shares a drawn picture, 1080 by 1920, the day's dare
+  on the lime card, with the nudge line and clementpz.com/spota beside it,
+  through the share sheet ([share_card.dart](lib/share_card.dart)). No push:
+  a notification sent by the first spotter is parked for V3. The link opens
+  the public page, not the spot, which needs universal links.
+- **App icon in three looks**: the shipped one, a dark one (ground
+  #121014, the sticker edge lime) and a tinted grayscale one, both derived
+  from the 1024 by recolouring.
+
+Seen on the simulator: the arc, the half circle, the thread and its add
+button, the typing bar, the swipe refused in the thread. The card was drawn in
+a test and read as a picture. **Not seen**: the share sheet with the card, the
+long press delete (only the widget test), the icon on a home screen in dark
+and tinted modes, all of it on the device.
+
