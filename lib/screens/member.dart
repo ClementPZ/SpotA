@@ -86,6 +86,8 @@ class MemberSpot {
     this.isFree = false,
     this.isFirstSpot = false,
     this.isTopSpot = false,
+    this.slayCount = 0,
+    this.mySlayStamp = false,
     this.reactionCounts = const {},
     this.myReactions = const {},
     this.comments = const [],
@@ -106,6 +108,10 @@ class MemberSpot {
   // and on the spot page. A spot can hold both.
   final bool isFirstSpot; // first to spot this prompt
   final bool isTopSpot; // most people reacting on this prompt
+  // How many players made the hidden slay sweep on this spot, each one adds a
+  // SLAY stamp to the pile, and whether one of them is me.
+  final int slayCount;
+  final bool mySlayStamp;
   // Emoji reaction, count of DISTINCT people who dropped it on this spot.
   final Map<String, int> reactionCounts;
   // Which emoji I personally dropped here, a player can drop more than one.
@@ -321,6 +327,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   late final Map<String, int> _reactionCounts = {
     ...widget.member.reactionCounts,
   };
+  // The SLAY stamps, one per player who made the hidden sweep. Mine is
+  // tracked apart: taking my slay back takes my stamp with it, the others
+  // stay.
+  late bool _mySwept = widget.member.mySlayStamp;
+  late final int _othersSwept =
+      widget.member.slayCount - (widget.member.mySlayStamp ? 1 : 0);
+  int get _slayCount => _othersSwept + (_mySwept ? 1 : 0);
   bool _busy = false;
   // The comments, hidden by default so they never cover the photo on arrival.
   // The comment button on the rail shows and hides them, nothing else on the
@@ -405,6 +418,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         _myReactions.add(emoji);
       } else {
         _myReactions.remove(emoji);
+        if (emoji == kReactionEmoji.first) _mySwept = false;
       }
       _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) + (next ? 1 : -1);
     });
@@ -434,6 +448,42 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         }
         _reactionCounts[emoji] =
             (_reactionCounts[emoji] ?? 0) + (next ? -1 : 1);
+      });
+      _snack(_l10n.memberReactionFailed('$e'));
+    }
+  }
+
+  // The hidden move: a thumb swept over the choices from the bottom to the top
+  // drops the slay reaction, flagged, which stamps the spot SLAY for the crew.
+  // Sweeping again over a slay I already dropped just sets the flag.
+  Future<void> _sweepSlay() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null || _mySwept) return;
+    final slay = kReactionEmoji.first;
+    final added = !_myReactions.contains(slay);
+    setState(() {
+      _mySwept = true;
+      if (added) {
+        _myReactions.add(slay);
+        _reactionCounts[slay] = (_reactionCounts[slay] ?? 0) + 1;
+      }
+    });
+    widget.onChanged();
+    try {
+      await supabase.from('reactions').upsert({
+        'spot_id': widget.member.id,
+        'voter_id': uid,
+        'emoji': slay,
+        'swept': true,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _mySwept = false;
+        if (added) {
+          _myReactions.remove(slay);
+          _reactionCounts[slay] = (_reactionCounts[slay] ?? 0) - 1;
+        }
       });
       _snack(_l10n.memberReactionFailed('$e'));
     }
@@ -695,6 +745,11 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 SpotSticker(
                   label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
                 ),
+              // The hidden move's stamps, big, under the others, piled.
+              if (_slayCount > 0) ...[
+                if (m.isTopSpot || m.isFirstSpot) const SizedBox(height: 8),
+                _SlayPile(count: _slayCount),
+              ],
             ],
           ),
         ),
@@ -936,6 +991,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           shownLabel: _expanded ? l10n.memberActionReact : null,
           labelFor: (emoji) => _reactionLabel(l10n, emoji),
           onReact: _toggleReaction,
+          onSweep: _sweepSlay,
         ),
         _railMax,
       ),
@@ -986,8 +1042,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     // Under the owner's sticker and the distinctions, above the location chip
     // and the other photo.
     var top = 62.0;
-    if (m.isTopSpot || m.isFirstSpot) {
-      top = 76 + (m.isTopSpot ? 80 : 0) + (m.isFirstSpot ? 44 : 0) + 12;
+    if (m.isTopSpot || m.isFirstSpot || _slayCount > 0) {
+      top = 76 +
+          (m.isTopSpot ? 80 : 0) +
+          (m.isFirstSpot ? 44 : 0) +
+          (_slayCount > 0 ? _SlayPile.height(_slayCount) : 0) +
+          (m.isTopSpot || m.isFirstSpot ? 8 : 0) +
+          12;
     }
     final bottom =
         (_otherUrl(m) != null ? 112.0 + 12 : 0.0) +
@@ -1012,6 +1073,50 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   }
 
   String? _otherUrl(MemberSpot m) => _showSelfie ? m.spotUrl : m.selfieUrl;
+}
+
+// The SLAY stamps of a spot, one per player who made the hidden sweep. Each
+// new one lands on the one before and covers all but a crescent of it, about
+// a sixth, so the pile reads as a stack. The offsets turn round a small
+// circle, so the pile never drifts far however tall it grows.
+class _SlayPile extends StatelessWidget {
+  const _SlayPile({required this.count});
+
+  final int count;
+
+  static const double _size = 124;
+  // Radius of the circle the stamps' centres turn on. Two neighbours are about
+  // 17 apart, a sixth of a stamp left showing.
+  static const double _drift = 9;
+
+  static double height(int count) => _size + 2 * _drift;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _size + 2 * _drift,
+      height: _size + 2 * _drift,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < count; i++)
+            Positioned(
+              left: _drift + math.cos(i * 2.4) * _drift,
+              top: _drift + math.sin(i * 2.4) * _drift,
+              child: SpotSticker(
+                label: '💅🏼\nSLAY',
+                color: SpotColors.electricViolet,
+                // Each one tilted a little differently, oldest first.
+                angle: -0.19 + ((i % 3) - 1) * 0.1,
+                circle: true,
+                size: _size,
+                fontSize: 26,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 // Two black gradients, top and bottom, so the stickers and the rail read on
@@ -1348,6 +1453,7 @@ class _ReactionArc extends StatefulWidget {
     this.shownLabel,
     required this.labelFor,
     required this.onReact,
+    required this.onSweep,
   });
 
   // The trigger's diameter, the same as every other button of the rail.
@@ -1366,6 +1472,8 @@ class _ReactionArc extends StatefulWidget {
   final String? shownLabel;
   final String Function(String emoji) labelFor;
   final ValueChanged<String> onReact;
+  // The hidden sweep went all the way up.
+  final VoidCallback onSweep;
 
   @override
   State<_ReactionArc> createState() => _ReactionArcState();
@@ -1531,6 +1639,7 @@ class _ReactionArcState extends State<_ReactionArc>
           _sweepNext = n - 1;
           HapticFeedback.heavyImpact();
           _boom.forward(from: 0);
+          widget.onSweep();
         } else {
           _sweepNext--;
         }
