@@ -749,8 +749,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           const SizedBox(height: 10),
           Text(l10n.feedPanelFirstBody, style: text.bodySmall),
           const SizedBox(height: 18),
-          // The invite and not the nudge: nobody else is here, so the crew
-          // that needs telling may not have joined yet.
+          // The dare card, since 10 Oct: a picture of today's dare and the
+          // nudge line through the share sheet. Not the invite, the crew is
+          // already here, it only needs waking.
           // Secondary and outlined: the page keeps its one primary at the
           // bottom, the lime version was tried on 21 Aug and read worse, and
           // filled violet still made the card the loudest thing on screen.
@@ -758,12 +759,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             label: l10n.feedPanelFirstCta,
             emphasis: SpotEmphasis.secondary,
             variant: SpotButtonVariant.outlined,
-            onPressed: _groupName == null || _groupCode == null
+            onPressed: _groupName == null
                 ? null
-                : () => shareInvite(
+                : () => shareDareCard(
                       l10n: l10n,
                       groupName: _groupName!,
-                      inviteCode: _groupCode!,
+                      promptText: widget.prompt == null
+                          ? null
+                          : promptText(widget.prompt!),
+                      // Required on iPad, ignored on iPhone.
+                      origin: Rect.fromLTWH(
+                        MediaQuery.sizeOf(context).width / 2,
+                        MediaQuery.sizeOf(context).height / 2,
+                        1,
+                        1,
+                      ),
                     ),
           ),
           if (!_remindersOn) ...[

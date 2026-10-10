@@ -368,6 +368,18 @@
   "@memberCommentCancelEdit": {
     "description": "Semantic label on the close button beside send while a comment of mine is being rewritten"
   },
+  "memberCommentAdd": "Add a comment",
+  "@memberCommentAdd": {
+    "description": "The wide button at the foot of a comment thread that opens the typing bar"
+  },
+  "memberCommentCancel": "Cancel comment",
+  "@memberCommentCancel": {
+    "description": "Semantic label on the close button beside send while a new comment is being typed"
+  },
+  "memberCommentDeleteTitle": "Delete this comment?",
+  "@memberCommentDeleteTitle": {
+    "description": "Title of the question asked after a long press on one of my own comments"
+  },
   "memberCommentDelete": "Delete comment",
   "@memberCommentDelete": {
     "description": "Semantic label on the small delete icon on my own comment bubble"
@@ -482,5 +494,8 @@
       }
     }
   },
-  "nudgeDareFallback": "a dare"
+  "nudgeDareFallback": "a dare",
+  "shareCardKicker": "Today's dare",
+  "shareCardTurn": "I am in. Your turn.",
+  "shareCardFoot": "One dare a day. Spot a"
 }

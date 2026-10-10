@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../comment_filter.dart';
 import '../l10n/app_localizations.dart';
@@ -10,6 +11,11 @@ import '../theme.dart';
 // selfie photo with no darkening scrim behind it, DESIGN.md: each bubble
 // carries its own opaque ground, which is what keeps the photo readable
 // without one. Only the typing bar gets a dark band, at the bottom edge.
+//
+// Two modes at the bottom since 10 Oct: at rest one wide lime button, "Add a
+// comment", always in view; a tap on it opens the typing bar and the keyboard,
+// a send or a cancel puts the button back. A long press on one of my own
+// bubbles deletes it, after a question.
 //
 // A real thread since 9 Oct 2026: a player can post as often as they like,
 // so consecutive bubbles from one author are grouped under one name and one
@@ -59,6 +65,8 @@ class _CommentOverlayState extends State<CommentOverlay> {
   // field then holds its text, the send button saves over it and a bin
   // appears beside the field.
   MemberComment? _editing;
+  // The typing bar is open. False at rest, when only the add button shows.
+  bool _composing = false;
 
   @override
   void dispose() {
@@ -67,8 +75,16 @@ class _CommentOverlayState extends State<CommentOverlay> {
     super.dispose();
   }
 
+  void _compose() {
+    setState(() => _composing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
   void _edit(MemberComment c) {
     setState(() {
+      _composing = true;
       _editing = c;
       _controller.value = TextEditingValue(
         text: c.text,
@@ -78,9 +94,36 @@ class _CommentOverlayState extends State<CommentOverlay> {
     _focus.requestFocus();
   }
 
+  // Back to the add button: nothing typed is kept, the keyboard goes down.
   void _stopEditing() {
     _controller.clear();
-    setState(() => _editing = null);
+    _focus.unfocus();
+    setState(() {
+      _editing = null;
+      _composing = false;
+    });
+  }
+
+  Future<void> _askDelete(MemberComment c) async {
+    final l10n = AppLocalizations.of(context)!;
+    HapticFeedback.mediumImpact();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.memberCommentDeleteTitle),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await widget.onDelete(c);
   }
 
   Future<void> _submit() async {
@@ -154,6 +197,7 @@ class _CommentOverlayState extends State<CommentOverlay> {
             editing: _editing,
             // A bubble still waiting for its id cannot be edited yet.
             onEdit: mine && !widget.busy ? _edit : null,
+            onDelete: mine && !widget.busy ? _askDelete : null,
           ),
         ),
       );
@@ -206,94 +250,139 @@ class _CommentOverlayState extends State<CommentOverlay> {
             ),
           ),
         ),
-        // Close, on the photo just above send and aligned with it. Mid thread
-        // it leaves for the spot, mid edit it leaves the edit and saves
-        // nothing.
-        Padding(
-          padding: const EdgeInsets.only(
-            right: SpotSizes.screenPadH,
-            bottom: 12,
-          ),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: _BarButton(
-              icon: Icons.close,
-              label: _editing != null
-                  ? l10n.memberCommentCancelEdit
-                  : l10n.memberBackToSpot,
-              lime: false,
-              onTap: widget.busy
-                  ? null
-                  : (_editing != null ? _stopEditing : widget.onClose),
+        if (!_composing)
+          // At rest: one wide lime button, always in view. The way back to
+          // the spot is the chevron in the header above.
+          Container(
+            color: SpotColors.background,
+            padding: EdgeInsets.fromLTRB(
+              SpotSizes.screenPadH,
+              14,
+              SpotSizes.screenPadH,
+              bottom + 14,
+            ),
+            child: SizedBox(
+              height: 52,
+              child: Material(
+                color: SpotColors.bratLime,
+                shape: const StadiumBorder(
+                  side: BorderSide(
+                    color: SpotColors.stickerBlack,
+                    width: SpotSizes.stickerBorder,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: widget.busy ? null : _compose,
+                  child: Row(
+                    mainAxisAlignment: .center,
+                    children: [
+                      const Icon(
+                        Icons.chat_bubble_outline,
+                        size: 20,
+                        color: SpotColors.stickerBlack,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        l10n.memberCommentAdd,
+                        style: text.labelLarge?.copyWith(
+                          fontSize: 14,
+                          color: SpotColors.stickerBlack,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        else ...[
+          // Close, on the photo just above send and aligned with it. It
+          // leaves the typing bar and saves nothing.
+          Padding(
+            padding: const EdgeInsets.only(
+              right: SpotSizes.screenPadH,
+              bottom: 12,
+            ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _BarButton(
+                icon: Icons.close,
+                label: _editing != null
+                    ? l10n.memberCommentCancelEdit
+                    : l10n.memberCommentCancel,
+                lime: false,
+                onTap: widget.busy ? null : _stopEditing,
+              ),
             ),
           ),
-        ),
-        // The typing bar, on a dark band on the bottom edge.
-        Container(
-          color: SpotColors.background,
-          padding: EdgeInsets.fromLTRB(
-            SpotSizes.screenPadH,
-            14,
-            SpotSizes.screenPadH,
-            bottom + 14,
-          ),
-          child: Row(
-            children: [
-              if (_editing != null) ...[
-                _BarButton(
-                  icon: Icons.delete_outline,
-                  label: l10n.memberCommentDelete,
-                  lime: false,
-                  onTap: widget.busy ? null : _deleteEditing,
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Container(
-                  height: 52,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: SpotColors.surfaceDark,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: SpotColors.violetSoft.withValues(alpha: 0.5),
-                    ),
+          // The typing bar, on a dark band on the bottom edge.
+          Container(
+            color: SpotColors.background,
+            padding: EdgeInsets.fromLTRB(
+              SpotSizes.screenPadH,
+              14,
+              SpotSizes.screenPadH,
+              bottom + 14,
+            ),
+            child: Row(
+              children: [
+                if (_editing != null) ...[
+                  _BarButton(
+                    icon: Icons.delete_outline,
+                    label: l10n.memberCommentDelete,
+                    lime: false,
+                    onTap: widget.busy ? null : _deleteEditing,
                   ),
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focus,
-                    maxLength: 120,
-                    maxLines: 1,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: text.bodyMedium?.copyWith(fontSize: 14),
-                    cursorColor: SpotColors.bratLime,
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      counterText: '',
-                      hintText: l10n.memberCommentHint,
-                      hintStyle: text.bodyMedium?.copyWith(
-                        fontSize: 14,
-                        color: SpotColors.textLabel,
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Container(
+                    height: 52,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      color: SpotColors.surfaceDark,
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(
+                        color: SpotColors.violetSoft.withValues(alpha: 0.5),
                       ),
                     ),
-                    onSubmitted: (_) => _submit(),
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focus,
+                      maxLength: 120,
+                      maxLines: 1,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: text.bodyMedium?.copyWith(fontSize: 14),
+                      cursorColor: SpotColors.bratLime,
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        border: InputBorder.none,
+                        counterText: '',
+                        hintText: l10n.memberCommentHint,
+                        hintStyle: text.bodyMedium?.copyWith(
+                          fontSize: 14,
+                          color: SpotColors.textLabel,
+                        ),
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              _BarButton(
-                // A check while a comment of mine is being rewritten, the
-                // plane for a new one.
-                icon: _editing != null ? Icons.check : Icons.send,
-                label: l10n.memberCommentPost,
-                lime: true,
-                onTap: widget.busy ? null : _submit,
-              ),
-            ],
+                const SizedBox(width: 10),
+                _BarButton(
+                  // A check while a comment of mine is being rewritten, the
+                  // plane for a new one.
+                  icon: _editing != null ? Icons.check : Icons.send,
+                  label: l10n.memberCommentPost,
+                  lime: true,
+                  onTap: widget.busy ? null : _submit,
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -361,6 +450,7 @@ class _Group extends StatelessWidget {
     required this.authorTag,
     required this.editing,
     this.onEdit,
+    this.onDelete,
   });
 
   final List<MemberComment> comments;
@@ -370,6 +460,8 @@ class _Group extends StatelessWidget {
   final MemberComment? editing;
   // Tap one of my own bubbles to rewrite it. Null on everyone else's.
   final ValueChanged<MemberComment>? onEdit;
+  // Long press one of my own bubbles to delete it. Null on everyone else's.
+  final ValueChanged<MemberComment>? onDelete;
 
   static const double _maxWidth = 262;
 
@@ -386,6 +478,9 @@ class _Group extends StatelessWidget {
               onTap: comments[i].id == null || onEdit == null
                   ? null
                   : () => onEdit!(comments[i]),
+              onLongPress: comments[i].id == null || onDelete == null
+                  ? null
+                  : () => onDelete!(comments[i]),
               child: _bubble(text, comments[i], first: false),
             ),
           ],

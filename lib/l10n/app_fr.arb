@@ -143,6 +143,9 @@
   "memberCommentBlocked": "Ce mot n'est pas autorisé ici.",
   "memberCommentPost": "Publier le commentaire",
   "memberCommentCancelEdit": "Annuler la modification",
+  "memberCommentAdd": "Ajouter un commentaire",
+  "memberCommentCancel": "Annuler le commentaire",
+  "memberCommentDeleteTitle": "Supprimer ce commentaire ?",
   "memberCommentDelete": "Supprimer le commentaire",
   "memberCommentPostFailed": "Commentaire raté : {error}",
   "memberCommentDeleteFailed": "Suppression ratée : {error}",
@@ -175,5 +178,8 @@
   "inviteMessage": "Join us on Spot A, contact Clément to have more details, this is just a test",
   "nudgeMessage": "Aujourd'hui sur Spot a : {dare}. J'y suis. À toi, {crew}.",
   "nudgeDare": "\"{prompt}\"",
-  "nudgeDareFallback": "un défi"
+  "nudgeDareFallback": "un défi",
+  "shareCardKicker": "Le défi du jour",
+  "shareCardTurn": "J'y suis. À toi.",
+  "shareCardFoot": "Un défi par jour. Spot a"
 }

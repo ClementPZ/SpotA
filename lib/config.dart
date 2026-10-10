@@ -37,3 +37,8 @@ const String kCrewSwitchUnlockCode = 'GO';
 // constraint, the two skin tone modifiers included: a string that differs by
 // one code point is refused by the database.
 const List<String> kReactionEmoji = ['🔥', '😍', '😂', '💅🏼', '🫰🏼'];
+
+// The page a shared dare card points to. It is the public Spot a page, not a
+// link into the app: opening a given spot from outside needs universal links
+// on clementpz.com, which are not set up.
+const String kShareLink = 'https://clementpz.com/spota';
