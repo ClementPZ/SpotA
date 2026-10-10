@@ -686,3 +686,29 @@ a test and read as a picture. **Not seen**: the share sheet with the card, the
 long press delete (only the widget test), the icon on a home screen in dark
 and tinted modes, all of it on the device.
 
+
+## Spot page polish, 10 Oct night
+
+Clement's calls after the first device test, branch `feature/spot-polish`.
+
+- **Comment bubbles are white**, mine told apart by a violet edge, dark text.
+- **TOP SPOT, 1ST SPOT and the SLAY stamps sit top right**, under the reactions
+  pill, piled on one another, each on the lower left of the one under it. SLAY
+  at the bottom, TOP SPOT over it, 1ST SPOT on top. **1ST SPOT is blue**,
+  `SpotColors.bratBlue`, **a hex I picked** (3D8BFF, black text on it about 6:1),
+  change it in one place.
+- **The sweep works on fire and love eyes too.** Climbing in order from the
+  lowest choice and lifting on fire or on love eyes drops that reaction flagged,
+  and **it counts twice** in the crew total, slay included (touching slay, the
+  top, fires at once). The flag is the `swept` column, no new migration. **The
+  first tap on it takes the extra one off, a second removes the reaction.** The
+  top spot still counts distinct people. One in five of the explosion's pieces
+  is a "+1". The replay for the slayed player is for slay only.
+- **The labels fold as gradually as they unfold**, one clock both ways
+  (`_Unfold` in member.dart). The square that hid the comment count came from an
+  AnimatedSize clipping the corner badge, gone.
+- **Comments arrive live**, 10 Oct. The spot on screen listens to the comments
+  table (realtime, migration `20261010150000_comments_realtime.sql`): a new,
+  rewritten or deleted comment from the crew shows at once, the rail count
+  follows. My own are not taken from the wire, they already show at once. A
+  build that runs before the migration is pushed just hears nothing.

@@ -21,7 +21,9 @@ void main() {
     );
     showSlayBurst(ctx, caption: 'Clem slayed your spot');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('💅🏼'), findsNWidgets(108));
+    // A fifth are "+1", each drawn twice for its outline.
+    expect(find.text('💅🏼'), findsNWidgets(86));
+    expect(find.text('+1'), findsNWidgets(44));
     expect(find.text('Clem slayed your spot'), findsOneWidget);
     // A tap goes through to the page underneath.
     await tester.tap(find.text('page'), warnIfMissed: false);
