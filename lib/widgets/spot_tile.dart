@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../screens/member.dart';
 import '../theme.dart';
+import 'slay_pile.dart';
 
 // One spot as a card, Mix 3: the target in a black sticker frame, the selfie
 // as a tilted thumbnail hanging off the top left corner, the distinction
@@ -104,6 +105,11 @@ class SpotTile extends StatelessWidget {
                 const SizedBox(height: 4),
               if (spot.isFirstSpot)
                 _distinctionBadge(SpotDistinction.firstSpot),
+              // The hidden sweep's stamps, piled, under the others.
+              if (spot.slayCount > 0) ...[
+                const SizedBox(height: 4),
+                SlayPile(count: spot.slayCount, size: 62),
+              ],
             ],
           ),
         ),

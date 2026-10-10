@@ -127,6 +127,8 @@
   "memberActionBack": "Volver a la crew",
   "memberFavoriteFailed": "Favorito fallido: {error}",
   "memberReactionFailed": "Reacción fallida: {error}",
+  "slayedYourSpot": "{name} hizo slay en tu spot",
+  "slayedYourSpots": "{count} slays en tus spots",
   "memberActionShare": "Compartir",
   "memberShareFailed": "No se pudo compartir: {error}",
   "memberDeleteFailed": "Eliminación fallida: {error}",

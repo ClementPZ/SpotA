@@ -8,7 +8,9 @@ import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
+import '../slay_seen.dart';
 import '../theme.dart';
+import '../widgets/slay_burst.dart';
 import '../widgets/today_bar.dart';
 import 'capture.dart';
 import 'feed.dart';
@@ -57,6 +59,23 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _playNewSlays());
+  }
+
+  // Somebody slayed one of my spots since I last opened the app: the same
+  // explosion, once, with who did it.
+  Future<void> _playNewSlays() async {
+    final names = await takeNewSlayers();
+    if (!mounted || names.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    showSlayBurst(
+      context,
+      caption: names.length == 1
+          ? l10n.slayedYourSpot(
+              names.first.isEmpty ? l10n.commonAMate : names.first,
+            )
+          : l10n.slayedYourSpots(names.length),
+    );
   }
 
   Future<void> _load() async {

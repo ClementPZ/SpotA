@@ -319,6 +319,22 @@
       }
     }
   },
+  "slayedYourSpot": "{name} slayed your spot",
+  "@slayedYourSpot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slayedYourSpots": "{count} slays on your spots",
+  "@slayedYourSpots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "memberActionShare": "Share",
   "@memberActionShare": {
     "description": "Rail action on my own spot: opens the iOS share sheet with the photo on screen"
@@ -473,7 +489,7 @@
   "@_SHARE": {},
   "inviteMessage": "Join us on Spot A, contact Clément to have more details, this is just a test",
   "@inviteMessage": {
-    "description": "Temporary test-phase message. It carries no crew and no code on purpose: during the test nobody joins on their own, they go through Cl\u00e9ment. English in all three languages, see crewSwitchGoCta."
+    "description": "Temporary test-phase message. It carries no crew and no code on purpose: during the test nobody joins on their own, they go through Clément. English in all three languages, see crewSwitchGoCta."
   },
   "nudgeMessage": "Today on Spot a: {dare}. I am in. Your turn, {crew}.",
   "@nudgeMessage": {
