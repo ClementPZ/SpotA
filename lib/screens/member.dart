@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show consolidateHttpClientResponseBytes;
+import 'package:flutter/foundation.dart'
+    show consolidateHttpClientResponseBytes, debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../l10n/app_localizations.dart';
@@ -365,8 +367,114 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     widget.onLock(open);
   }
 
+  // Comments arrive as they are written: the thread of the spot on screen
+  // listens to the comments table. Mine are left out, a post, a rewrite and a
+  // delete already show at once on this phone, and a second copy of them from
+  // the wire would pile up next to the first.
+  RealtimeChannel? _channel;
+
+  @override
+  void initState() {
+    super.initState();
+    _channel = supabase
+        .channel('comments:${widget.member.id}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'comments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'spot_id',
+            value: widget.member.id,
+          ),
+          callback: (payload) => _heardInsert(payload.newRecord),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'comments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'spot_id',
+            value: widget.member.id,
+          ),
+          callback: (payload) => _heardUpdate(payload.newRecord),
+        )
+        // A delete carries only the id of the row and cannot be filtered by
+        // spot, so every delete of the crew arrives and only the ids of this
+        // thread match.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'comments',
+          callback: (payload) => _heardDelete(payload.oldRecord['id']),
+        )
+        .subscribe();
+  }
+
+  Future<void> _heardInsert(Map<String, dynamic> row) async {
+    final id = row['id'] as String?;
+    final author = row['author_id'] as String?;
+    if (id == null || author == null) return;
+    if (author == supabase.auth.currentUser?.id) return;
+    if (_comments.any((c) => c.id == id)) return;
+    // The wire carries no name: ask for it once.
+    String? name;
+    try {
+      final player = await supabase
+          .from('players')
+          .select('display_name')
+          .eq('id', author)
+          .maybeSingle();
+      name = player?['display_name'] as String?;
+    } catch (e) {
+      debugPrint('[comments] name lookup failed: $e');
+    }
+    if (!mounted || _comments.any((c) => c.id == id)) return;
+    final comment = MemberComment.fromRow({
+      ...row,
+      'players': {'display_name': name},
+    }, fallbackName: _l10n.commonAMate);
+    setState(() {
+      _comments.add(comment);
+      _comments.sort((a, b) {
+        final ta = a.createdAt, tb = b.createdAt;
+        return ta == null || tb == null ? 0 : ta.compareTo(tb);
+      });
+    });
+    widget.onChanged();
+  }
+
+  void _heardUpdate(Map<String, dynamic> row) {
+    final id = row['id'] as String?;
+    if (id == null || row['author_id'] == supabase.auth.currentUser?.id) return;
+    final at = _comments.indexWhere((c) => c.id == id);
+    if (at < 0) return;
+    final old = _comments[at];
+    setState(() {
+      _comments[at] = MemberComment(
+        id: id,
+        authorId: old.authorId,
+        displayName: old.displayName,
+        text: row['text'] as String? ?? old.text,
+        createdAt: old.createdAt,
+      );
+    });
+  }
+
+  void _heardDelete(Object? id) {
+    if (id is! String) return;
+    final at = _comments.indexWhere((c) => c.id == id);
+    // My own delete already took it out.
+    if (at < 0) return;
+    setState(() => _comments.removeAt(at));
+    widget.onChanged();
+  }
+
   @override
   void dispose() {
+    final channel = _channel;
+    if (channel != null) supabase.removeChannel(channel);
     // Gone while typing (a delete, a close): hand the swipe back.
     if (_composing) {
       final onLock = widget.onLock;

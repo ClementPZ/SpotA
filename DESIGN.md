@@ -707,3 +707,8 @@ Clement's calls after the first device test, branch `feature/spot-polish`.
 - **The labels fold as gradually as they unfold**, one clock both ways
   (`_Unfold` in member.dart). The square that hid the comment count came from an
   AnimatedSize clipping the corner badge, gone.
+- **Comments arrive live**, 10 Oct. The spot on screen listens to the comments
+  table (realtime, migration `20261010150000_comments_realtime.sql`): a new,
+  rewritten or deleted comment from the crew shows at once, the rail count
+  follows. My own are not taken from the wire, they already show at once. A
+  build that runs before the migration is pushed just hears nothing.
