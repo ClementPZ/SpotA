@@ -28,22 +28,23 @@ a decision before the app reaches external testers.
 
 ## 4. Locked decisions
 
-- **Identity** is anonymous auth. No account, no email.
-- **Joining is a typed invite code**, and the code is the only routing there
-  is: `join_group` resolves it to a row in `groups` and that row becomes the
-  player's crew. Stored uppercase, because the function matches on
-  `upper(p_code)`, so the case a tester types has never mattered.
-- **One crew per player at a time.** `players.group_id` is a single column and
-  every policy reads `current_group_id()`, so belonging to two at once is not
-  a state the schema can hold. The switcher re-joins with the other code,
-  which MOVES the player and puts the spots they left behind out of reach
-  until they come back.
-- **No global community.** It would put minors in front of strangers, dilute
-  the BeReal lever that makes the crew feed worth unlocking, and hand
-  anonymous accounts a votable leaderboard.
-- **No kick in v0.** Removing a player is a manual SQL update. A real kick
-  would also need a banned-players table read by `join_group`, otherwise the
-  player just types the code again.
+- **Identity** is an account, Sign in with Apple or an email code, no
+  password (account.dart). It replaced anonymous auth on 11 Oct 2026 (V2.md,
+  block B), because a friend graph has to survive a reinstall. A closed test
+  player's anonymous account is upgraded in place by linking an identity, which
+  keeps its id and so its spots.
+- **A crew is the friends a player accepted**, one invite link per friend, one
+  edge in `friendships`. `accept_invite` takes the link's code, adds exactly one
+  edge and refuses past 15 friends on either side. Nobody is friends with the
+  friends of a friend. Every policy reads `crew_ids()`, the caller plus their
+  friends, and the audience of a spot is recomputed on read.
+- **No global community, no discovery.** No search, no directory, no public
+  profile, no suggested people. It would put young players in front of
+  strangers and dilute the BeReal lever that makes the crew feed worth unlocking.
+- **Safety is in the app**: remove a friend, block a player (one function, it
+  also removes the edge and forbids the invite), report a spot (a row read by
+  hand), delete the account (the `delete-account` function, which also removes
+  the files).
 - **In-session capture only.** No gallery import, the point is that you went.
 - **Two separate images, not a composite.** `spot_url` and `selfie_url`, and
   a tap swaps which one is full screen.
@@ -60,9 +61,10 @@ a decision before the app reaches external testers.
 
 ## 5. Screens
 
-- **Onboarding**: the invite code typed in, anonymous auth, display name,
-  self-declared 16+ age gate, join crew. A wrong code is never judged on the
-  client, `join_group` is the one place that can answer it.
+- **Onboarding**: the self-declared 16+ age gate, Sign in with Apple or an
+  email code, a display name. An invite link opened on the way in is kept and
+  offered once the player has a name, `accept_invite` being the one place that
+  can answer it.
 - **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the

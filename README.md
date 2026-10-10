@@ -57,6 +57,79 @@ Project `drirmimfzehlmsgeryys`, https://drirmimfzehlmsgeryys.supabase.co, set
 in [config.dart:5](lib/config.dart:5). The publishable key sits beside it and
 is safe client-side. **Never the service_role key, never the DB password.**
 
+### Accounts, friends, push (block B, 11 Oct 2026)
+
+The crew is gone. A player signs in with Apple or an email code and has up to
+15 friends, one per invite link (V2.md, "Block B, the plan"). Three migrations
+and two Edge Functions carry it, all tested on a local stack against a copy of
+the live base before this section was written.
+
+- `20261011090000_friend_graph.sql`: `friendships`, `players.invite_code`,
+  `crew_ids()`, `accept_invite`, `peek_invite`, every policy rewritten, the two
+  live crews converted to friendships, the 18 doubled dares archived. Reads the
+  old storage paths as they are, **no file is moved**.
+- `20261011100000_blocks_reports.sql`: `blocks`, `reports`, `block_player`.
+- `20261011110000_device_tokens.sql`: `device_tokens`, `register_device`.
+- `supabase/functions/delete-account`: deletes the caller's files, then the
+  account, which cascades. `supabase/functions/notify-friends`: called by a
+  Database Webhook on INSERT into `spots`, tells the poster's friends through
+  APNs, names who and never what.
+
+**Builds up to 9 stop working the moment the first migration is applied**
+(`join_group` is gone). Apply it when build 10 is on the testers' phones, not
+before.
+
+#### Release checklist, in this order. All of it is Clement's: the session was
+refused `db push`, the Apple portal and the dashboard are not reachable from it.
+
+1. **Archive the base**, the safety net: `export SUPABASE_SERVICE_ROLE=...`
+   then `python3 scripts/archive_and_purge.py archive`. It must report
+   **54 prompts**. The script now dumps `reactions` and `comments`, the tables
+   it used to dump (`upvotes`, `validations`) being gone.
+2. **Apple developer portal**, app id `com.spota.spota`: turn on Sign in with
+   Apple, Associated Domains and Push Notifications. Create an APNs key
+   (Keys, Apple Push Notifications service), keep the `.p8`, note its Key ID.
+3. **Supabase dashboard, Authentication.** Providers: Email on, "Confirm email"
+   on. Apple on, Client ID `com.spota.spota`. **Allow manual linking on.**
+   Anonymous sign-ins stay on until every tester has upgraded. **Email
+   templates**: Confirm signup, Magic link and Change email address must each
+   carry the code, because the app asks for six digits and never opens a link.
+   Body for all three: `<h2>Your Spot a code</h2><p>Type this code in the app:
+   <strong>{{ .Token }}</strong></p>`. **Set a custom SMTP sender**
+   (Authentication, SMTP): the built-in one only mails the team and is limited
+   to a few messages an hour, which breaks sign in for everyone else.
+4. **Migrations**: `supabase db push`, the three files above, in order.
+5. **Secrets and functions**:
+   `supabase secrets set APNS_KEY_P8="$(cat AuthKey_XXXX.p8)" APNS_KEY_ID=...
+   APNS_TEAM_ID=CD5YW9T737 APNS_BUNDLE_ID=com.spota.spota
+   PUSH_WEBHOOK_SECRET=<a long random string>` then
+   `supabase functions deploy delete-account --no-verify-jwt` and the same for
+   `notify-friends`.
+6. **Database Webhook** (Database, Webhooks): table `public.spots`, event
+   INSERT, HTTP request POST to
+   `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify-friends`,
+   header `x-webhook-secret` with the secret from step 5.
+7. **Build 10**: bump `pubspec.yaml`, build, upload as for build 9
+   (TESTFLIGHT.md), attach to `Friends` with the What to test of that file,
+   submit. Install it from TestFlight on a phone and walk the checks listed in
+   HANDOFF, a few of them cannot be tried anywhere else (Sign in with Apple, a
+   real push, the invite link opening the app).
+8. **Portfolio**: merge `feature/spota-accounts` in that repository **with
+   build 10**, not before, then check
+   `https://clementpz.com/.well-known/apple-app-site-association` answers 200
+   as `application/json`. The privacy page describes the accounts build.
+9. **App Store Connect**: update the privacy answers (STORE.md, "Privacy label,
+   accounts build") and set the age rating override to 16+.
+
+Local stack, how it was tested, so it can be again: a throwaway folder with
+`supabase init`, `supabase/migrations` symlinked to this repo's, in its
+`config.toml` anonymous sign ins, manual linking and email confirmations on and
+the three email templates pointed at a file holding the body above, then
+`supabase start`. Mail lands in Mailpit on port 54324. The app is pointed at it
+with `--dart-define=SPOTA_SUPABASE_URL=http://127.0.0.1:54321` and
+`SPOTA_SUPABASE_KEY=<the local publishable key>`. The functions run with
+`supabase functions serve --no-verify-jwt --env-file <file>`.
+
 ### Migrations
 
 **Migrations go through the CLI from 20 Aug 2026 on**, `supabase db push`,
