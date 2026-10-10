@@ -13,6 +13,7 @@ import '../main.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/comment_overlay.dart';
+import '../widgets/slay_burst.dart';
 
 // One comment on a spot. A player can leave as many as they like since the
 // comments_unlimited migration of 9 Oct 2026, so the list can hold several
@@ -1499,27 +1500,9 @@ class _ReactionArcState extends State<_ReactionArc>
   int _landedIndex = -1;
 
   // The sweep: a thumb dragged over the choices from the lowest to the top
-  // one, in order, sets off an explosion of the last choice. _sweepNext is
-  // the choice the thumb has to reach next, counting down from the bottom.
+  // one, in order, sets off the slay explosion. _sweepNext is the choice the
+  // thumb has to reach next, counting down from the bottom.
   late int _sweepNext = widget.emojis.length - 1;
-  late final AnimationController _boom = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-  // Fixed so every explosion flies the same way, a seeded scatter.
-  static final List<({double angle, double reach, double spin, double size})>
-  _shards = () {
-    final r = math.Random(5);
-    return List.generate(
-      22,
-      (i) => (
-        angle: 2 * math.pi * i / 22 + r.nextDouble() * 0.25,
-        reach: 150 + r.nextDouble() * 150,
-        spin: (r.nextDouble() - 0.5) * 6,
-        size: 26 + r.nextDouble() * 22,
-      ),
-    );
-  }();
 
   // The arc items cannot live in the trigger's own 56 point box: a
   // RenderBox gates hitTestChildren on ITS OWN size before it ever looks at
@@ -1573,7 +1556,6 @@ class _ReactionArcState extends State<_ReactionArc>
   void dispose() {
     if (_entry?.mounted ?? false) _entry!.remove();
     _open.dispose();
-    _boom.dispose();
     _landing?.dispose();
     super.dispose();
   }
@@ -1638,7 +1620,7 @@ class _ReactionArcState extends State<_ReactionArc>
         if (i == 0) {
           _sweepNext = n - 1;
           HapticFeedback.heavyImpact();
-          _boom.forward(from: 0);
+          showSlayBurst(context, emoji: widget.emojis.first);
           widget.onSweep();
         } else {
           _sweepNext--;
@@ -1650,45 +1632,6 @@ class _ReactionArcState extends State<_ReactionArc>
       }
       return;
     }
-  }
-
-  // The explosion of the top choice, from the trigger outwards: copies of it
-  // thrown in every direction, spinning and fading. Never takes a touch.
-  Widget _explosion() {
-    final top = widget.emojis.first;
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _boom,
-        builder: (context, _) {
-          final t = Curves.easeOutCubic.transform(_boom.value);
-          final fade = (1 - _boom.value * _boom.value).clamp(0.0, 1.0);
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (_boom.isAnimating)
-                for (final s in _shards)
-                  Positioned(
-                    left: _cx - s.size / 2 + math.cos(s.angle) * s.reach * t,
-                    top: _cy - s.size / 2 + math.sin(s.angle) * s.reach * t,
-                    child: Opacity(
-                      opacity: fade,
-                      child: Transform.rotate(
-                        angle: s.spin * t,
-                        child: Transform.scale(
-                          scale: 0.4 + 0.9 * t,
-                          child: Text(
-                            top,
-                            style: TextStyle(fontSize: s.size),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
-          );
-        },
-      ),
-    );
   }
 
   // One or two small copies drifting outward and fading, the physical
@@ -1904,7 +1847,6 @@ class _ReactionArcState extends State<_ReactionArc>
             clipBehavior: Clip.none,
             children: [
               for (var i = 0; i < count; i++) _arcItem(i),
-              _explosion(),
               // The trigger again, above the dim, as the cross that closes.
               Positioned(
                 left: _cx - widget.size / 2,

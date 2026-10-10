@@ -127,6 +127,8 @@
   "memberActionBack": "Retour à la crew",
   "memberFavoriteFailed": "Favori raté : {error}",
   "memberReactionFailed": "Réaction ratée : {error}",
+  "slayedYourSpot": "{name} a slayé ton spot",
+  "slayedYourSpots": "{count} slays sur tes spots",
   "memberActionShare": "Partager",
   "memberShareFailed": "Partage raté : {error}",
   "memberDeleteFailed": "Suppression ratée : {error}",

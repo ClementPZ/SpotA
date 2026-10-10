@@ -651,7 +651,13 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   explosion of the nail polish emoji from the react button. Missing one starts
   the sweep over. **The sweep is a hidden move that drops the slay reaction and
   stamps the spot**: a big violet SLAY sticker, under TOP SPOT and 1ST SPOT, for
-  the whole crew. **One stamp per player who made the move, piled**: each lands
+  the whole crew. **The explosion is big, one wave**: 72 nail emoji from the
+  middle of the screen, 30 to 110 big, over 2.2 seconds with three hard
+  haptic hits ([slay_burst.dart](lib/widgets/slay_burst.dart)). **The slayed
+  player gets the same explosion on opening the app**, on Today, once per
+  player and spot, with "Name slayed your spot" ([slay_seen.dart](lib/slay_seen.dart),
+  what was played is kept on the phone). The push notification version is V3.
+  **One stamp per player who made the move, piled**: each lands
   on the one before and leaves about a sixth of it showing. It lives on the reaction row (`swept`, migration
   `20261010130000_reactions_swept.sql`), so taking my slay back takes my stamp
   with it. Spot page only, not on the crew page card. The add comment bubble is right aligned, like my own.
