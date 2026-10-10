@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../account.dart';
+import '../crew.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import 'invitation.dart';
 import 'rules.dart';
 
 // Profile: the few things a player must be able to change on their own.
 // There was no such screen at all, so a tester who mistyped their pseudo on
 // the register screen carried it for the whole test, and the daily nudge
 // could only be reached from a banner that nagged on Today.
-// Deliberately thin: pseudo, nudge, rules. Leaving the crew and
-// deleting the account are real gaps, tolerated on TestFlight, and neither
-// belongs in a same-day change.
+// Thin on purpose: pseudo, nudge, rules, and since block B the crew list and
+// the account, which is what the App Store asks of an app that makes accounts:
+// take somebody out of the crew, sign out, delete the account.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -27,6 +31,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _savedPseudo = '';
   // Starts true so the switch never flashes off before the OS answers.
   bool _remindersOn = true;
+  // The friends in the crew, me excluded, and whether this session is still the
+  // anonymous one of the closed test.
+  List<({String id, String name})> _crew = const [];
+  bool _anonymous = false;
 
   @override
   void initState() {
@@ -55,6 +63,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .single();
       _savedPseudo = row['display_name'] as String? ?? '';
       _pseudoController.text = _savedPseudo;
+      _anonymous = holdsAnonymousSession;
+      // RLS scopes players to me and my friends.
+      final crew = await supabase
+          .from('players')
+          .select('id, display_name')
+          .neq('id', uid)
+          .order('display_name');
+      _crew = [
+        for (final r in crew)
+          (id: r['id'] as String, name: r['display_name'] as String? ?? '?'),
+      ];
     } catch (e) {
       debugPrint('[profile] load failed: $e');
     }
@@ -104,6 +123,92 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final on = await notificationsEnabled();
     if (!mounted) return;
     setState(() => _remindersOn = on);
+  }
+
+  Future<void> _removeFriend(({String id, String name}) friend) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.memberRemoveFriend(friend.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.authConfirm),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await removeFriend(friend.id);
+      if (!mounted) return;
+      setState(() => _crew = [
+            for (final f in _crew)
+              if (f.id != friend.id) f,
+          ]);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.memberRemovedDone(friend.name))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.memberActionFailed('$e'))),
+      );
+    }
+  }
+
+  // Back to the landing with nothing behind it: the session is gone, so no
+  // screen under this one may stay reachable.
+  void _toLanding() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const InvitationScreen()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _signOut() async {
+    await supabase.auth.signOut();
+    if (mounted) _toLanding();
+  }
+
+  Future<void> _deleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.profileDeleteTitle),
+        content: Text(l10n.profileDeleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final res = await supabase.functions.invoke('delete-account');
+      if (res.status != 200) throw 'HTTP ${res.status}';
+      // The account is gone on the server, so a global sign out would only
+      // ask it about a user it no longer has.
+      await supabase.auth.signOut(scope: SignOutScope.local);
+      if (mounted) _toLanding();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.profileDeleteFailed('$e'))),
+      );
+    }
   }
 
   @override
@@ -220,6 +325,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                           const SizedBox(height: 24),
+                          _label(text, l10n.profileCrewLabel),
+                          if (_crew.isEmpty)
+                            Text(l10n.profileCrewEmpty, style: text.bodySmall)
+                          else
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 4,
+                              ),
+                              decoration: _cardDecoration,
+                              child: Column(
+                                children: [
+                                  for (final friend in _crew)
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '@${friend.name}',
+                                            style: text.bodyMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: l10n
+                                              .memberRemoveFriend(friend.name),
+                                          icon: const Icon(
+                                            Icons.person_remove_outlined,
+                                            size: 20,
+                                            color: SpotColors.violetSoft,
+                                          ),
+                                          onPressed: () => _removeFriend(friend),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 24),
                           _linkRow(
                             text,
                             l10n.profileReadRules,
@@ -229,6 +373,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const RulesScreen(isOnboarding: false),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 12),
+                          // A closed test session is anonymous: signing out of
+                          // it would lose the account, so it is offered to be
+                          // kept instead.
+                          if (_anonymous)
+                            _linkRow(
+                              text,
+                              l10n.profileKeepAccount,
+                              () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const InvitationScreen(
+                                    linkExisting: true,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            _linkRow(text, l10n.profileSignOut, _signOut),
+                          const SizedBox(height: 12),
+                          _linkRow(
+                            text,
+                            l10n.profileDeleteAccount,
+                            _deleteAccount,
                           ),
                         ],
                       ),

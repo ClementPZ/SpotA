@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
+import '../crew.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../prompt_text.dart';
@@ -572,6 +573,87 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     }
   }
 
+  // Report, block, remove: what the App Store asks of an app that shows what
+  // people post. A report is a row somebody reads in the dashboard. A block and
+  // a removal both take the player out of the crew and close the page, the
+  // spot under it is no longer the viewer's to see.
+  Future<void> _openSafety() async {
+    final l10n = _l10n;
+    final m = widget.member;
+    final name = m.displayName;
+    final text = Theme.of(context).textTheme;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: SpotColors.surfaceDark,
+        title: Text(l10n.memberReportTitle, style: text.bodySmall),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop('report'),
+            child: Text(l10n.memberReportSpot, style: text.bodyMedium),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop('remove'),
+            child: Text(l10n.memberRemoveFriend(name), style: text.bodyMedium),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop('block'),
+            child: Text(
+              l10n.memberBlockPlayer(name),
+              style: text.bodyMedium?.copyWith(color: SpotColors.pink),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final me = supabase.auth.currentUser?.id;
+    if (me == null) return;
+    try {
+      switch (choice) {
+        case 'report':
+          await supabase.from('reports').insert({
+            'reporter_id': me,
+            'reported_id': m.playerId,
+            'spot_id': m.id,
+          });
+          if (mounted) _snack(l10n.memberReported);
+        case 'remove':
+          await removeFriend(m.playerId);
+          if (!mounted) return;
+          _snack(l10n.memberRemovedDone(name));
+          widget.onChanged();
+          widget.onClose();
+        case 'block':
+          final ok = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(l10n.memberBlockTitle(name)),
+              content: Text(l10n.memberBlockBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(l10n.commonCancel),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(l10n.memberBlockCta),
+                ),
+              ],
+            ),
+          );
+          if (ok != true || !mounted) return;
+          await supabase.rpc('block_player', params: {'p_id': m.playerId});
+          if (!mounted) return;
+          _snack(l10n.memberBlockedDone(name));
+          widget.onChanged();
+          widget.onClose();
+      }
+    } catch (e) {
+      if (mounted) _snack(l10n.memberActionFailed('$e'));
+    }
+  }
+
   Future<void> _confirmDelete() async {
     final l10n = _l10n;
     final ok = await showDialog<bool>(
@@ -938,6 +1020,17 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 icon: Icons.delete_outline,
                 label: l10n.memberActionDelete,
                 onTap: _busy ? null : _confirmDelete,
+              ),
+              const SizedBox(width: 12),
+            ],
+            // On somebody else's spot, the same place holds the safety menu:
+            // report the spot, block the player, or take them out of the crew.
+            if (_expanded && !widget.isMine) ...[
+              _RailButton(
+                size: _btn,
+                icon: Icons.flag_outlined,
+                label: l10n.memberActionReport,
+                onTap: _busy ? null : _openSafety,
               ),
               const SizedBox(width: 12),
             ],

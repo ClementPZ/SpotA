@@ -127,6 +127,75 @@
   "inviteEnterCta": "Add a friend with a code",
   "inviteEnterHint": "Invite code",
   "crewWord": "crew",
+  "memberActionReport": "Report",
+  "memberReportTitle": "Report or block",
+  "memberReportSpot": "Report this spot",
+  "memberBlockPlayer": "Block {name}",
+  "@memberBlockPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemoveFriend": "Remove {name} from my crew",
+  "@memberRemoveFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberReported": "Thanks, we will look at it.",
+  "memberBlockedDone": "{name} is blocked.",
+  "@memberBlockedDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRemovedDone": "{name} left your crew.",
+  "@memberRemovedDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberBlockTitle": "Block {name}?",
+  "@memberBlockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberBlockBody": "You will not see each other's spots any more.",
+  "memberBlockCta": "Block",
+  "memberActionFailed": "Could not do that, try again. ({error})",
+  "@memberActionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "profileCrewLabel": "Your crew",
+  "profileCrewEmpty": "Nobody yet. Share your invite from the crew page.",
+  "profileSignOut": "Sign out",
+  "profileKeepAccount": "Keep your account",
+  "profileDeleteAccount": "Delete my account",
+  "profileDeleteTitle": "Delete your account?",
+  "profileDeleteBody": "Your spots, reactions and comments are erased for good, and you leave every crew. This cannot be undone.",
+  "profileDeleteFailed": "Could not delete the account, try again. ({error})",
+  "@profileDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "@_RULES": {},
   "rulesHeader": "*How it* works",
   "rulesOneTitle": "One dare a day.",
