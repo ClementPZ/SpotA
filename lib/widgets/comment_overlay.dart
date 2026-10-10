@@ -7,15 +7,17 @@ import '../prompt_text.dart';
 import '../screens/member.dart';
 import '../theme.dart';
 
-// The comment thread of a spot, Mix 3. It sits directly on the spot or
-// selfie photo with no darkening scrim behind it, DESIGN.md: each bubble
-// carries its own opaque ground, which is what keeps the photo readable
-// without one. Only the typing bar gets a dark band, at the bottom edge.
+// The comments of a spot, Mix 3. They sit directly on the spot or selfie
+// photo with no darkening scrim behind it, DESIGN.md: each bubble carries its
+// own opaque ground, which is what keeps the photo readable without one.
 //
-// Two modes at the bottom since 10 Oct: at rest one wide lime button, "Add a
-// comment", always in view; a tap on it opens the typing bar and the keyboard,
-// a send or a cancel puts the button back. A long press on one of my own
-// bubbles deletes it, after a question.
+// Two modes. At rest the comments sit over the spot page, between its other
+// elements, scrollable, and the add button is the last bubble of the thread: a
+// white bubble, right aligned like my own, holding the empty input label and a
+// send icon. A tap on it
+// opens the edit screen, the typing bar on a dark band at the bottom edge with
+// the keyboard; a send or a cancel puts the spot page back. A tap on one of my
+// own bubbles rewrites it, a long press deletes it, after a question.
 //
 // A real thread since 9 Oct 2026: a player can post as often as they like,
 // so consecutive bubbles from one author are grouped under one name and one
@@ -27,11 +29,11 @@ class CommentOverlay extends StatefulWidget {
     required this.myId,
     required this.ownerId,
     required this.busy,
-    required this.onClose,
+    required this.insets,
+    required this.onComposing,
     required this.onPost,
     required this.onEdit,
     required this.onDelete,
-    this.leading,
   });
 
   // Oldest first.
@@ -42,17 +44,18 @@ class CommentOverlay extends StatefulWidget {
   // The spot's owner, who wears an "Author" tag in their own thread.
   final String ownerId;
   final bool busy;
-  // Leaves the thread for the spot. While a comment is being rewritten the
-  // same button leaves the edit instead.
-  final VoidCallback onClose;
+  // Where the comments sit on the spot page, clear of its stickers, rail and
+  // other photo, measured inside the status bar and the home indicator.
+  final EdgeInsets insets;
+  // The typing bar opened or closed: the spot page steps aside while it is
+  // open.
+  final ValueChanged<bool> onComposing;
   // The text already trimmed and checked against the wordlist and the 120
   // cap; the caller does the network round trip and reports its own
   // failure, same split as _toggleReaction in member.dart.
   final Future<void> Function(String text) onPost;
   final Future<void> Function(MemberComment comment, String text) onEdit;
   final Future<void> Function(MemberComment comment) onDelete;
-  // Rides above the bubbles, top left: the other photo of the pair.
-  final Widget? leading;
 
   @override
   State<CommentOverlay> createState() => _CommentOverlayState();
@@ -65,7 +68,7 @@ class _CommentOverlayState extends State<CommentOverlay> {
   // field then holds its text, the send button saves over it and a bin
   // appears beside the field.
   MemberComment? _editing;
-  // The typing bar is open. False at rest, when only the add button shows.
+  // The typing bar is open. False at rest, when only the add bubble shows.
   bool _composing = false;
 
   @override
@@ -77,12 +80,14 @@ class _CommentOverlayState extends State<CommentOverlay> {
 
   void _compose() {
     setState(() => _composing = true);
+    widget.onComposing(true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
   }
 
   void _edit(MemberComment c) {
+    widget.onComposing(true);
     setState(() {
       _composing = true;
       _editing = c;
@@ -102,6 +107,7 @@ class _CommentOverlayState extends State<CommentOverlay> {
       _editing = null;
       _composing = false;
     });
+    widget.onComposing(false);
   }
 
   Future<void> _askDelete(MemberComment c) async {
@@ -210,93 +216,55 @@ class _CommentOverlayState extends State<CommentOverlay> {
     final l10n = AppLocalizations.of(context)!;
     final text = Theme.of(context).textTheme;
     final items = _items(l10n);
-    final bottom = MediaQuery.of(context).padding.bottom;
-    return Column(
-      crossAxisAlignment: .stretch,
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SpotSizes.screenPadH,
-            ),
-            child: Column(
-              crossAxisAlignment: .stretch,
+    if (!_composing) {
+      // Newest at the bottom like a real thread, so the list is reversed and
+      // fed back to front: the add bubble first, it follows the last comment.
+      return SafeArea(
+        child: Padding(
+          padding: widget.insets,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: ListView(
+              reverse: true,
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
               children: [
-                if (widget.leading != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18, bottom: 6),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: widget.leading,
-                    ),
-                  ),
-                Expanded(
-                  child: items.isEmpty
-                      ? Center(
-                          // A chip of its own, not bare text: there is no
-                          // scrim behind this stack, so the line needs a
-                          // ground.
-                          child: _DayChip(label: l10n.memberCommentEmpty),
-                        )
-                      // Newest at the bottom like a real thread, so the list
-                      // is reversed and fed back to front.
-                      : ListView(
-                          reverse: true,
-                          padding: const EdgeInsets.only(top: 8, bottom: 4),
-                          children: items.reversed.toList(),
-                        ),
+                _AddBubble(
+                  hint: l10n.memberCommentHint,
+                  label: l10n.memberCommentAdd,
+                  onTap: widget.busy ? null : _compose,
                 ),
+                ...items.reversed,
               ],
             ),
           ),
         ),
-        if (!_composing)
-          // At rest: one wide lime button, always in view. The way back to
-          // the spot is the chevron in the header above.
-          Container(
-            color: SpotColors.background,
-            padding: EdgeInsets.fromLTRB(
-              SpotSizes.screenPadH,
-              14,
-              SpotSizes.screenPadH,
-              bottom + 14,
-            ),
-            child: SizedBox(
-              height: 52,
-              child: Material(
-                color: SpotColors.bratLime,
-                shape: const StadiumBorder(
-                  side: BorderSide(
-                    color: SpotColors.stickerBlack,
-                    width: SpotSizes.stickerBorder,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: widget.busy ? null : _compose,
-                  child: Row(
-                    mainAxisAlignment: .center,
-                    children: [
-                      const Icon(
-                        Icons.chat_bubble_outline,
-                        size: 20,
-                        color: SpotColors.stickerBlack,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        l10n.memberCommentAdd,
-                        style: text.labelLarge?.copyWith(
-                          fontSize: 14,
-                          color: SpotColors.stickerBlack,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+      );
+    }
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: .stretch,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SpotSizes.screenPadH,
               ),
+              child: items.isEmpty
+                  ? Center(
+                      // A chip of its own, not bare text: there is no scrim
+                      // behind this stack, so the line needs a ground.
+                      child: _DayChip(label: l10n.memberCommentEmpty),
+                    )
+                  : ListView(
+                      reverse: true,
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      children: items.reversed.toList(),
+                    ),
             ),
-          )
-        else ...[
+          ),
           // Close, on the photo just above send and aligned with it. It
           // leaves the typing bar and saves nothing.
           Padding(
@@ -383,7 +351,95 @@ class _CommentOverlayState extends State<CommentOverlay> {
             ),
           ),
         ],
-      ],
+      ),
+    );
+  }
+}
+
+// The add button, the last bubble of the thread, on the right like mine: white, the empty input label
+// and a send icon, inviting a tap. It looks like the field it opens.
+class _AddBubble extends StatelessWidget {
+  const _AddBubble({
+    required this.hint,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String hint;
+  // What a screen reader says.
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Opacity(
+            opacity: onTap == null ? 0.4 : 1,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: _Group._maxWidth),
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: SpotColors.pureWhite,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(18),
+                  topRight: Radius.circular(18),
+                  bottomLeft: Radius.circular(18),
+                  bottomRight: Radius.circular(4),
+                ),
+                border: Border.all(
+                  color: SpotColors.stickerBlack,
+                  width: SpotSizes.stickerBorder,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x59000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        fontSize: 14,
+                        color: SpotColors.textLabel,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: const BoxDecoration(
+                      color: SpotColors.bratLime,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.send,
+                      size: 15,
+                      color: SpotColors.stickerBlack,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

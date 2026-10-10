@@ -298,23 +298,15 @@ class _MemberSpotView extends StatefulWidget {
 }
 
 class _MemberSpotViewState extends State<_MemberSpotView> {
-  // The rail is a thumb arc round the bottom right corner: every button the
-  // same size, centres on one circle of radius _railR, a fixed arc length
-  // apart, so a thumb resting in the corner reaches them all at the same
-  // stretch. Nothing in it is laid out in a column, so a label opening
-  // beside a button can never push another one.
+  // The rail is one right-aligned column, bottom right. Comments and react
+  // are 15% bigger than the other buttons, 60 against 52. Every row is padded
+  // so its icon sits on the centre line of the widest, otherwise right edges
+  // align and centres drift.
+  static const double _railGap = 14;
   static const double _btn = 52;
-  static const double _railR = 170;
-  // The arc runs from near the right edge down to near the bottom, a
-  // quarter circle round the corner whatever the count: the top button is
-  // pinned at _railTop degrees above the horizontal, the lowest at
-  // _railBottom, the rest spread evenly between. Five buttons are 59 points
-  // of arc apart, four are 79.
-  static const double _railTop = 86;
-  static const double _railBottom = 6;
-  // Room above the arc for delete, which opens over More.
-  static const double _railW = _railR + _btn;
-  static const double _railH = _railR + _btn + 60;
+  static const double _railMax = 60;
+  // Room the comments leave on the right for the rail: its width, and a gap.
+  static const double _railClear = _railMax + 16;
 
   // The mode is shared across the pager now, so it can arrive on a spot whose
   // owner skipped the selfie. That page falls back to the target photo on its
@@ -330,8 +322,14 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     ...widget.member.reactionCounts,
   };
   bool _busy = false;
-  // The thread, closed by default so it never covers the photo on arrival.
+  // The comments, hidden by default so they never cover the photo on arrival.
+  // The comment button on the rail shows and hides them, nothing else on the
+  // spot page moves.
   bool _showComments = false;
+  // The typing bar is open, the edit screen: the rail and the stickers step
+  // aside and the pager stops swiping, so the keyboard cannot end up over the
+  // next spot.
+  bool _composing = false;
   // The share sheet is being prepared, the photo is on its way down.
   bool _sharing = false;
   // The rail's More button, open: the actions wear their names and delete
@@ -339,18 +337,19 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   bool _expanded = false;
   late final List<MemberComment> _comments = [...widget.member.comments];
 
-  // The thread opens over the photo and the pager stops swiping while it is
-  // open, a swipe would leave the keyboard up over the next spot.
-  void _setThread(bool open) {
+  void _toggleComments() => setState(() => _showComments = !_showComments);
+
+  // The edit screen opens and closes with the typing bar.
+  void _setComposing(bool open) {
     if (!open) FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _showComments = open);
+    setState(() => _composing = open);
     widget.onLock(open);
   }
 
   @override
   void dispose() {
-    // Gone while the thread is open (a delete, a close): hand the swipe back.
-    if (_showComments) {
+    // Gone while typing (a delete, a close): hand the swipe back.
+    if (_composing) {
       final onLock = widget.onLock;
       WidgetsBinding.instance.addPostFrameCallback((_) => onLock(false));
     }
@@ -632,9 +631,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 const ColoredBox(color: SpotColors.surfaceDark),
           ),
           const _PhotoShade(),
-          if (_showComments)
-            _thread(m, otherUrl)
-          else
+          // The spot page keeps every element and control while the comments
+          // are shown; only the typing bar takes the screen.
+          if (!_composing)
             SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -644,6 +643,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 child: _spotLayer(m, otherUrl),
               ),
             ),
+          if (_showComments) _commentsLayer(m),
         ],
       ),
     );
@@ -698,17 +698,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             ],
           ),
         ),
-        // The location and the other photo, bottom left. No comment bubbles
-        // here since 10 Oct: the thread opens from the rail, whole.
+        // The location and the other photo, bottom left.
         Positioned(left: 0, bottom: 0, child: _bottomLeft(m, otherUrl)),
-        // The rail, on a thumb arc round the bottom right corner.
-        Positioned(
-          right: 0,
-          bottom: 0,
-          width: _railW,
-          height: _railH,
-          child: _actionRail(m),
-        ),
+        // The rail, one column pinned bottom right.
+        Positioned(right: 0, bottom: 0, child: _actionRail(m)),
       ],
     );
   }
@@ -858,268 +851,167 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     _ => emoji,
   };
 
-  // Where button `i` of the arc sits, from the arc's pivot (the corner
-  // button's centre, bottom right of the box).
-  static double _railAngle(int i, int n) =>
-      (_railBottom + (_railTop - _railBottom) * i / (n - 1)) * math.pi / 180;
+  // Each rail entry animates its own width, so the pills grow leftwards out
+  // of the circles rather than the column jumping to a new layout.
+  Widget _grow(Widget child, double size) => Padding(
+    padding: EdgeInsets.only(right: (_railMax - size) / 2),
+    child: AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: Alignment.centerRight,
+      child: child,
+    ),
+  );
 
-  Offset _railCentre(int i, int n, {double extra = 0}) {
-    final a = _railAngle(i, n);
-    return Offset(
-      _railW - _btn / 2 - _railR * math.cos(a),
-      _railH - _btn / 2 - _railR * math.sin(a) - extra,
-    );
-  }
-
-  // Every action on one arc, bottom to top: close, the thread, react, share
-  // (my own spot), More. Closed it is bare icons; More turns its dots and
-  // every action wears its name, on a pill to its left that floats over the
-  // photo. Delete, on my own spot only, opens above the dots and carries no
-  // name: it is one mis-tap from a photo and a row that do not come back, so
-  // it is not an invitation.
+  // Every action in one column, pinned bottom right, bottom to top: close,
+  // the comments, react, share (my own spot), More. Closed it is bare icons;
+  // More turns its dots and every action grows leftwards into a pill with its
+  // name, the ribbon unfolding, and delete, on my own spot only, shows beside
+  // the dots. Delete lives behind More because it is one mis-tap from a photo
+  // and a row that do not come back, and it carries no name for the same
+  // reason: it is not an invitation.
   Widget _actionRail(MemberSpot m) {
     final l10n = _l10n;
-    final items = <_RailEntry>[
-      _RailEntry(
-        label: l10n.memberActionBack,
-        child: _RailButton(
-          size: _btn,
-          icon: Icons.close,
-          label: l10n.memberActionBack,
-          onTap: _busy ? null : widget.onClose,
+    final rows = <Widget>[
+      _grow(
+        Row(
+          mainAxisSize: .min,
+          children: [
+            if (_expanded && widget.isMine) ...[
+              _RailButton(
+                size: _btn,
+                icon: Icons.delete_outline,
+                label: l10n.memberActionDelete,
+                onTap: _busy ? null : _confirmDelete,
+              ),
+              const SizedBox(width: 12),
+            ],
+            _RailButton(
+              size: _btn,
+              icon: Icons.more_vert,
+              label: l10n.memberActionMore,
+              turns: _expanded ? -0.25 : 0,
+              onTap: () => setState(() => _expanded = !_expanded),
+            ),
+          ],
         ),
+        _btn,
       ),
-      // Opens the thread over the photo, on my own spot or anyone else's:
-      // unlike reactions, commenting on your own spot is allowed. The count on
-      // its corner is the sign that there is something to read.
-      _RailEntry(
-        label: l10n.memberActionComments,
-        child: _RailButton(
-          size: _btn,
-          icon: Icons.chat_bubble_outline,
-          label: l10n.memberActionComments,
-          badge: _comments.isEmpty ? null : '${_comments.length}',
-          onTap: () => _setThread(true),
+      // The iOS share sheet, on my own spot only: a spot photo is the crew's,
+      // so a player can send their own out and not somebody else's.
+      if (widget.isMine)
+        _grow(
+          _RailButton(
+            size: _btn,
+            icon: Icons.ios_share,
+            label: l10n.memberActionShare,
+            shownLabel: _expanded ? l10n.memberActionShare : null,
+            onTap: _sharing ? null : _share,
+          ),
+          _btn,
         ),
-      ),
+      // The private bookmark, off behind kFavoritesEnabled.
       if (kFavoritesEnabled)
-        _RailEntry(
-          label: l10n.feedFavorites,
-          child: _RailButton(
+        _grow(
+          _RailButton(
             size: _btn,
             icon: _fav ? Icons.bookmark : Icons.bookmark_border,
             label: l10n.feedFavorites,
+            shownLabel: _expanded ? l10n.feedFavorites : null,
             iconColor: _fav ? SpotColors.bratLime : SpotColors.pureWhite,
             onTap: _toggleFavorite,
           ),
+          _btn,
         ),
       // One trigger that opens a half circle of reactions, see _ReactionArc
-      // below. Never on your own spot. Its half circle needs to know which way
-      // the arc faces, so it is built once the slot is known.
-      _RailEntry(
-        label: l10n.memberActionReact,
-        builder: (slot, n) => _ReactionArc(
-          size: _btn,
-          // Away from the corner the arc turns round, in maths convention.
-          facing: math.pi - _railAngle(slot, n),
+      // below. Never on your own spot.
+      _grow(
+        _ReactionArc(
+          size: _railMax,
           emojis: kReactionEmoji,
           activeReactions: _myReactions,
           counts: _reactionCounts,
           enabled: !widget.isMine,
           triggerLabel: l10n.memberActionReact,
+          shownLabel: _expanded ? l10n.memberActionReact : null,
           labelFor: (emoji) => _reactionLabel(l10n, emoji),
           onReact: _toggleReaction,
         ),
+        _railMax,
       ),
-      // The iOS share sheet, on my own spot only: a spot photo is the crew's,
-      // so a player can send their own out and not somebody else's.
-      if (widget.isMine)
-        _RailEntry(
-          label: l10n.memberActionShare,
-          child: _RailButton(
-            size: _btn,
-            icon: Icons.ios_share,
-            label: l10n.memberActionShare,
-            onTap: _sharing ? null : _share,
-          ),
+      // Shows and hides the comments over the spot, on my own spot or
+      // anyone else's: unlike reactions, commenting on your own spot is
+      // allowed. The count on its corner says there is something to read.
+      _grow(
+        _RailButton(
+          size: _railMax,
+          icon: Icons.chat_bubble_outline,
+          label: l10n.memberActionComments,
+          shownLabel: _expanded ? l10n.memberActionComments : null,
+          badge: _comments.isEmpty ? null : '${_comments.length}',
+          onTap: _toggleComments,
         ),
-      _RailEntry(
-        label: l10n.memberActionMore,
-        child: _RailButton(
+        _railMax,
+      ),
+      _grow(
+        _RailButton(
           size: _btn,
-          icon: Icons.more_vert,
-          label: l10n.memberActionMore,
-          turns: _expanded ? -0.25 : 0,
-          onTap: () => setState(() => _expanded = !_expanded),
+          icon: Icons.close,
+          label: l10n.memberActionBack,
+          shownLabel: _expanded ? l10n.memberActionBack : null,
+          onTap: _busy ? null : widget.onClose,
         ),
+        _btn,
       ),
     ];
-    final text = Theme.of(context).textTheme;
-    return Stack(
-      clipBehavior: Clip.none,
+    return Column(
+      mainAxisSize: .min,
+      // Pinned right, which is what makes the pills open leftwards over the
+      // photo instead of pushing the rail off the screen.
+      crossAxisAlignment: .end,
       children: [
-        for (var i = 0; i < items.length; i++)
-          Positioned(
-            left: _railCentre(i, items.length).dx - _btn / 2,
-            top: _railCentre(i, items.length).dy - _btn / 2,
-            width: _btn,
-            height: _btn,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: items[i].builder?.call(i, items.length) ?? items[i].child!,
-                ),
-                // The name, floating over the photo to the left of its
-                // button, ignored by touches.
-                Positioned(
-                  right: _btn + 8,
-                  top: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 160),
-                      opacity: _expanded ? 1 : 0,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SpotColors.stickerBlack,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: SpotColors.pureWhite,
-                              width: SpotSizes.stickerBorder,
-                            ),
-                          ),
-                          child: Text(
-                            items[i].label,
-                            maxLines: 1,
-                            style: text.bodyMedium?.copyWith(
-                              color: SpotColors.pureWhite,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (_expanded && widget.isMine)
-          Positioned(
-            left: _railCentre(items.length - 1, items.length, extra: 60).dx -
-                _btn / 2,
-            top: _railCentre(items.length - 1, items.length, extra: 60).dy -
-                _btn / 2,
-            width: _btn,
-            height: _btn,
-            child: _RailButton(
-              size: _btn,
-              icon: Icons.delete_outline,
-              label: l10n.memberActionDelete,
-              onTap: _busy ? null : _confirmDelete,
-            ),
-          ),
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const SizedBox(height: _railGap),
+          rows[i],
+        ],
       ],
     );
   }
 
-  // The thread, over the photo as its wallpaper: a dark band on top with the
-  // way back, the other photo as a small thumbnail, the bubbles, then the
-  // typing bar on a dark band of its own.
-  Widget _thread(MemberSpot m, String? otherUrl) {
-    final text = Theme.of(context).textTheme;
-    final l10n = _l10n;
-    final top = MediaQuery.of(context).padding.top;
-    return Column(
-      crossAxisAlignment: .stretch,
-      children: [
-        Container(
-          color: SpotColors.background,
-          padding: EdgeInsets.fromLTRB(
-            SpotSizes.screenPadH,
-            top + SpotSizes.screenPadV,
-            SpotSizes.screenPadH,
-            18,
-          ),
-          child: Row(
-            children: [
-              _RoundPhotoButton(
-                icon: Icons.chevron_left,
-                label: l10n.memberBackToSpot,
-                clear: true,
-                onTap: () => _setThread(false),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  mainAxisSize: .min,
-                  children: [
-                    Text(
-                      _title.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.anton(
-                        fontSize: 17,
-                        height: 1.1,
-                        color: SpotColors.pureWhite,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.memberCommentCount(_comments.length).toUpperCase(),
-                      style: text.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
-              if (m.isTopSpot)
-                SpotSticker(
-                  label: SpotDistinctions.labelFor(
-                    SpotDistinction.topSpot,
-                  )!.replaceFirst(' ', '\n'),
-                  color: SpotColors.pink,
-                  angle: 0.21,
-                  circle: true,
-                  size: 44,
-                  fontSize: 9,
-                ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: CommentOverlay(
-            comments: _comments,
-            myId: supabase.auth.currentUser?.id,
-            ownerId: m.playerId,
-            busy: _busy,
-            // The other photo rides above the bubbles, still tap to swap.
-            leading: otherUrl == null
-                ? null
-                : _Thumb(
-                    url: otherUrl,
-                    size: 84,
-                    onTap: _swap,
-                    label: _showSelfie
-                        ? l10n.memberSeeSpot
-                        : l10n.memberSeeSelfie,
-                    badge: false,
-                  ),
-            onClose: () => _setThread(false),
-            onPost: _postComment,
-            onEdit: _editComment,
-            onDelete: _deleteComment,
-          ),
-        ),
-      ],
+  // The comments, over the resting spot page: they leave the rail, the
+  // stickers and the other photo where they are, and sit between them. The
+  // insets say where those are. While the typing bar is open the layer takes
+  // the whole screen instead.
+  Widget _commentsLayer(MemberSpot m) {
+    // Under the owner's sticker and the distinctions, above the location chip
+    // and the other photo.
+    var top = 62.0;
+    if (m.isTopSpot || m.isFirstSpot) {
+      top = 76 + (m.isTopSpot ? 80 : 0) + (m.isFirstSpot ? 44 : 0) + 12;
+    }
+    final bottom =
+        (_otherUrl(m) != null ? 112.0 + 12 : 0.0) +
+        (m.location != null ? 30.0 + 12 : 0.0) +
+        4;
+    return CommentOverlay(
+      comments: _comments,
+      myId: supabase.auth.currentUser?.id,
+      ownerId: m.playerId,
+      busy: _busy,
+      insets: EdgeInsets.fromLTRB(
+        SpotSizes.screenPadH,
+        SpotSizes.screenPadV + top,
+        SpotSizes.screenPadH + _railClear,
+        SpotSizes.screenPadV + bottom,
+      ),
+      onComposing: _setComposing,
+      onPost: _postComment,
+      onEdit: _editComment,
+      onDelete: _deleteComment,
     );
   }
+
+  String? _otherUrl(MemberSpot m) => _showSelfie ? m.spotUrl : m.selfieUrl;
 }
 
 // Two black gradients, top and bottom, so the stickers and the rail read on
@@ -1166,14 +1058,12 @@ class _Thumb extends StatelessWidget {
     required this.size,
     required this.onTap,
     required this.label,
-    this.badge = true,
   });
 
   final String url;
   final double size;
   final VoidCallback onTap;
   final String label;
-  final bool badge;
 
   @override
   Widget build(BuildContext context) {
@@ -1215,28 +1105,27 @@ class _Thumb extends StatelessWidget {
                         const ColoredBox(color: SpotColors.surfaceDark),
                   ),
                 ),
-                if (badge)
-                  Positioned(
-                    right: 3,
-                    bottom: 3,
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: SpotColors.bratLime,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: SpotColors.stickerBlack,
-                          width: SpotSizes.stickerBorder,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.sync,
-                        size: 12,
+                Positioned(
+                  right: 3,
+                  bottom: 3,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: SpotColors.bratLime,
+                      shape: BoxShape.circle,
+                      border: Border.all(
                         color: SpotColors.stickerBlack,
+                        width: SpotSizes.stickerBorder,
                       ),
                     ),
+                    child: const Icon(
+                      Icons.sync,
+                      size: 12,
+                      color: SpotColors.stickerBlack,
+                    ),
                   ),
+                ),
               ],
             ),
           ),
@@ -1293,14 +1182,14 @@ class _RoundPhotoButton extends StatelessWidget {
 }
 
 // A rail button: a black disc with a thick white border, and a small lime
-// count on its corner when it has one to show. Its name, when the rail is
-// open, is drawn by _actionRail on a pill beside it, not here.
+// count on its corner when it has one to show.
 class _RailButton extends StatelessWidget {
   const _RailButton({
     required this.size,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.shownLabel,
     this.badge,
     this.turns = 0,
     this.iconColor = SpotColors.pureWhite,
@@ -1310,6 +1199,11 @@ class _RailButton extends StatelessWidget {
   final IconData icon;
   // What a screen reader says, always.
   final String label;
+  // The name written beside the icon while the rail is open. Null keeps the
+  // button a circle; set, it stretches into a pill with the text on the left
+  // and the icon still on the right, so the icon does not move as the name
+  // arrives.
+  final String? shownLabel;
   // Null disables the button, which fades rather than disappearing.
   final VoidCallback? onTap;
   final String? badge;
@@ -1321,6 +1215,7 @@ class _RailButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shown = shownLabel;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -1331,11 +1226,13 @@ class _RailButton extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             SizedBox(
-              width: size,
+              // A stadium of equal width and height IS a circle, so the named
+              // and bare forms are one shape growing sideways.
+              width: shown == null ? size : null,
               height: size,
               child: Material(
                 color: SpotColors.stickerBlack,
-                shape: const CircleBorder(
+                shape: const StadiumBorder(
                   side: BorderSide(
                     color: SpotColors.pureWhite,
                     width: SpotSizes.stickerBorder,
@@ -1344,12 +1241,39 @@ class _RailButton extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  child: Center(
-                    child: AnimatedRotation(
-                      turns: turns,
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOut,
-                      child: Icon(icon, size: size * 0.42, color: iconColor),
+                  child: Padding(
+                    // Open, the icon keeps the centre of the circle it was,
+                    // so the column's centre line holds.
+                    padding: EdgeInsets.only(
+                      left: shown == null ? 0 : 18,
+                      right: shown == null ? 0 : (size - size * 0.38) / 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: .min,
+                      mainAxisAlignment: .center,
+                      children: [
+                        if (shown != null) ...[
+                          Text(
+                            shown,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: SpotColors.pureWhite,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        AnimatedRotation(
+                          turns: turns,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          child: Icon(
+                            icon,
+                            size: size * 0.38,
+                            color: iconColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1366,16 +1290,6 @@ class _RailButton extends StatelessWidget {
       ),
     );
   }
-}
-
-// One slot of the rail: its name, and either a ready button or a builder that
-// learns which slot of the arc it landed on.
-class _RailEntry {
-  const _RailEntry({required this.label, this.child, this.builder});
-
-  final String label;
-  final Widget? child;
-  final Widget Function(int slot, int count)? builder;
 }
 
 // The small count that rides a button's corner: lime with a black edge on
@@ -1426,21 +1340,18 @@ class _CountBadge extends StatelessWidget {
 class _ReactionArc extends StatefulWidget {
   const _ReactionArc({
     required this.size,
-    required this.facing,
     required this.emojis,
     required this.activeReactions,
     required this.counts,
     required this.enabled,
     required this.triggerLabel,
+    this.shownLabel,
     required this.labelFor,
     required this.onReact,
   });
 
   // The trigger's diameter, the same as every other button of the rail.
   final double size;
-  // The direction the half circle opens towards, in radians, maths
-  // convention (0 due right, anticlockwise): away from the rail's corner.
-  final double facing;
   final List<String> emojis;
   // Which of `emojis` I have already dropped here.
   final Set<String> activeReactions;
@@ -1451,6 +1362,8 @@ class _ReactionArc extends StatefulWidget {
   // exists.
   final bool enabled;
   final String triggerLabel;
+  // The name written on a pill under the trigger while the rail is open.
+  final String? shownLabel;
   final String Function(String emoji) labelFor;
   final ValueChanged<String> onReact;
 
@@ -1476,6 +1389,29 @@ class _ReactionArcState extends State<_ReactionArc>
   // own open motion.
   AnimationController? _landing;
   int _landedIndex = -1;
+
+  // The sweep: a thumb dragged over the choices from the lowest to the top
+  // one, in order, sets off an explosion of the last choice. _sweepNext is
+  // the choice the thumb has to reach next, counting down from the bottom.
+  late int _sweepNext = widget.emojis.length - 1;
+  late final AnimationController _boom = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+  // Fixed so every explosion flies the same way, a seeded scatter.
+  static final List<({double angle, double reach, double spin, double size})>
+  _shards = () {
+    final r = math.Random(5);
+    return List.generate(
+      22,
+      (i) => (
+        angle: 2 * math.pi * i / 22 + r.nextDouble() * 0.25,
+        reach: 150 + r.nextDouble() * 150,
+        spin: (r.nextDouble() - 0.5) * 6,
+        size: 26 + r.nextDouble() * 22,
+      ),
+    );
+  }();
 
   // The arc items cannot live in the trigger's own 56 point box: a
   // RenderBox gates hitTestChildren on ITS OWN size before it ever looks at
@@ -1506,10 +1442,12 @@ class _ReactionArcState extends State<_ReactionArc>
   static const double _cy = _boxH / 2;
 
   // Angle of choice `index`, standard maths convention (0 is due right,
-  // anticlockwise): the half circle from facing - 90 to facing + 90.
+  // anticlockwise): the half circle from facing - 90 to facing + 90. The rail
+  // is a column at the right edge, so it always faces due left.
+  static const double _facing = math.pi;
   double _angle(int index) {
     final n = widget.emojis.length;
-    return widget.facing - math.pi / 2 + math.pi * index / (n - 1);
+    return _facing - math.pi / 2 + math.pi * index / (n - 1);
   }
 
   @override
@@ -1527,6 +1465,7 @@ class _ReactionArcState extends State<_ReactionArc>
   void dispose() {
     if (_entry?.mounted ?? false) _entry!.remove();
     _open.dispose();
+    _boom.dispose();
     _landing?.dispose();
     super.dispose();
   }
@@ -1568,6 +1507,79 @@ class _ReactionArcState extends State<_ReactionArc>
     // See _toggleOpen: the entry does not rebuild on its own just because
     // this State did.
     _entry?.markNeedsBuild();
+  }
+
+  Offset _centre(int index) {
+    final a = _angle(index);
+    return Offset(
+      _cx + math.cos(a) * _radius,
+      _cy - math.sin(a) * _radius,
+    );
+  }
+
+  // The thumb is at `p`, in the arc's box. It has to touch the choices from
+  // the lowest to the top one, in order, without lifting: miss one and the
+  // sweep starts over from the bottom.
+  void _sweep(Offset p) {
+    if (!_isOpen) return;
+    final n = widget.emojis.length;
+    for (var i = 0; i < n; i++) {
+      if ((p - _centre(i)).distance > _item / 2 + 8) continue;
+      if (i == _sweepNext) {
+        HapticFeedback.selectionClick();
+        if (i == 0) {
+          _sweepNext = n - 1;
+          HapticFeedback.heavyImpact();
+          _boom.forward(from: 0);
+        } else {
+          _sweepNext--;
+        }
+      } else if (i == n - 1) {
+        _sweepNext = n - 2;
+      } else if (i < _sweepNext) {
+        _sweepNext = n - 1;
+      }
+      return;
+    }
+  }
+
+  // The explosion of the top choice, from the trigger outwards: copies of it
+  // thrown in every direction, spinning and fading. Never takes a touch.
+  Widget _explosion() {
+    final top = widget.emojis.first;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _boom,
+        builder: (context, _) {
+          final t = Curves.easeOutCubic.transform(_boom.value);
+          final fade = (1 - _boom.value * _boom.value).clamp(0.0, 1.0);
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (_boom.isAnimating)
+                for (final s in _shards)
+                  Positioned(
+                    left: _cx - s.size / 2 + math.cos(s.angle) * s.reach * t,
+                    top: _cy - s.size / 2 + math.sin(s.angle) * s.reach * t,
+                    child: Opacity(
+                      opacity: fade,
+                      child: Transform.rotate(
+                        angle: s.spin * t,
+                        child: Transform.scale(
+                          scale: 0.4 + 0.9 * t,
+                          child: Text(
+                            top,
+                            style: TextStyle(fontSize: s.size),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   // One or two small copies drifting outward and fading, the physical
@@ -1768,13 +1780,22 @@ class _ReactionArcState extends State<_ReactionArc>
       offset: const Offset(-_cx, -_cy),
       child: IgnorePointer(
         ignoring: !_isOpen,
-        child: SizedBox(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onPanStart: (d) {
+            _sweepNext = count - 1;
+            _sweep(d.localPosition);
+          },
+          onPanUpdate: (d) => _sweep(d.localPosition),
+          onPanEnd: (_) => _sweepNext = count - 1,
+          child: SizedBox(
           width: _boxW,
           height: _boxH,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               for (var i = 0; i < count; i++) _arcItem(i),
+              _explosion(),
               // The trigger again, above the dim, as the cross that closes.
               Positioned(
                 left: _cx - widget.size / 2,
@@ -1790,12 +1811,14 @@ class _ReactionArcState extends State<_ReactionArc>
             ],
           ),
         ),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final shown = widget.shownLabel;
     return Semantics(
       button: true,
       enabled: widget.enabled,
@@ -1805,9 +1828,38 @@ class _ReactionArcState extends State<_ReactionArc>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? _toggleOpen : null,
-          child: CompositedTransformTarget(
-            link: _link,
-            child: _triggerDisc(open: false),
+          child: Stack(
+            alignment: Alignment.centerRight,
+            children: [
+              // The name sits on a pill that runs under the disc, so the lime
+              // trigger stays the one anchor the arc is measured from.
+              if (shown != null)
+                Container(
+                  height: 52,
+                  margin: EdgeInsets.only(right: widget.size / 2),
+                  padding: EdgeInsets.only(left: 18, right: widget.size / 2 + 10),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: SpotColors.stickerBlack,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: SpotColors.pureWhite,
+                      width: SpotSizes.stickerBorder,
+                    ),
+                  ),
+                  child: Text(
+                    shown,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: SpotColors.pureWhite,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              CompositedTransformTarget(
+                link: _link,
+                child: _triggerDisc(open: false),
+              ),
+            ],
           ),
         ),
       ),

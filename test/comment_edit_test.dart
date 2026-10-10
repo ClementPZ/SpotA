@@ -1,4 +1,4 @@
-// The foot of the comment thread. At rest one wide "Add a comment" button,
+// The comment thread. At rest the add bubble ends the thread,
 // a tap opens the typing bar, the close beside it cancels, a tap on one of my
 // own bubbles rewrites it, a long press deletes it after a question.
 
@@ -14,7 +14,6 @@ void main() {
   testWidgets('add button, typing bar, edit, long press delete',
       (WidgetTester tester) async {
     var edited = 0;
-    var closed = 0;
     var deleted = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -34,7 +33,8 @@ void main() {
             myId: 'me',
             ownerId: 'me',
             busy: false,
-            onClose: () => closed++,
+            insets: EdgeInsets.zero,
+            onComposing: (_) {},
             onPost: (_) async {},
             onEdit: (_, _) async => edited++,
             onDelete: (_) async => deleted++,
@@ -43,18 +43,18 @@ void main() {
       ),
     );
 
-    // At rest one wide button, no typing bar.
-    expect(find.text('Add a comment'), findsOneWidget);
+    // At rest the add bubble, no typing bar.
+    expect(find.text('Add a comment...'), findsOneWidget);
     expect(find.bySemanticsLabel('Post comment'), findsNothing);
 
     // It opens the typing bar, and the close beside it cancels the comment.
-    await tester.tap(find.text('Add a comment'));
+    await tester.tap(find.text('Add a comment...'));
     await tester.pump();
     expect(find.bySemanticsLabel('Post comment'), findsOneWidget);
     expect(find.bySemanticsLabel('Cancel comment'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Cancel comment'));
     await tester.pump();
-    expect(find.text('Add a comment'), findsOneWidget);
+    expect(find.text('Add a comment...'), findsOneWidget);
 
     // A tap on my own bubble starts the edit and the close becomes cancel edit.
     await tester.tap(find.text('first'));
@@ -62,9 +62,8 @@ void main() {
     expect(find.bySemanticsLabel('Cancel edit'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Cancel edit'));
     await tester.pump();
-    expect(find.text('Add a comment'), findsOneWidget);
+    expect(find.text('Add a comment...'), findsOneWidget);
     expect(edited, 0);
-    expect(closed, 0);
 
     // A long press on my own bubble asks, then deletes.
     await tester.longPress(find.text('first'));
