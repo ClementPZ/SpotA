@@ -14,6 +14,7 @@ import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/comment_overlay.dart';
 import '../widgets/slay_burst.dart';
+import '../widgets/slay_pile.dart';
 
 // One comment on a spot. A player can leave as many as they like since the
 // comments_unlimited migration of 9 Oct 2026, so the list can hold several
@@ -749,7 +750,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
               // The hidden move's stamps, big, under the others, piled.
               if (_slayCount > 0) ...[
                 if (m.isTopSpot || m.isFirstSpot) const SizedBox(height: 8),
-                _SlayPile(count: _slayCount),
+                SlayPile(count: _slayCount),
               ],
             ],
           ),
@@ -1047,7 +1048,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       top = 76 +
           (m.isTopSpot ? 80 : 0) +
           (m.isFirstSpot ? 44 : 0) +
-          (_slayCount > 0 ? _SlayPile.height(_slayCount) : 0) +
+          (_slayCount > 0 ? SlayPile.height(_slayCount) : 0) +
           (m.isTopSpot || m.isFirstSpot ? 8 : 0) +
           12;
     }
@@ -1074,50 +1075,6 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   }
 
   String? _otherUrl(MemberSpot m) => _showSelfie ? m.spotUrl : m.selfieUrl;
-}
-
-// The SLAY stamps of a spot, one per player who made the hidden sweep. Each
-// new one lands on the one before and covers all but a crescent of it, about
-// a sixth, so the pile reads as a stack. The offsets turn round a small
-// circle, so the pile never drifts far however tall it grows.
-class _SlayPile extends StatelessWidget {
-  const _SlayPile({required this.count});
-
-  final int count;
-
-  static const double _size = 124;
-  // Radius of the circle the stamps' centres turn on. Two neighbours are about
-  // 17 apart, a sixth of a stamp left showing.
-  static const double _drift = 9;
-
-  static double height(int count) => _size + 2 * _drift;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _size + 2 * _drift,
-      height: _size + 2 * _drift,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (var i = 0; i < count; i++)
-            Positioned(
-              left: _drift + math.cos(i * 2.4) * _drift,
-              top: _drift + math.sin(i * 2.4) * _drift,
-              child: SpotSticker(
-                label: '💅🏼\nSLAY',
-                color: SpotColors.electricViolet,
-                // Each one tilted a little differently, oldest first.
-                angle: -0.19 + ((i % 3) - 1) * 0.1,
-                circle: true,
-                size: _size,
-                fontSize: 26,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 // Two black gradients, top and bottom, so the stickers and the rail read on

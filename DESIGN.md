@@ -660,7 +660,8 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   **One stamp per player who made the move, piled**: each lands
   on the one before and leaves about a sixth of it showing. It lives on the reaction row (`swept`, migration
   `20261010130000_reactions_swept.sql`), so taking my slay back takes my stamp
-  with it. Spot page only, not on the crew page card. The add comment bubble is right aligned, like my own.
+  with it. Also on the crew page card, small, in the top right column under TOP SPOT and
+  1ST SPOT, same pile ([slay_pile.dart](lib/widgets/slay_pile.dart)). The add comment bubble is right aligned, like my own.
 - **The comment button shows and hides the comments on the spot page itself**,
   every sticker, the other photo and the rail stay where they are, the
   comments sit between them, scrollable, newest last. **The add button is the
