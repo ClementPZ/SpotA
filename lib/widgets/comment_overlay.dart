@@ -634,17 +634,15 @@ class _Group extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: _maxWidth),
       padding: EdgeInsets.symmetric(horizontal: 13, vertical: mine ? 8 : 9),
       decoration: BoxDecoration(
-        // White for everyone, mine told apart by the violet edge.
+        // White for everyone, the black sticker edge on every bubble, lime
+        // while mine is the one being rewritten.
         color: SpotColors.pureWhite,
-        border: mine
-            ? Border.all(
-                // Lime while this is the one being rewritten.
-                color: identical(editing, c)
-                    ? SpotColors.bratLime
-                    : SpotColors.electricViolet,
-                width: SpotSizes.stickerBorder,
-              )
-            : Border.all(color: SpotColors.stickerBlack.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: identical(editing, c)
+              ? SpotColors.bratLime
+              : SpotColors.stickerBlack,
+          width: SpotSizes.stickerBorder,
+        ),
         borderRadius: mine
             ? const BorderRadius.only(
                 topLeft: round,
