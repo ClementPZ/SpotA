@@ -36,4 +36,11 @@ const String kCrewSwitchUnlockCode = 'GO';
 // and the counters'. The list is copied by hand in the reactions_emoji_check
 // constraint, the two skin tone modifiers included: a string that differs by
 // one code point is refused by the database.
-const List<String> kReactionEmoji = ['🔥', '😍', '😂', '💅🏼', '🫰🏼'];
+// Top to bottom on the arc, so bottom to top it reads finger heart, laugh,
+// fire, love eyes, slay: a thumb sweeping up ends on the nails.
+const List<String> kReactionEmoji = ['💅🏼', '😍', '🔥', '😂', '🫰🏼'];
+
+// The page a shared dare card points to. It is the public Spot a page, not a
+// link into the app: opening a given spot from outside needs universal links
+// on clementpz.com, which are not set up.
+const String kShareLink = 'https://clementpz.com/spota';

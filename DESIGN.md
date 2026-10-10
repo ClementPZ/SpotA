@@ -634,3 +634,43 @@ and "Spotéate", and they are read aloud rather than pressed.
   shrinks, so the old handoff jumped violet to lime on every cold start. The
   three LaunchImage PNGs are still Flutter 1x1 placeholders, so it stays a flat
   colour with no logo.
+
+## Spot page tweaks, 10 Oct
+
+Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
+
+- **The rail is back to one right-aligned column**, Clement's call of 10 Oct
+  later, reversing the thumb arc. Bottom to top: close, comments, react, share
+  (my own spot), More. Comments and react are 60, 15% over the 52 of the
+  others. More tips its dots and every button unfolds leftwards into a pill with
+  its name, the build 8 ribbon. Delete opens beside More, no label.
+- **Reactions open on a half circle round the react button**, the half that
+  faces away from the corner, five emoji at 58 with a 32 emoji, radius 110.
+- **The reactions read, bottom to top: finger heart, laugh, fire, love eyes,
+  slay.** A thumb dragged over them in that order, without lifting, sets off an
+  explosion of the nail polish emoji from the react button. Missing one starts
+  the sweep over. The add comment bubble is right aligned, like my own.
+- **The comment button shows and hides the comments on the spot page itself**,
+  every sticker, the other photo and the rail stay where they are, the
+  comments sit between them, scrollable, newest last. **The add button is the
+  last bubble of the thread**: white, the empty input label and a send icon. A
+  tap opens the edit screen, the typing bar and the keyboard, with send and
+  close as they were; the rail and stickers step aside while it is open. Tap on
+  my own bubble rewrites it, long press deletes it after a question.
+- **The pager does not swipe while the typing bar is open**, so the keyboard
+  cannot end up over the next spot.
+- **Go wake up your crew** shares a drawn picture, 1080 by 1920, the day's dare
+  on the lime card, with the nudge line and clementpz.com/spota beside it,
+  through the share sheet ([share_card.dart](lib/share_card.dart)). No push:
+  a notification sent by the first spotter is parked for V3. The link opens
+  the public page, not the spot, which needs universal links.
+- **App icon in three looks**: the shipped one, a dark one (ground
+  #121014, the sticker edge lime) and a tinted grayscale one, both derived
+  from the 1024 by recolouring.
+
+Seen on the simulator: the arc, the half circle, the thread and its add
+button, the typing bar, the swipe refused in the thread. The card was drawn in
+a test and read as a picture. **Not seen**: the share sheet with the card, the
+long press delete (only the widget test), the icon on a home screen in dark
+and tinted modes, all of it on the device.
+

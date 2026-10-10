@@ -1,6 +1,9 @@
+import 'package:flutter/painting.dart' show Rect;
 import 'package:share_plus/share_plus.dart';
 
+import 'config.dart';
 import 'l10n/app_localizations.dart';
+import 'share_card.dart';
 
 // Invite message sent through the share sheet (WhatsApp, SMS, copy...).
 //
@@ -32,5 +35,31 @@ Future<void> shareNudge({
       : l10n.nudgeDare(promptText);
   return SharePlus.instance.share(
     ShareParams(text: l10n.nudgeMessage(dare, groupName)),
+  );
+}
+
+// "Go wake up your crew": the day's dare as a picture, with the nudge line and
+// the page link beside it, through the share sheet. No server and no push: the
+// player sends it themselves, in the app they already use to talk to the crew.
+Future<void> shareDareCard({
+  required AppLocalizations l10n,
+  required String groupName,
+  required String? promptText,
+  required Rect origin,
+}) async {
+  final hasDare = promptText != null && promptText.isNotEmpty;
+  final dare = hasDare ? l10n.nudgeDare(promptText) : l10n.nudgeDareFallback;
+  final file = await renderDareCard(
+    dare: hasDare ? promptText : l10n.nudgeDareFallback,
+    kicker: l10n.shareCardKicker,
+    turn: l10n.shareCardTurn,
+    foot: l10n.shareCardFoot,
+  );
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path)],
+      text: '${l10n.nudgeMessage(dare, groupName)}\n$kShareLink',
+      sharePositionOrigin: origin,
+    ),
   );
 }

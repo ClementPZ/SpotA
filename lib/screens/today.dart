@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../invite.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
@@ -35,6 +36,7 @@ class _TodayScreenState extends State<TodayScreen> {
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
   String? _groupId; // the player's group, required to upload the spot
+  String? _groupName; // for the message beside the dare card
   // Signed URLs of OTHER crew members' photos for today's prompt, shown
   // blurred. This is the whole lever: seeing shapes you want to unlock
   // before you have posted is the point. Arbitration 4, V2.md: blurring
@@ -61,6 +63,7 @@ class _TodayScreenState extends State<TodayScreen> {
     setState(() => _loading = true);
     Map<String, dynamic>? prompt;
     String? groupId;
+    String? groupName;
     var spotted = false;
     var crewPhotoUrls = <String>[];
     int? crewSize;
@@ -100,10 +103,11 @@ class _TodayScreenState extends State<TodayScreen> {
       try {
         final me = await supabase
             .from('players')
-            .select('group_id, display_name')
+            .select('group_id, display_name, groups(name)')
             .eq('id', uid)
             .maybeSingle();
         groupId = me?['group_id'] as String?;
+        groupName = (me?['groups'] as Map?)?['name'] as String?;
         pseudo = me?['display_name'] as String?;
         // The size of the crew, me included. RLS scopes players to my own
         // group, so the group filter only names what the policy already does.
@@ -154,6 +158,7 @@ class _TodayScreenState extends State<TodayScreen> {
     setState(() {
       _prompt = prompt;
       _groupId = groupId;
+      _groupName = groupName;
       _spotted = spotted;
       _crewPhotoUrls = crewPhotoUrls;
       _crewSize = crewSize;
@@ -447,6 +452,28 @@ class _TodayScreenState extends State<TodayScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            // First spotter only, as on the crew page: once somebody else
+            // has posted the crew is awake and the card has nothing to ask.
+            if (_crewPhotoUrls.isEmpty && _groupName != null) ...[
+              SpotButton(
+                label: l10n.feedPanelFirstCta,
+                emphasis: SpotEmphasis.secondary,
+                variant: SpotButtonVariant.outlined,
+                onPressed: () => shareDareCard(
+                  l10n: l10n,
+                  groupName: _groupName!,
+                  promptText: promptText(_prompt),
+                  // Required on iPad, ignored on iPhone.
+                  origin: Rect.fromLTWH(
+                    MediaQuery.sizeOf(context).width / 2,
+                    MediaQuery.sizeOf(context).height / 2,
+                    1,
+                    1,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SpotButton(label: l10n.todaySeeCrewSpots, onPressed: _openFeed),
           ],
         ),
