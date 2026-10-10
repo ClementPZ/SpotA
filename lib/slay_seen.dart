@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'config.dart';
 import 'main.dart';
 
 // Who slayed my spots since I last opened the app. A slay is a reaction row
@@ -26,6 +27,7 @@ Future<List<String>> takeNewSlayers() async {
           'spots!inner(player_id)',
         )
         .eq('swept', true)
+        .eq('emoji', kReactionEmoji.first)
         .eq('spots.player_id', uid);
     final prefs = await SharedPreferences.getInstance();
     final seen = {...(prefs.getStringList(_seenKey) ?? const <String>[])};

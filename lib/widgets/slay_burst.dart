@@ -36,13 +36,15 @@ void showSlayBurst(
 }
 
 class _Shard {
-  const _Shard(this.angle, this.reach, this.spin, this.size);
+  const _Shard(this.angle, this.reach, this.spin, this.size, this.plusOne);
 
   final double angle;
   // As a fraction of the screen's diagonal, so it covers any screen.
   final double reach;
   final double spin;
   final double size;
+  // One in five is a "+1" instead of the emoji.
+  final bool plusOne;
 }
 
 class _SlayBurst extends StatefulWidget {
@@ -74,6 +76,7 @@ class _SlayBurstState extends State<_SlayBurst>
         0.12 + r.nextDouble() * 0.5,
         (r.nextDouble() - 0.5) * 8,
         15 + r.nextDouble() * 40,
+        i % 5 == 0,
       ),
     );
   }();
@@ -125,10 +128,12 @@ class _SlayBurstState extends State<_SlayBurst>
                         angle: s.spin * t,
                         child: Transform.scale(
                           scale: 0.3 + 0.9 * t,
-                          child: Text(
-                            widget.emoji,
-                            style: TextStyle(fontSize: s.size),
-                          ),
+                          child: s.plusOne
+                              ? _PlusOne(size: s.size)
+                              : Text(
+                                  widget.emoji,
+                                  style: TextStyle(fontSize: s.size),
+                                ),
                         ),
                       ),
                     ),
@@ -168,6 +173,37 @@ class _SlayBurstState extends State<_SlayBurst>
           },
         ),
       ),
+    );
+  }
+}
+
+// A "+1" thrown with the emoji: bold white with a black outline so it reads on
+// any photo.
+class _PlusOne extends StatelessWidget {
+  const _PlusOne({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: size * 0.9,
+      fontWeight: FontWeight.w900,
+      height: 1,
+    );
+    return Stack(
+      children: [
+        Text(
+          '+1',
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = size * 0.16
+              ..color = SpotColors.stickerBlack,
+          ),
+        ),
+        Text('+1', style: style.copyWith(color: SpotColors.pureWhite)),
+      ],
     );
   }
 }
