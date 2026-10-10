@@ -2,9 +2,18 @@
 // The publishable key is safe client-side, it ships inside the app binary.
 // Never put the service_role key or the DB password here.
 
-const String supabaseUrl = 'https://drirmimfzehlmsgeryys.supabase.co';
-const String supabasePublishableKey =
-    'sb_publishable_QvyRspSOsRZWpYSGI-U5Zw_8Nz-W9HP';
+// Both can be overridden at build time, `--dart-define=SPOTA_SUPABASE_URL=...`
+// and `SPOTA_SUPABASE_KEY=...`, which is how a build is pointed at a local
+// stack (`supabase start`) to try a migration before it goes anywhere near the
+// live base. Without them the live project is used.
+const String supabaseUrl = String.fromEnvironment(
+  'SPOTA_SUPABASE_URL',
+  defaultValue: 'https://drirmimfzehlmsgeryys.supabase.co',
+);
+const String supabasePublishableKey = String.fromEnvironment(
+  'SPOTA_SUPABASE_KEY',
+  defaultValue: 'sb_publishable_QvyRspSOsRZWpYSGI-U5Zw_8Nz-W9HP',
+);
 
 // Free spots a player gets each day, outside the daily dare. The cap is
 // the point: the dare is the game and the free spot is the bonus, so an
@@ -44,3 +53,12 @@ const List<String> kReactionEmoji = ['💅🏼', '😍', '🔥', '😂', '🫰�
 // link into the app: opening a given spot from outside needs universal links
 // on clementpz.com, which are not set up.
 const String kShareLink = 'https://clementpz.com/spota';
+
+// Where a friend's invite link lives, `<base>/<code>`. A universal link when
+// the app is installed (clementpz.com/.well-known/apple-app-site-association),
+// otherwise the page, which sends the visitor to the store.
+const String kInviteLinkBase = 'https://clementpz.com/spota/join';
+
+// The most friends one player can have, V2.md arbitration 6. The database
+// enforces it in accept_invite, this copy is only for the words around it.
+const int kFriendCap = 15;

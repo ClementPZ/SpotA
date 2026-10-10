@@ -9,6 +9,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/today_bar.dart';
 import 'invitation.dart';
+import 'register.dart';
 import 'today.dart';
 
 // The whole splash, burst included. A tap cuts it short.
@@ -112,57 +113,64 @@ class _SplashScreenState extends State<SplashScreen>
     if (!_done.isCompleted) _done.complete();
   }
 
-  // A returning player resumes: their anonymous session lives on the device,
-  // so they land on Today with their name and their spots intact. Only a
-  // device with no session, or one whose player never joined a crew, gets
-  // the invite screen. The lookup runs UNDER the reveal rather than after
-  // it, so a fast network costs nothing. A slow one holds the last frame,
-  // which a tap cannot shorten.
+  // A returning player resumes: their session lives on the device, so they land
+  // on Today with their name and their spots intact. The lookup runs UNDER the
+  // reveal rather than after it, so a fast network costs nothing. A slow one
+  // holds the last frame, which a tap cannot shorten.
+  //
+  // Four cases, read off the session and the player row:
+  //   no session                       the sign in landing
+  //   a real account, no player row    the name step
+  //   an anonymous tester, a player    the landing again in link mode, which
+  //                                     offers to keep the account and can be
+  //                                     skipped
+  //   anything else                    Today
   //
   // autoOpenFeed hands a player who ALREADY posted today straight on to the
   // crew page: the dare has nothing left to ask them, and Today would just
   // be a screen to tap through. Today decides it, not the splash, because
   // Today already runs that query. Nothing extra happens here.
   Future<void> _route() async {
-    final results = await Future.wait<Object?>([_done.future, _hasCrew()]);
+    final results = await Future.wait<Object?>([_done.future, _next()]);
     if (!mounted) return;
-    final resume = results[1] == true;
+    final next = results[1] as Widget;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => resume
-            ? const TodayScreen(autoOpenFeed: true)
-            : const InvitationScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => next),
     );
   }
 
-  // Does this device already hold a session attached to a crew? On a network
-  // failure we answer YES rather than no: sending a player who has a live
-  // session back through onboarding would mint a second anonymous player and
-  // orphan every spot the first one posted. Today has its own Retry.
-  Future<bool> _hasCrew() async {
+  // On a network failure we answer TODAY rather than the landing: sending a
+  // player who has a live session back through onboarding would risk a second
+  // player row and orphan every spot the first one posted. Today has its own
+  // Retry.
+  Future<Widget> _next() async {
     final String uid;
+    final bool anonymous;
     try {
       final user = supabase.auth.currentUser;
-      if (user == null) return false;
+      if (user == null) return const InvitationScreen();
       uid = user.id;
+      anonymous = user.isAnonymous;
     } catch (e) {
       // No client at all, which happens in the widget test where Supabase is
       // never initialized. Nothing to resume, so onboarding it is.
       debugPrint('[splash] no Supabase client: $e');
-      return false;
+      return const InvitationScreen();
     }
     try {
       final player = await supabase
           .from('players')
-          .select('group_id')
+          .select('id')
           .eq('id', uid)
           .maybeSingle();
-      return player?['group_id'] != null;
+      if (player == null) {
+        return anonymous ? const InvitationScreen() : const RegisterScreen();
+      }
+      if (anonymous) return const InvitationScreen(linkExisting: true);
     } catch (e) {
-      debugPrint('[splash] crew lookup failed: $e');
-      return true;
+      debugPrint('[splash] player lookup failed: $e');
     }
+    return const TodayScreen(autoOpenFeed: true);
   }
 
   @override

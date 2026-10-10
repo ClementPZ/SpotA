@@ -1,10 +1,15 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'invite_flow.dart';
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'notifications.dart';
+import 'pending_invite.dart';
 import 'screens/splash.dart';
 import 'theme.dart';
 
@@ -21,6 +26,42 @@ Future<void> main() async {
   // phone's language, then swaps. The player sees the app change its mind.
   await loadSavedLocale();
   runApp(const SpotAApp());
+  unawaited(_listenForInviteLinks());
+}
+
+// One key for the whole app, so a link that arrives while the player is on any
+// screen can still put the invite sheet on top of it.
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+// An invite link carries a friend's code in its last path segment, on the page
+// (https://clementpz.com/spota/join/CODE) or on the app's own scheme
+// (spota://join/CODE, which the simulator can open without the domain). The
+// code is stored first and offered second, so a link opened before sign in
+// waits for the player to get an account.
+Future<void> _listenForInviteLinks() async {
+  final links = AppLinks();
+  Future<void> handle(Uri? uri) async {
+    if (uri == null) return;
+    final isJoin = uri.pathSegments.contains('join') || uri.host == 'join';
+    final code = isJoin ? inviteCodeFrom(uri.toString()) : null;
+    if (code == null) return;
+    await savePendingInvite(code);
+    // Only a player who already has a row can be shown the sheet now, anyone
+    // else meets it after the name step, on Today.
+    final uid = supabase.auth.currentUser?.id;
+    final navigator = navigatorKey.currentState;
+    if (uid == null || navigator == null) return;
+    final row =
+        await supabase.from('players').select('id').eq('id', uid).maybeSingle();
+    if (row != null && navigator.mounted) await offerPendingInvite(navigator);
+  }
+
+  try {
+    await handle(await links.getInitialLink());
+    links.uriLinkStream.listen(handle);
+  } catch (e) {
+    debugPrint('[links] listener failed: $e');
+  }
 }
 
 // Shared Supabase client, used by every screen.
@@ -37,6 +78,7 @@ class SpotAApp extends StatelessWidget {
     return ValueListenableBuilder<Locale?>(
       valueListenable: appLocale,
       builder: (context, locale, _) => MaterialApp(
+        navigatorKey: navigatorKey,
         // Brand name, never translated. It is what Android shows in the task
         // switcher.
         title: 'Spot a',

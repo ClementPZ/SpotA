@@ -51,6 +51,82 @@
   "@_JOINED": {},
   "joinedTitleJoin": "Joined!",
   "joinedTitleCreate": "Created!",
+  "@_ACCOUNT": {},
+  "authHeader": "*Sign in* to play",
+  "authEmailCta": "Continue with email",
+  "authEmailHint": "Your email",
+  "authSendCode": "Send me a code",
+  "authCodeSent": "We sent a 6 digit code to {email}.",
+  "@authCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authCodeHint": "6 digit code",
+  "authConfirm": "Confirm",
+  "authAnother": "Use another email",
+  "authBadCode": "That code is not right or has expired.",
+  "linkHeader": "*Keep* your account",
+  "linkBody": "Link Apple or your email so you keep your spots and your crew when you change phone or reinstall.",
+  "linkNotNow": "Not now",
+  "registerSubmit": "Let's go",
+  "registerSubmitting": "Saving...",
+  "inviteMessage": "Spot with me on Spot a, one dare a day. Join my crew: {link}",
+  "@inviteMessage": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteTitle": "*{name}* invited you",
+  "@inviteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteBody": "You will see each other's spots. Nobody else sees yours.",
+  "inviteAccept": "Add {name}",
+  "@inviteAccept": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteDone": "{name} is in your crew now.",
+  "@inviteDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteInvalid": "This invite link is not valid.",
+  "inviteOwn": "That is your own invite link.",
+  "inviteYourFull": "Your crew is full, {count} friends is the limit.",
+  "@inviteYourFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteTheirFull": "{name}'s crew is full.",
+  "@inviteTheirFull": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteEnterCta": "Add a friend with a code",
+  "inviteEnterHint": "Invite code",
+  "crewWord": "crew",
   "@_RULES": {},
   "rulesHeader": "*How it* works",
   "rulesOneTitle": "One dare a day.",
@@ -471,10 +547,6 @@
   "notificationChannelName": "Daily reminder",
   "notificationChannelDescription": "The two nudges a day, when the spot opens and before the day closes.",
   "@_SHARE": {},
-  "inviteMessage": "Join us on Spot A, contact Clément to have more details, this is just a test",
-  "@inviteMessage": {
-    "description": "Temporary test-phase message. It carries no crew and no code on purpose: during the test nobody joins on their own, they go through Cl\u00e9ment. English in all three languages, see crewSwitchGoCta."
-  },
   "nudgeMessage": "Today on Spot a: {dare}. I am in. Your turn, {crew}.",
   "@nudgeMessage": {
     "placeholders": {

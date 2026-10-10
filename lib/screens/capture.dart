@@ -38,13 +38,11 @@ const double _kTopButton = 44;
 // Mix 3, Oct 2026: the step pill says which camera is open, not a colour.
 // The simulator has no camera, so it generates sample photos.
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({super.key, this.prompt, required this.groupId});
+  const CaptureScreen({super.key, this.prompt});
 
   // Today's prompts row (id, text), or null for a FREE SPOT, meaning a
-  // capture started from the crew page with no prompt attached. Plus the
-  // player's group.
+  // capture started from the crew page with no prompt attached.
   final Map<String, dynamic>? prompt;
-  final String groupId;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -380,7 +378,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
       // can post several, and none of them overwrite each other.
       final slot = promptId ??
           'freestyle-${DateTime.now().millisecondsSinceEpoch}';
-      final base = '${widget.groupId}/$slot/$uid';
+      // The player's own folder first: the storage policy lets a player write
+      // only there, and readers find the file through the spots row, not the
+      // path (migration 20261011090000).
+      final base = '$uid/$slot/$uid';
 
       // Target and selfie upload as TWO files. The member page swaps them,
       // so they cannot be merged. The inset is drawn Flutter-side at
@@ -395,7 +396,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
       await supabase.from('spots').insert({
         'player_id': uid,
-        'group_id': widget.groupId,
         'prompt_id': promptId,
         'photo_url': spotPath,
         'selfie_url': selfiePath,

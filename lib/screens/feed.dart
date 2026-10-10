@@ -3,7 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../invite.dart';
-import '../joined_crews.dart';
+import '../invite_flow.dart';
+import '../pending_invite.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../prompt_text.dart';
@@ -43,15 +44,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
-  String? _groupName;
-  // The crew's own invite_code, for the invite to carry. groups_select_member
-  // scopes the row to the crew the player is in, so this reads their code and
-  // never anybody else's.
-  String? _groupCode;
-  String? _groupId;
+  // The player's own invite code, the one their invite link carries. Read off
+  // their own row, so it is never anybody else's.
+  String? _inviteCode;
   String? _uid;
-  // The player's own name, kept so the switcher can re-join another crew
-  // without asking for it again. join_group() takes both or neither.
   String? _displayName;
   // Players in my crew, me included, null when the count could not be read.
   int? _crewSize;
@@ -96,14 +92,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _uid = uid;
       final player = await supabase
           .from('players')
-          .select('group_id, display_name, groups(name, invite_code)')
+          .select('display_name, invite_code')
           .eq('id', uid)
           .single();
-      final group = player['groups'] as Map;
-      _groupName = group['name'] as String;
-      _groupCode = group['invite_code'] as String;
+      _inviteCode = player['invite_code'] as String?;
       _displayName = player['display_name'] as String?;
-      _groupId = player['group_id'] as String;
       _favorites = {};
       // The three leave together instead of one after the other, two fewer
       // round trips on every feed open. The ranking queries need nothing from
@@ -180,15 +173,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     setState(() => _loadingMore = false);
   }
 
-  // The size of the crew, me included. RLS scopes players to my own group,
-  // so the filter only names what the policy already does. -1 on failure
-  // rather than a throw: a missing count must not empty the whole page.
+  // The size of the crew, me included. RLS scopes players to me and my
+  // friends, so a bare select is the crew. -1 on failure rather than a throw:
+  // a missing count must not empty the whole page.
   Future<int> _fetchCrewSize() async {
     try {
-      final members = await supabase
-          .from('players')
-          .select('id')
-          .eq('group_id', _groupId!);
+      final members = await supabase.from('players').select('id');
       return members.length;
     } catch (e) {
       debugPrint('[feed] crew size failed: $e');
@@ -267,7 +257,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             'reactions(voter_id, emoji, swept), '
             'comments(id, author_id, text, created_at, '
             'players!comments_author_id_fkey(display_name))')
-        .eq('group_id', _groupId!)
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
 
@@ -411,53 +400,23 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   // Free capture, outside today's prompt.
   Future<void> _freeSpot() async {
-    final groupId = _groupId;
-    if (groupId == null) return;
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CaptureScreen(groupId: groupId)),
+      MaterialPageRoute(builder: (_) => const CaptureScreen()),
     );
     await _refresh();
   }
 
-  // The crew switcher, behind a long press on the header and a local unlock
-  // code. A tester never finds it by accident, and one who is told about it
-  // gets there in two gestures.
-  //
-  // Interface mask only, and it has to be read as one: the invite codes are
-  // what actually let a device into a crew, this list holds nothing the phone
-  // did not already join, join_group() still checks the code, and there is no
-  // policy or admin flag behind any of it. Decided 22 Aug, see HANDOFF.
-  Future<void> _askCrewSwitch() async {
-    if (!await _unlocked()) return;
-    final crews = await loadJoinedCrews();
-    if (!mounted) return;
-    // What the unlock opens depends on what this phone holds. One crew means
-    // there is nothing to switch between, so the code field is followed by
-    // the join field rather than by a list of one line, which was a dead end
-    // wearing the shape of a choice. Two or more and the list is the point.
-    if (crews.length < 2) {
-      await _askJoinCode();
-      return;
-    }
-    final picked = await _pickCrew(crews);
-    if (picked == null || !mounted) return;
-    await _switchTo(picked);
-  }
-
-  // The unlock. One field, one CTA, nothing else: the second door is not a
-  // button here any more, it is what the unlock opens when this phone has
-  // only ever joined one crew.
-  //
-  // A wrong code says so. The silence was there so the dialog would not
-  // confirm there is a door, but a dialog titled "Switch crew" carrying a CTA
-  // has already confirmed it, and the silence only read as a dead button.
-  Future<bool> _unlocked() async {
+  // A friend's invite by hand, behind a long press on the header: the way in
+  // when a link did not open the app, or was read out loud. It takes the code
+  // or the whole link, stores it, and offers it through the same sheet a link
+  // does, so a typed code and an opened one cannot behave differently.
+  Future<void> _askFriendCode() async {
     final controller = TextEditingController();
-    final code = await showDialog<String>(
+    final raw = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: SpotColors.surfaceDark,
-        title: Text(_l10n.crewSwitchUnlockTitle,
+        title: Text(_l10n.inviteEnterCta,
             style: Theme.of(ctx).textTheme.bodyMedium),
         content: TextField(
           controller: controller,
@@ -466,8 +425,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           textCapitalization: TextCapitalization.characters,
           style: Theme.of(ctx).textTheme.bodyMedium,
           onSubmitted: (v) => Navigator.of(ctx).pop(v),
-          decoration:
-              spotInputDecoration(ctx, hint: _l10n.crewSwitchUnlockHint),
+          decoration: spotInputDecoration(ctx, hint: _l10n.inviteEnterHint),
         ),
         actions: [
           TextButton(
@@ -476,130 +434,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: Text(_l10n.crewSwitchGoCta),
+            child: Text(_l10n.authConfirm),
           ),
         ],
       ),
     );
     controller.dispose();
-    if (code == null || !mounted) return false;
-    if (code.trim().toUpperCase() != kCrewSwitchUnlockCode) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_l10n.crewSwitchWrongCode)));
-      return false;
-    }
-    return true;
-  }
-
-  // The second dialog, in the first one's place: a crew this phone has never
-  // joined, by the invite code somebody sent them. The pseudo is not asked
-  // again, they already have one and join_group() takes the code and the name
-  // the same way onboarding does, so nothing new is minted and their row
-  // simply moves.
-  Future<void> _askJoinCode() async {
-    final controller = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SpotColors.surfaceDark,
-        title: Text(_l10n.crewSwitchJoinAnother,
-            style: Theme.of(ctx).textTheme.bodyMedium),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          autocorrect: false,
-          // Never uppercased, only trimmed, as on the landing: join_group()
-          // matches on upper(p_code) and a pasted code carries a space often
-          // enough to be worth the call.
-          textCapitalization: TextCapitalization.characters,
-          style: Theme.of(ctx).textTheme.bodyMedium,
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
-          decoration: spotInputDecoration(ctx, hint: _l10n.invitationCodeHint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(_l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: Text(_l10n.crewSwitchJoinCta),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    final trimmed = code?.trim() ?? '';
-    if (trimmed.isEmpty || !mounted) return;
-    await _joinByCode(trimmed);
-  }
-
-  Future<JoinedCrew?> _pickCrew(List<JoinedCrew> crews) {
-    return showDialog<JoinedCrew>(
-      context: context,
-      builder: (ctx) {
-        final text = Theme.of(ctx).textTheme;
-        return SimpleDialog(
-          backgroundColor: SpotColors.surfaceDark,
-          title: Text(_l10n.crewSwitchPick, style: text.bodySmall),
-          children: [
-            for (final crew in crews)
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(ctx).pop(crew),
-                // The crew in force is marked rather than dropped from the
-                // list, so it reads as a place you are in and not as a menu
-                // of elsewheres.
-                child: Text(
-                  crew.name,
-                  style: text.bodyMedium?.copyWith(
-                    color: crew.code == _groupCode
-                        ? SpotColors.electricViolet
-                        : SpotColors.pureWhite,
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  // Switching is join_group() again, with the name the player already has.
-  // Their row moves to the new group_id and every policy reads through
-  // current_group_id(), so the spots they posted in the other crew go out of
-  // reach until they switch back. Nothing is deleted, those spots belong to
-  // that crew's feed and stay in it.
-  Future<void> _switchTo(JoinedCrew crew) async {
-    if (crew.code == _groupCode) return;
-    await _joinByCode(crew.code);
-  }
-
-  // The one call both doors land on. A code the device already holds and a
-  // code just typed do exactly the same thing, so they share the path.
-  // 'invalid invite code' is worth naming here, unlike the unlock: this is a
-  // code somebody gave them and a typo is the likely reason.
-  Future<void> _joinByCode(String code) async {
-    final name = _displayName;
-    if (name == null) return;
-    try {
-      final group = await supabase.rpc('join_group', params: {
-        'p_code': code,
-        'p_display_name': name,
-      });
-      await rememberJoinedCrew(group);
-    } catch (e) {
-      debugPrint('[feed] crew join failed: $e');
-      if (!mounted) return;
-      final message = e is PostgrestException &&
-              e.message.contains('invalid invite code')
-          ? _l10n.registerInvalidCode
-          : _l10n.crewSwitchFailed;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+    final code = inviteCodeFrom(raw ?? '');
+    if (!mounted) return;
+    if (code == null) {
+      if ((raw ?? '').trim().isNotEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_l10n.inviteInvalid)));
+      }
       return;
     }
+    await savePendingInvite(code);
     if (!mounted) return;
-    await _refresh();
+    if (await offerPendingInvite(Navigator.of(context))) await _refresh();
   }
 
   @override
@@ -627,10 +479,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 initial: _displayName,
                 onRules: _openRules,
                 onProfile: _openProfile,
-                title: _groupName ?? l10n.feedHeader.replaceAll('*', ''),
+                title: l10n.feedHeader.replaceAll('*', ''),
                 subtitle: _crewCount,
                 showLanguage: false,
-                onTitleLongPress: _askCrewSwitch,
+                onTitleLongPress: _askFriendCode,
               ),
               const SizedBox(height: 18),
               // Favourites album. Private bookmarks, so lime for self. Off
@@ -768,23 +620,35 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             label: l10n.feedPanelFirstCta,
             emphasis: SpotEmphasis.secondary,
             variant: SpotButtonVariant.outlined,
-            onPressed: _groupName == null
-                ? null
-                : () => shareDareCard(
-                      l10n: l10n,
-                      groupName: _groupName!,
-                      promptText: widget.prompt == null
-                          ? null
-                          : promptText(widget.prompt!),
-                      // Required on iPad, ignored on iPhone.
-                      origin: Rect.fromLTWH(
-                        MediaQuery.sizeOf(context).width / 2,
-                        MediaQuery.sizeOf(context).height / 2,
-                        1,
-                        1,
-                      ),
-                    ),
+            onPressed: () => shareDareCard(
+              l10n: l10n,
+              groupName: l10n.crewWord,
+              promptText:
+                  widget.prompt == null ? null : promptText(widget.prompt!),
+              // Required on iPad, ignored on iPhone.
+              origin: Rect.fromLTWH(
+                MediaQuery.sizeOf(context).width / 2,
+                MediaQuery.sizeOf(context).height / 2,
+                1,
+                1,
+              ),
+            ),
           ),
+          if (_inviteCode != null) ...[
+            const SizedBox(height: 12),
+            // The crew is the friends a player added, so an empty one is
+            // fixed by inviting, not by waking anybody.
+            SpotButton(
+              label: l10n.commonShareInvite,
+              emphasis: SpotEmphasis.secondary,
+              variant: SpotButtonVariant.outlined,
+              onPressed: () => shareInvite(
+                l10n: l10n,
+                groupName: l10n.crewWord,
+                inviteCode: _inviteCode!,
+              ),
+            ),
+          ],
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
             // Deliberately not "tell me when they post": the only

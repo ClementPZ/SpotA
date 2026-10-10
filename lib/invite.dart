@@ -5,20 +5,21 @@ import 'config.dart';
 import 'l10n/app_localizations.dart';
 import 'share_card.dart';
 
-// Invite message sent through the share sheet (WhatsApp, SMS, copy...).
+// The invite a player sends: their own link, carrying their own code. Whoever
+// opens it becomes that player's friend and nobody else's, one link one edge.
+// The link is a page on the portfolio that opens the app when it is installed
+// and points to the store when it is not.
 //
-// During the test phase it carries neither the crew name nor the code: nobody
-// is meant to join on their own yet, the receiver goes through Clement. The
-// parameters stay in place so the call sites survive putting the real invite
-// back.
-// The message leaves the app, so it would follow the SENDER's language. It is
-// the same English line in all three for now.
+// `groupName` is no longer part of the message, the crew has no name. The
+// parameter stays so the orphan community screen still compiles.
 Future<void> shareInvite({
   required AppLocalizations l10n,
   required String groupName,
   required String inviteCode,
 }) {
-  return SharePlus.instance.share(ShareParams(text: l10n.inviteMessage));
+  return SharePlus.instance.share(
+    ShareParams(text: l10n.inviteMessage('$kInviteLinkBase/$inviteCode')),
+  );
 }
 
 // Nudge for a crew that already exists, sent from the crew page. NOT the

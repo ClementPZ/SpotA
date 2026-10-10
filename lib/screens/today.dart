@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../invite.dart';
+import '../invite_flow.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
@@ -35,8 +36,9 @@ class _TodayScreenState extends State<TodayScreen> {
   bool _loading = true;
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
-  String? _groupId; // the player's group, required to upload the spot
-  String? _groupName; // for the message beside the dare card
+  // True once the player row has been read. A failed read is a network
+  // problem, not a player with no account, so the CTA offers a retry.
+  bool _playerReady = false;
   // Signed URLs of OTHER crew members' photos for today's prompt, shown
   // blurred. This is the whole lever: seeing shapes you want to unlock
   // before you have posted is the point. Arbitration 4, V2.md: blurring
@@ -62,8 +64,7 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     Map<String, dynamic>? prompt;
-    String? groupId;
-    String? groupName;
+    var playerReady = false;
     var spotted = false;
     var crewPhotoUrls = <String>[];
     int? crewSize;
@@ -103,26 +104,20 @@ class _TodayScreenState extends State<TodayScreen> {
       try {
         final me = await supabase
             .from('players')
-            .select('group_id, display_name, groups(name)')
+            .select('display_name')
             .eq('id', uid)
             .maybeSingle();
-        groupId = me?['group_id'] as String?;
-        groupName = (me?['groups'] as Map?)?['name'] as String?;
+        playerReady = me != null;
         pseudo = me?['display_name'] as String?;
-        // The size of the crew, me included. RLS scopes players to my own
-        // group, so the group filter only names what the policy already does.
-        // Its own try: a failed count must not take the spotted check or
-        // the teaser down with it, the row then draws only who posted.
-        if (groupId != null) {
-          try {
-            final members = await supabase
-                .from('players')
-                .select('id')
-                .eq('group_id', groupId);
-            crewSize = members.length;
-          } catch (e) {
-            debugPrint('[today] crew size failed: $e');
-          }
+        // The size of the crew, me included. RLS scopes players to me and my
+        // friends, so a bare select is the crew. Its own try: a failed count
+        // must not take the spotted check or the teaser down with it, the row
+        // then draws only who posted.
+        try {
+          final members = await supabase.from('players').select('id');
+          crewSize = members.length;
+        } catch (e) {
+          debugPrint('[today] crew size failed: $e');
         }
         final spot = await supabase
             .from('spots')
@@ -157,8 +152,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (!mounted) return;
     setState(() {
       _prompt = prompt;
-      _groupId = groupId;
-      _groupName = groupName;
+      _playerReady = playerReady;
       _spotted = spotted;
       _crewPhotoUrls = crewPhotoUrls;
       _crewSize = crewSize;
@@ -171,6 +165,12 @@ class _TodayScreenState extends State<TodayScreen> {
     // profile. Passing `spotted` is what keeps the 19h reminder quiet for a
     // player who answered before opening the app again.
     await syncReminders(prompts: week, spottedToday: spotted);
+    // A friend invite the player is holding, from a link opened before they
+    // had an account or while the app was closed.
+    if (mounted && playerReady) {
+      final added = await offerPendingInvite(Navigator.of(context));
+      if (added && mounted) await _load();
+    }
     if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
       _autoOpened = true;
       if (!mounted) return;
@@ -208,9 +208,8 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Future<void> _spotIt() async {
     final prompt = _prompt;
-    final groupId = _groupId;
     if (prompt == null) return;
-    if (groupId == null) {
+    if (!_playerReady) {
       // The crew lookup failed, which is a network problem rather than a
       // player who never joined. The bare message was a dead end, so it
       // carries a retry now.
@@ -226,7 +225,7 @@ class _TodayScreenState extends State<TodayScreen> {
     }
     final posted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => CaptureScreen(prompt: prompt, groupId: groupId),
+        builder: (_) => CaptureScreen(prompt: prompt),
       ),
     );
     // Reload so the CTA flips between spotting and viewing the crew.
@@ -454,14 +453,14 @@ class _TodayScreenState extends State<TodayScreen> {
             const SizedBox(height: 14),
             // First spotter only, as on the crew page: once somebody else
             // has posted the crew is awake and the card has nothing to ask.
-            if (_crewPhotoUrls.isEmpty && _groupName != null) ...[
+            if (_crewPhotoUrls.isEmpty) ...[
               SpotButton(
                 label: l10n.feedPanelFirstCta,
                 emphasis: SpotEmphasis.secondary,
                 variant: SpotButtonVariant.outlined,
                 onPressed: () => shareDareCard(
                   l10n: l10n,
-                  groupName: _groupName!,
+                  groupName: l10n.crewWord,
                   promptText: promptText(_prompt),
                   // Required on iPad, ignored on iPhone.
                   origin: Rect.fromLTWH(
