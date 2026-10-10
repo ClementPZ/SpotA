@@ -1,0 +1,80 @@
+// Remote push, V2 block B session B6: the one notification a server sends, a
+// friend has posted.
+//
+// The two daily reminders stay local (notifications.dart) and need nothing from
+// here. This file only gets the phone's APNs token to the base, so the
+// notify-friends function knows where to send. The native side is
+// ios/Runner/AppDelegate.swift: it asks iOS to register and hands the token back
+// over this channel. iOS only. Android has no push in the app yet.
+//
+// A token is only worth anything while notifications are allowed, so it is asked
+// for after the permission is granted and again on every Today load, which is
+// also how a token iOS has rotated gets replaced.
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'locale.dart';
+import 'main.dart';
+
+const MethodChannel _channel = MethodChannel('com.spota/push');
+const String _kTokenKey = 'apns_token';
+
+bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
+
+// Listens for the token the native side hands back. Called once at launch.
+void initPush() {
+  if (!_isIOS) return;
+  _channel.setMethodCallHandler((call) async {
+    switch (call.method) {
+      case 'token':
+        await _store(call.arguments as String);
+      case 'error':
+        debugPrint('[push] registration failed: ${call.arguments}');
+    }
+  });
+}
+
+// Asks iOS for a token. Does nothing the OS has not allowed: with notifications
+// off the call simply never produces one.
+Future<void> registerForPush() async {
+  if (!_isIOS) return;
+  try {
+    await _channel.invokeMethod('register');
+  } catch (e) {
+    debugPrint('[push] register call failed: $e');
+  }
+}
+
+Future<void> _store(String token) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kTokenKey, token);
+    if (supabase.auth.currentUser == null) return;
+    final code = appLocale.value?.languageCode ??
+        PlatformDispatcher.instance.locale.languageCode;
+    await supabase.rpc('register_device', params: {
+      'p_token': token,
+      'p_locale': code,
+    });
+  } catch (e) {
+    // No player row yet, or no network. The next Today load asks again.
+    debugPrint('[push] storing the token failed: $e');
+  }
+}
+
+// On sign out: the phone stops being this account's, so the account stops
+// getting this phone's notifications. Best effort, a failure must never trap a
+// player in a session they are trying to leave.
+Future<void> unregisterPush() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_kTokenKey);
+    if (token == null) return;
+    await supabase.rpc('unregister_device', params: {'p_token': token});
+    await prefs.remove(_kTokenKey);
+  } catch (e) {
+    debugPrint('[push] unregistering failed: $e');
+  }
+}

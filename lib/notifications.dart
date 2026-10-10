@@ -22,6 +22,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'prompt_text.dart';
+import 'push.dart';
 
 // When each half of the ritual fires, local time. Two edits move the whole
 // day.
@@ -151,7 +152,10 @@ Future<bool> requestAndScheduleReminder() async {
   } catch (e) {
     debugPrint('[notifications] permission request failed: $e');
   }
-  if (granted) await _scheduleWeek();
+  if (granted) {
+    await _scheduleWeek();
+    await registerForPush();
+  }
   return granted;
 }
 
@@ -165,7 +169,10 @@ Future<bool> syncReminders({
   _cachedPrompts = prompts;
   _cachedSpottedToday = spottedToday;
   final enabled = await notificationsEnabled();
-  if (enabled) await _scheduleWeek();
+  if (enabled) {
+    await _scheduleWeek();
+    await registerForPush();
+  }
   return enabled;
 }
 

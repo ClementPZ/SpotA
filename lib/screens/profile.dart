@@ -5,6 +5,7 @@ import '../account.dart';
 import '../crew.dart';
 import '../main.dart';
 import '../notifications.dart';
+import '../push.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'invitation.dart';
@@ -172,6 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
+    await unregisterPush();
     await supabase.auth.signOut();
     if (mounted) _toLanding();
   }
