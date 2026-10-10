@@ -32,9 +32,9 @@ BUCKET = "spots"
 
 # Deleted in this order, children before parents. `prompts` is deliberately
 # absent: the dares are hand-written content, not test data.
-TABLES = ["upvotes", "validations", "favorites", "spots", "players", "groups"]
+TABLES = ["comments", "reactions", "favorites", "spots", "players", "groups"]
 # Dumped, wider than the purge list so the archive can be read back whole.
-DUMPED = ["groups", "players", "prompts", "spots", "validations", "upvotes",
+DUMPED = ["groups", "players", "prompts", "spots", "reactions", "comments",
           "favorites"]
 
 

@@ -21,7 +21,7 @@ class OnboardingIntent {
   final String? communityName;
 }
 
-// Register screen (Figma): display name, self-declared 13+ age gate, and
+// Register screen (Figma): display name, self-declared 16+ age gate, and
 // Create account. The button stays greyed out until the name is filled in
 // and the confirmation is ticked.
 class RegisterScreen extends StatefulWidget {

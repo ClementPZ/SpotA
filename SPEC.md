@@ -10,7 +10,7 @@ A daily social game. Every day one dare, "spot a ___". Players find the
 target in the real world, photograph it, and post to their crew. Nobody sees
 anyone else's spot until they have posted their own.
 
-Teens and young adults, 13+. The guiding constraint is leanness.
+Young adults, 16+. The guiding constraint is leanness.
 
 ## 2. The loop
 
@@ -61,7 +61,7 @@ a decision before the app reaches external testers.
 ## 5. Screens
 
 - **Onboarding**: the invite code typed in, anonymous auth, display name,
-  self-declared 13+ age gate, join crew. A wrong code is never judged on the
+  self-declared 16+ age gate, join crew. A wrong code is never judged on the
   client, `join_group` is the one place that can answer it.
 - **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
@@ -148,10 +148,10 @@ public release.
 **Store-ready gate**, required before any public submission. A closed-crew
 model counts as light UGC, not public-feed moderation, but the floor is still
 block a user, report content or a user, published privacy policy, published
-terms, and the 13+ age gate.
+terms, and the 16+ age gate.
 
 The non-negotiable part is the minors dimension. This is a photo app aimed at
-13+, where endangerment content is never acceptable. Re-read both stores'
+16+, where endangerment content is never acceptable. Re-read both stores'
 current wording before submitting. France requires no hard age verification
 today, but the duty of care stands regardless.
 
