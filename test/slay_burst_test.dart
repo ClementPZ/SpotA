@@ -21,11 +21,11 @@ void main() {
     );
     showSlayBurst(ctx, caption: 'Clem slayed your spot');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('💅🏼'), findsNWidgets(72));
+    expect(find.text('💅🏼'), findsNWidgets(108));
     expect(find.text('Clem slayed your spot'), findsOneWidget);
     // A tap goes through to the page underneath.
     await tester.tap(find.text('page'), warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 1500));
     expect(find.text('💅🏼'), findsNothing);
   });
 }

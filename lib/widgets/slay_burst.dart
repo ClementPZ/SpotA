@@ -10,7 +10,8 @@ import '../theme.dart';
 // sweep is made, and again on the phone of the player whose spot was slayed
 // the next time they open the app. It never takes a touch and removes itself.
 //
-// 72 copies is about where a phone stops being smooth, so that is the ceiling.
+// 108 copies of half the size: more than the 80 or so a phone was safe with at
+// full size, but they are small and the whole thing lasts a second.
 // Every copy is a plain Text moved by one clock, the fade is one Opacity for
 // the whole pile rather than one per copy.
 void showSlayBurst(
@@ -61,7 +62,7 @@ class _SlayBurst extends StatefulWidget {
 
 class _SlayBurstState extends State<_SlayBurst>
     with SingleTickerProviderStateMixin {
-  static const int _count = 72;
+  static const int _count = 108;
 
   // Fixed seed: every burst flies the same way.
   static final List<_Shard> _shards = () {
@@ -72,14 +73,14 @@ class _SlayBurstState extends State<_SlayBurst>
         2 * math.pi * i / _count + (r.nextDouble() - 0.5) * 0.3,
         0.12 + r.nextDouble() * 0.5,
         (r.nextDouble() - 0.5) * 8,
-        30 + r.nextDouble() * 80,
+        15 + r.nextDouble() * 40,
       ),
     );
   }();
 
   late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2200),
+    duration: const Duration(milliseconds: 1100),
   )..forward().whenComplete(widget.onDone);
 
   @override
