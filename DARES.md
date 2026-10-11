@@ -148,10 +148,12 @@ sentence, and its first word is the verb that carries the whole screen.
 
 ## What already exists
 
-54 dares are written and seeded in three languages, 23 Aug to 15 Oct 2026:
-20 FIND, 20 DO, 7 SOCIAL, 7 CREATION. Read the live set before proposing
-anything, it is in supabase/seed/, and do not propose a line that is already
-in it.
+54 dares are seeded in three languages, 23 Aug to 15 Oct 2026: 20 FIND, 20
+DO, 7 SOCIAL, 7 CREATION. A second set of 61 is written for 12 Oct to 11 Dec
+2026, pasted or not see README.md: 36 FIND, 19 DO, 4 CREATION, 2 SOCIAL, in a
+random order, so the rotation below describes the first set only. Read the
+sets before proposing anything, they are in supabase/seed/, and do not
+propose a line that is already in them.
 
 The rotation, which I want to keep:
 
@@ -274,3 +276,16 @@ player who already answered it.
 Ask me which category we open with, and how hard I want you to push. Then
 run round one.
 ```
+
+## What the 11 Oct 2026 pass learned
+
+Clement cut the dares that need motion, space or a second person, and kept
+the rest. Of ten new dares proposed (DO, CREATION, SOCIAL, riddle FIND), only
+one worked: "Spot something you bought and regret". What it has and the other
+nine lacked: a verdict on something the player already owns, an emotion, no
+setup, no prop, no second person. So new dares are now **personal FIND
+dares aimed at an emotion**, shame, pride, guilt, nostalgia, jealousy, and
+the positive ones, joy, contentment, gratitude. Imaginative DO, CREATION and
+SOCIAL dares are paused. "Around you" keeps a FIND playable outside the flat.
+Jealousy was left out of the first five because it needs a place that is not
+home.
