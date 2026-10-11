@@ -71,6 +71,8 @@
   "linkHeader": "*Keep* your account",
   "linkBody": "Link Apple or your email so you keep your spots and your crew when you change phone or reinstall.",
   "linkNotNow": "Not now",
+  "linkedHeader": "*You're* in",
+  "linkedBody": "Your spots and your crew are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
   "inviteMessage": "Spot with me on Spot a, one dare a day. Join my crew: {link}",

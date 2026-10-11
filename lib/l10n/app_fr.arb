@@ -43,6 +43,8 @@
   "linkHeader": "*Garde* ton compte",
   "linkBody": "Lie Apple ou ton email pour garder tes spots et ton crew si tu changes de téléphone ou si tu réinstalles.",
   "linkNotNow": "Plus tard",
+  "linkedHeader": "*Te voilà* connecté",
+  "linkedBody": "Tes spots et ton crew sont de retour.",
   "registerSubmit": "C'est parti",
   "registerSubmitting": "Enregistrement...",
   "inviteMessage": "Spot avec moi sur Spot a, un défi par jour. Rejoins mon crew : {link}",

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../account.dart';
 import '../l10n/app_localizations.dart';
 import '../onboarding.dart';
+import 'linked.dart';
 import '../theme.dart';
 import '../widgets/today_bar.dart';
 
@@ -75,8 +76,10 @@ class _InvitationScreenState extends State<InvitationScreen> {
     }
   }
 
-  Future<void> _done() async {
-    final next = await screenAfterSignIn();
+  // [linked] says the identity was attached to an account the player already
+  // had, which is the one case worth a word before Today (linked.dart).
+  Future<void> _done({bool linked = false}) async {
+    final next = linked ? const LinkedScreen() : await screenAfterSignIn();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => next),
@@ -85,8 +88,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
   }
 
   Future<void> _apple() => _run(() async {
+        final linked = holdsAnonymousSession;
         await signInWithApple();
-        await _done();
+        await _done(linked: linked);
       });
 
   Future<void> _sendCode() => _run(() async {
@@ -95,8 +99,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
       });
 
   Future<void> _confirm() => _run(() async {
+        final linked = holdsAnonymousSession;
         await confirmEmailCode(_email, _code);
-        await _done();
+        await _done(linked: linked);
       });
 
   // A player who keeps the account later simply goes on to Today.

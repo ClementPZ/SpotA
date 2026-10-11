@@ -89,3 +89,26 @@ Future<void> markCrewWoken() async {
     // The button stays for this session at worst.
   }
 }
+
+// The first spotter can close the "first spot of the day" card. It stays shut
+// for the rest of the day, kept on the phone the same way, and comes back
+// tomorrow if they are first again.
+const _kPanelClosedKey = 'first_panel_closed_on';
+
+Future<bool> firstPanelClosedToday() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kPanelClosedKey) == todayKey();
+  } catch (e) {
+    return false;
+  }
+}
+
+Future<void> markFirstPanelClosed() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kPanelClosedKey, todayKey());
+  } catch (e) {
+    // The card stays closed for this session at worst.
+  }
+}

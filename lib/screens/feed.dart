@@ -60,6 +60,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // never flashes at a player who already granted the reminder.
   bool _remindersOn = true;
   bool _crewWoken = false; // the wake up button was tapped today
+  bool _panelClosed = false; // the first spot card was closed today
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
   // Distinctions computed across the whole community rather than the
@@ -74,6 +75,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     _refresh();
     crewWokenToday().then((v) {
       if (mounted && v) setState(() => _crewWoken = true);
+    });
+    firstPanelClosedToday().then((v) {
+      if (mounted && v) setState(() => _panelClosed = true);
     });
   }
 
@@ -602,7 +606,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // and a ternary, DESIGN.md.
   Widget _crewPanel(TextTheme text) {
     final l10n = _l10n;
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
       decoration: BoxDecoration(
@@ -612,7 +616,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
-          Text(l10n.feedPanelFirstTitle, style: text.titleMedium),
+          Padding(
+            padding: const EdgeInsets.only(right: 32),
+            child: Text(l10n.feedPanelFirstTitle, style: text.titleMedium),
+          ),
           const SizedBox(height: 10),
           Text(l10n.feedPanelFirstBody, style: text.bodySmall),
           const SizedBox(height: 18),
@@ -673,6 +680,26 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           ],
         ],
       ),
+    );
+    // The cross sits in the corner over the card, 48 points to tap, the
+    // title is kept clear of it by the card's own padding on the right.
+    return Stack(
+      children: [
+        card,
+        Positioned(
+          top: 0,
+          right: 0,
+          child: IconButton(
+            icon: const Icon(Icons.close, size: 20),
+            color: SpotColors.textMuted,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: () {
+              setState(() => _panelClosed = true);
+              markFirstPanelClosed();
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -757,7 +784,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         // posted, the crew is awake and the card has nothing left to ask:
         // it was repeating "the app will not remind them" to a player
         // looking at proof that it did not need to.
-        if (date == todayKey() && _firstToday) ...[
+        if (date == todayKey() && _firstToday && !_panelClosed) ...[
           _crewPanel(text),
           const SizedBox(height: 12),
         ],

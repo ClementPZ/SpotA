@@ -6,7 +6,7 @@ the front one, and post to their crew. Nobody sees anyone else's spot until
 they have posted their own.
 
 Flutter, one codebase for iOS and Android, on Supabase for Postgres, Storage
-and anonymous auth. Private, not shipped yet.
+and auth (Sign in with Apple or an email code). Private, not shipped yet.
 
 ## Run
 
