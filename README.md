@@ -198,12 +198,11 @@ an empty Today screen reads like a feed bug.
   it drops had been played, and re-pasting a dare under somebody's spot is the
   trap below. Keep the 62-row file, it is the editorial record of the whole
   range; this one is only what was safe to apply.
-- `seed_prompts_2026-10-12_2026-12-11.sql` is the next set, **written 11 Oct
-  and not pasted yet**: 61 rows, 12 Oct to 11 Dec, in a random order, with
+- `seed_prompts_2026-10-12_2026-12-11.sql` is **live since 11 Oct**, pasted by
+  Clement and counted: 61 rows, 12 Oct to 11 Dec, in a random order, with
   `seed_prompt_hints_2026-10-12_2026-12-11.sql` for its two SOCIAL dares,
-  pasted after it. Today runs empty after 15 Oct without it. After pasting,
-  `select count(*) from prompts where date between '2026-10-12' and
-  '2026-12-11';` must return 61. Appended rather than edited, the rule below.
+  pasted after it. The check is `select count(*) from prompts where date
+  between '2026-10-12' and '2026-12-11';`, 61. Appended rather than edited, the rule below.
 - **These seeds upsert** (`on conflict (date) do update set text`). Re-pasting
   an edited seed rewrites that day's prompt even if testers played it. Spots
   survive, they key on prompt_id, but the dare they answered changes under
