@@ -17,4 +17,19 @@ platform :ios do
       force: true
     )
   end
+
+  desc "Upload the iPhone screenshots from fastlane/screenshots. No text, no binary, never submits."
+  lane :screenshots do
+    app_store_connect_api_key
+    deliver(
+      app_identifier: "com.spota.spota",
+      app_version: "1.0",
+      skip_binary_upload: true,
+      skip_metadata: true,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
 end
