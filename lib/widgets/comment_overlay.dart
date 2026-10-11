@@ -634,16 +634,15 @@ class _Group extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: _maxWidth),
       padding: EdgeInsets.symmetric(horizontal: 13, vertical: mine ? 8 : 9),
       decoration: BoxDecoration(
-        color: mine ? SpotColors.electricViolet : SpotColors.surfaceDark,
-        border: mine
-            ? Border.all(
-                // Lime while this is the one being rewritten.
-                color: identical(editing, c)
-                    ? SpotColors.bratLime
-                    : SpotColors.stickerBlack,
-                width: SpotSizes.stickerBorder,
-              )
-            : Border.all(color: SpotColors.pureWhite.withValues(alpha: 0.14)),
+        // White for everyone, the black sticker edge on every bubble, lime
+        // while mine is the one being rewritten.
+        color: SpotColors.pureWhite,
+        border: Border.all(
+          color: identical(editing, c)
+              ? SpotColors.bratLime
+              : SpotColors.stickerBlack,
+          width: SpotSizes.stickerBorder,
+        ),
         borderRadius: mine
             ? const BorderRadius.only(
                 topLeft: round,
@@ -671,7 +670,7 @@ class _Group extends StatelessWidget {
           style: text.bodyMedium?.copyWith(
             fontSize: 14,
             height: 1.35,
-            color: mine ? SpotColors.pureWhite : SpotColors.textPrimary,
+            color: SpotColors.stickerBlack,
           ),
           children: [
             if (time.isNotEmpty)
@@ -680,9 +679,7 @@ class _Group extends StatelessWidget {
                 style: text.labelSmall?.copyWith(
                   fontSize: 10,
                   letterSpacing: 0,
-                  color: mine
-                      ? const Color(0xFFE8D5FF)
-                      : SpotColors.textSecondary,
+                  color: SpotColors.textLabel,
                 ),
               ),
           ],

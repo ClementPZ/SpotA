@@ -4,7 +4,7 @@
 -- shows what people post (V2.md session 1): block a player and report a spot.
 -- The other two, leave a crew and delete the account, need no new table:
 -- leaving a crew is deleting the friendship (the policy exists since
--- 20261011090000), deleting the account is the delete-account function.
+-- 20261011140000), deleting the account is the delete-account function.
 --
 -- A block is one-way on paper and two-way in effect. The blocker never sees the
 -- blocked player's spots again because the friendship is removed, and the

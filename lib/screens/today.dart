@@ -9,7 +9,9 @@ import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
+import '../slay_seen.dart';
 import '../theme.dart';
+import '../widgets/slay_burst.dart';
 import '../widgets/today_bar.dart';
 import 'capture.dart';
 import 'feed.dart';
@@ -39,6 +41,7 @@ class _TodayScreenState extends State<TodayScreen> {
   // True once the player row has been read. A failed read is a network
   // problem, not a player with no account, so the CTA offers a retry.
   bool _playerReady = false;
+  bool _crewWoken = false; // the wake up button was tapped today
   // Signed URLs of OTHER crew members' photos for today's prompt, shown
   // blurred. This is the whole lever: seeing shapes you want to unlock
   // before you have posted is the point. Arbitration 4, V2.md: blurring
@@ -59,6 +62,26 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _load();
+    crewWokenToday().then((v) {
+      if (mounted && v) setState(() => _crewWoken = true);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _playNewSlays());
+  }
+
+  // Somebody slayed one of my spots since I last opened the app: the same
+  // explosion, once, with who did it.
+  Future<void> _playNewSlays() async {
+    final names = await takeNewSlayers();
+    if (!mounted || names.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    showSlayBurst(
+      context,
+      caption: names.length == 1
+          ? l10n.slayedYourSpot(
+              names.first.isEmpty ? l10n.commonAMate : names.first,
+            )
+          : l10n.slayedYourSpots(names.length),
+    );
   }
 
   Future<void> _load() async {
@@ -453,23 +476,27 @@ class _TodayScreenState extends State<TodayScreen> {
             const SizedBox(height: 14),
             // First spotter only, as on the crew page: once somebody else
             // has posted the crew is awake and the card has nothing to ask.
-            if (_crewPhotoUrls.isEmpty) ...[
+            if (_crewPhotoUrls.isEmpty && !_crewWoken) ...[
               SpotButton(
                 label: l10n.feedPanelFirstCta,
                 emphasis: SpotEmphasis.secondary,
                 variant: SpotButtonVariant.outlined,
-                onPressed: () => shareDareCard(
-                  l10n: l10n,
-                  groupName: l10n.crewWord,
-                  promptText: promptText(_prompt),
-                  // Required on iPad, ignored on iPhone.
-                  origin: Rect.fromLTWH(
-                    MediaQuery.sizeOf(context).width / 2,
-                    MediaQuery.sizeOf(context).height / 2,
-                    1,
-                    1,
-                  ),
-                ),
+                onPressed: () {
+                  setState(() => _crewWoken = true);
+                  markCrewWoken();
+                  shareDareCard(
+                    l10n: l10n,
+                    groupName: l10n.crewWord,
+                    promptText: promptText(_prompt),
+                    // Required on iPad, ignored on iPhone.
+                    origin: Rect.fromLTWH(
+                      MediaQuery.sizeOf(context).width / 2,
+                      MediaQuery.sizeOf(context).height / 2,
+                      1,
+                      1,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
             ],

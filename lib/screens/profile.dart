@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../account.dart';
 import '../crew.dart';
+import '../locale.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../push.dart';
@@ -288,6 +289,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ],
                           ),
                           const SizedBox(height: 24),
+                          _label(text, l10n.commonLanguage),
+                          _languageRow(text),
+                          const SizedBox(height: 24),
                           Row(
                             children: [
                               Expanded(
@@ -457,6 +461,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
           (_saving ? l10n.profileSaving : l10n.profileSave).toUpperCase(),
         ),
       ),
+    );
+  }
+
+  // The three endonyms side by side, the one in force in violet. Same switch
+  // as the one on Today, setAppLocale keeps the choice on the device.
+  Widget _languageRow(TextTheme text) {
+    final current = Localizations.localeOf(context);
+    return Row(
+      children: [
+        for (final locale in AppLocalizations.supportedLocales) ...[
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: SpotColors.pureWhite,
+                backgroundColor: locale.languageCode == current.languageCode
+                    ? SpotColors.electricViolet
+                    : null,
+                side: BorderSide(
+                  color: SpotColors.pureWhite.withValues(alpha: 0.3),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
+                ),
+              ),
+              onPressed: () => setAppLocale(locale),
+              child: Text(languageLabel(locale), style: text.bodyMedium),
+            ),
+          ),
+          if (locale != AppLocalizations.supportedLocales.last)
+            const SizedBox(width: 8),
+        ],
+      ],
     );
   }
 

@@ -45,12 +45,13 @@ class ScreenNav extends StatelessWidget {
           children: [
             LanguageEntry(text: text, l10n: l10n),
             _NavEntry(
-              icon: Icons.help_outline,
+              icon: const Text('🙋🏼‍♂️', style: TextStyle(fontSize: 16)),
               label: l10n.commonRules,
               onPressed: onRules,
             ),
             _NavEntry(
-              icon: Icons.person,
+              icon: const Icon(Icons.person, size: 16,
+                  color: SpotColors.pureWhite),
               label: l10n.commonProfile,
               onPressed: onProfile,
             ),
@@ -71,7 +72,7 @@ class _NavEntry extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onPressed;
 
@@ -85,7 +86,7 @@ class _NavEntry extends StatelessWidget {
         minimumSize: const Size(0, 40),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: Icon(icon, size: 16, color: SpotColors.pureWhite),
+      icon: icon,
       label: Text(
         label,
         style: text.bodySmall?.copyWith(color: SpotColors.pureWhite),

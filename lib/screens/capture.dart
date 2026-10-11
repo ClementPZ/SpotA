@@ -380,7 +380,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
           'freestyle-${DateTime.now().millisecondsSinceEpoch}';
       // The player's own folder first: the storage policy lets a player write
       // only there, and readers find the file through the spots row, not the
-      // path (migration 20261011090000).
+      // path (migration 20261011140000).
       final base = '$uid/$slot/$uid';
 
       // Target and selfie upload as TWO files. The member page swaps them,

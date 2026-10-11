@@ -64,19 +64,19 @@ The crew is gone. A player signs in with Apple or an email code and has up to
 and two Edge Functions carry it, all tested on a local stack against a copy of
 the live base before this section was written.
 
-- `20261011090000_friend_graph.sql`: `friendships`, `players.invite_code`,
+- `20261011140000_friend_graph.sql`: `friendships`, `players.invite_code`,
   `crew_ids()`, `accept_invite`, `peek_invite`, every policy rewritten, the two
   live crews converted to friendships, the 18 doubled dares archived. Reads the
   old storage paths as they are, **no file is moved**.
-- `20261011100000_blocks_reports.sql`: `blocks`, `reports`, `block_player`.
-- `20261011110000_device_tokens.sql`: `device_tokens`, `register_device`.
+- `20261011150000_blocks_reports.sql`: `blocks`, `reports`, `block_player`.
+- `20261011160000_device_tokens.sql`: `device_tokens`, `register_device`.
 - `supabase/functions/delete-account`: deletes the caller's files, then the
   account, which cascades. `supabase/functions/notify-friends`: called by a
   Database Webhook on INSERT into `spots`, tells the poster's friends through
   APNs, names who and never what.
 
-**Builds up to 9 stop working the moment the first migration is applied**
-(`join_group` is gone). Apply it when build 10 is on the testers' phones, not
+**Builds up to 10 stop working the moment the first migration is applied**
+(`join_group` is gone). Apply it when build 11 is on the testers' phones, not
 before.
 
 #### Release checklist, in this order. All of it is Clement's: the session was
@@ -109,13 +109,13 @@ refused `db push`, the Apple portal and the dashboard are not reachable from it.
    INSERT, HTTP request POST to
    `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify-friends`,
    header `x-webhook-secret` with the secret from step 5.
-7. **Build 10**: bump `pubspec.yaml`, build, upload as for build 9
+7. **Build 11**: bump `pubspec.yaml`, build, upload as for build 10
    (TESTFLIGHT.md), attach to `Friends` with the What to test of that file,
    submit. Install it from TestFlight on a phone and walk the checks listed in
    HANDOFF, a few of them cannot be tried anywhere else (Sign in with Apple, a
    real push, the invite link opening the app).
 8. **Portfolio**: merge `feature/spota-accounts` in that repository **with
-   build 10**, not before, then check
+   build 11**, not before, then check
    `https://clementpz.com/.well-known/apple-app-site-association` answers 200
    as `application/json`. The privacy page describes the accounts build.
 9. **App Store Connect**: update the privacy answers (STORE.md, "Privacy label,

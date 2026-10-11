@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show consolidateHttpClientResponseBytes;
+import 'package:flutter/foundation.dart'
+    show consolidateHttpClientResponseBytes, debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../crew.dart';
@@ -14,6 +16,8 @@ import '../main.dart';
 import '../prompt_text.dart';
 import '../theme.dart';
 import '../widgets/comment_overlay.dart';
+import '../widgets/slay_burst.dart';
+import '../widgets/slay_pile.dart';
 
 // One comment on a spot. A player can leave as many as they like since the
 // comments_unlimited migration of 9 Oct 2026, so the list can hold several
@@ -88,7 +92,7 @@ class MemberSpot {
     this.isFirstSpot = false,
     this.isTopSpot = false,
     this.slayCount = 0,
-    this.mySlayStamp = false,
+    this.mySwept = const {},
     this.reactionCounts = const {},
     this.myReactions = const {},
     this.comments = const [],
@@ -110,9 +114,10 @@ class MemberSpot {
   final bool isFirstSpot; // first to spot this prompt
   final bool isTopSpot; // most people reacting on this prompt
   // How many players made the hidden slay sweep on this spot, each one adds a
-  // SLAY stamp to the pile, and whether one of them is me.
+  // SLAY stamp to the pile. And the emoji I made the sweep on: each counts
+  // twice, so the crew total already holds the extra one.
   final int slayCount;
-  final bool mySlayStamp;
+  final Set<String> mySwept;
   // Emoji reaction, count of DISTINCT people who dropped it on this spot.
   final Map<String, int> reactionCounts;
   // Which emoji I personally dropped here, a player can drop more than one.
@@ -328,13 +333,16 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   late final Map<String, int> _reactionCounts = {
     ...widget.member.reactionCounts,
   };
-  // The SLAY stamps, one per player who made the hidden sweep. Mine is
-  // tracked apart: taking my slay back takes my stamp with it, the others
-  // stay.
-  late bool _mySwept = widget.member.mySlayStamp;
-  late final int _othersSwept =
-      widget.member.slayCount - (widget.member.mySlayStamp ? 1 : 0);
-  int get _slayCount => _othersSwept + (_mySwept ? 1 : 0);
+  // The emoji I made the hidden sweep on, each counts twice in the crew total:
+  // the first tap on one takes the extra one off, a second takes the reaction
+  // off. SLAY stamps pile up, one per player who swept slay, mine tracked
+  // apart so it goes when I take it back.
+  late final Set<String> _mySwept = {...widget.member.mySwept};
+  late final int _othersSlay =
+      widget.member.slayCount -
+      (widget.member.mySwept.contains(kReactionEmoji.first) ? 1 : 0);
+  int get _slayCount =>
+      _othersSlay + (_mySwept.contains(kReactionEmoji.first) ? 1 : 0);
   bool _busy = false;
   // The comments, hidden by default so they never cover the photo on arrival.
   // The comment button on the rail shows and hides them, nothing else on the
@@ -360,8 +368,114 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     widget.onLock(open);
   }
 
+  // Comments arrive as they are written: the thread of the spot on screen
+  // listens to the comments table. Mine are left out, a post, a rewrite and a
+  // delete already show at once on this phone, and a second copy of them from
+  // the wire would pile up next to the first.
+  RealtimeChannel? _channel;
+
+  @override
+  void initState() {
+    super.initState();
+    _channel = supabase
+        .channel('comments:${widget.member.id}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'comments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'spot_id',
+            value: widget.member.id,
+          ),
+          callback: (payload) => _heardInsert(payload.newRecord),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'comments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'spot_id',
+            value: widget.member.id,
+          ),
+          callback: (payload) => _heardUpdate(payload.newRecord),
+        )
+        // A delete carries only the id of the row and cannot be filtered by
+        // spot, so every delete of the crew arrives and only the ids of this
+        // thread match.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'comments',
+          callback: (payload) => _heardDelete(payload.oldRecord['id']),
+        )
+        .subscribe();
+  }
+
+  Future<void> _heardInsert(Map<String, dynamic> row) async {
+    final id = row['id'] as String?;
+    final author = row['author_id'] as String?;
+    if (id == null || author == null) return;
+    if (author == supabase.auth.currentUser?.id) return;
+    if (_comments.any((c) => c.id == id)) return;
+    // The wire carries no name: ask for it once.
+    String? name;
+    try {
+      final player = await supabase
+          .from('players')
+          .select('display_name')
+          .eq('id', author)
+          .maybeSingle();
+      name = player?['display_name'] as String?;
+    } catch (e) {
+      debugPrint('[comments] name lookup failed: $e');
+    }
+    if (!mounted || _comments.any((c) => c.id == id)) return;
+    final comment = MemberComment.fromRow({
+      ...row,
+      'players': {'display_name': name},
+    }, fallbackName: _l10n.commonAMate);
+    setState(() {
+      _comments.add(comment);
+      _comments.sort((a, b) {
+        final ta = a.createdAt, tb = b.createdAt;
+        return ta == null || tb == null ? 0 : ta.compareTo(tb);
+      });
+    });
+    widget.onChanged();
+  }
+
+  void _heardUpdate(Map<String, dynamic> row) {
+    final id = row['id'] as String?;
+    if (id == null || row['author_id'] == supabase.auth.currentUser?.id) return;
+    final at = _comments.indexWhere((c) => c.id == id);
+    if (at < 0) return;
+    final old = _comments[at];
+    setState(() {
+      _comments[at] = MemberComment(
+        id: id,
+        authorId: old.authorId,
+        displayName: old.displayName,
+        text: row['text'] as String? ?? old.text,
+        createdAt: old.createdAt,
+      );
+    });
+  }
+
+  void _heardDelete(Object? id) {
+    if (id is! String) return;
+    final at = _comments.indexWhere((c) => c.id == id);
+    // My own delete already took it out.
+    if (at < 0) return;
+    setState(() => _comments.removeAt(at));
+    widget.onChanged();
+  }
+
   @override
   void dispose() {
+    final channel = _channel;
+    if (channel != null) supabase.removeChannel(channel);
     // Gone while typing (a delete, a close): hand the swipe back.
     if (_composing) {
       final onLock = widget.onLock;
@@ -413,13 +527,37 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   Future<void> _toggleReaction(String emoji) async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
+    // After the hidden sweep a reaction counts twice, and the first tap only
+    // takes the extra one back.
+    if (_mySwept.contains(emoji)) {
+      setState(() {
+        _mySwept.remove(emoji);
+        _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) - 1;
+      });
+      widget.onChanged();
+      try {
+        await supabase
+            .from('reactions')
+            .update({'swept': false})
+            .eq('spot_id', widget.member.id)
+            .eq('voter_id', uid)
+            .eq('emoji', emoji);
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _mySwept.add(emoji);
+          _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) + 1;
+        });
+        _snack(_l10n.memberReactionFailed('$e'));
+      }
+      return;
+    }
     final next = !_myReactions.contains(emoji);
     setState(() {
       if (next) {
         _myReactions.add(emoji);
       } else {
         _myReactions.remove(emoji);
-        if (emoji == kReactionEmoji.first) _mySwept = false;
       }
       _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) + (next ? 1 : -1);
     });
@@ -454,37 +592,35 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     }
   }
 
-  // The hidden move: a thumb swept over the choices from the bottom to the top
-  // drops the slay reaction, flagged, which stamps the spot SLAY for the crew.
-  // Sweeping again over a slay I already dropped just sets the flag.
-  Future<void> _sweepSlay() async {
+  // The hidden move: a thumb swept over the choices from the bottom up to
+  // slay, love eyes or fire drops that reaction flagged, and it counts twice.
+  // Slay also stamps the spot SLAY for the crew. Sweeping over a reaction I
+  // already dropped only adds the extra one, over one already swept does
+  // nothing.
+  Future<void> _sweepReact(String emoji) async {
     final uid = supabase.auth.currentUser?.id;
-    if (uid == null || _mySwept) return;
-    final slay = kReactionEmoji.first;
-    final added = !_myReactions.contains(slay);
+    if (uid == null || _mySwept.contains(emoji)) return;
+    final added = !_myReactions.contains(emoji);
+    final bump = added ? 2 : 1;
     setState(() {
-      _mySwept = true;
-      if (added) {
-        _myReactions.add(slay);
-        _reactionCounts[slay] = (_reactionCounts[slay] ?? 0) + 1;
-      }
+      _mySwept.add(emoji);
+      _myReactions.add(emoji);
+      _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) + bump;
     });
     widget.onChanged();
     try {
       await supabase.from('reactions').upsert({
         'spot_id': widget.member.id,
         'voter_id': uid,
-        'emoji': slay,
+        'emoji': emoji,
         'swept': true,
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _mySwept = false;
-        if (added) {
-          _myReactions.remove(slay);
-          _reactionCounts[slay] = (_reactionCounts[slay] ?? 0) - 1;
-        }
+        _mySwept.remove(emoji);
+        if (added) _myReactions.remove(emoji);
+        _reactionCounts[emoji] = (_reactionCounts[emoji] ?? 0) - bump;
       });
       _snack(_l10n.memberReactionFailed('$e'));
     }
@@ -804,42 +940,75 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             ],
           ),
         ),
-        // A spot can hold both distinctions, and then wears both stickers.
-        Positioned(
-          left: 6,
-          top: 76,
-          child: Column(
-            crossAxisAlignment: .start,
-            children: [
-              if (m.isTopSpot)
-                SpotSticker(
-                  label: SpotDistinctions.labelFor(
-                    SpotDistinction.topSpot,
-                  )!.replaceFirst(' ', '\n'),
-                  color: SpotColors.pink,
-                  angle: 0.227, // 13 degrees
-                  circle: true,
-                  size: 80,
-                  fontSize: 14,
-                ),
-              if (m.isTopSpot && m.isFirstSpot) const SizedBox(height: 8),
-              if (m.isFirstSpot)
-                SpotSticker(
-                  label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
-                ),
-              // The hidden move's stamps, big, under the others, piled.
-              if (_slayCount > 0) ...[
-                if (m.isTopSpot || m.isFirstSpot) const SizedBox(height: 8),
-                _SlayPile(count: _slayCount),
-              ],
-            ],
-          ),
-        ),
+        // The stamps, top left, a third of the first one over the name sticker
+        // and each next one a third over the one before.
+        Positioned(left: 6, top: 0, child: _stickerPile(m)),
         // The location and the other photo, bottom left.
         Positioned(left: 0, bottom: 0, child: _bottomLeft(m, otherUrl)),
         // The rail, one column pinned bottom right.
         Positioned(right: 0, bottom: 0, child: _actionRail(m)),
       ],
+    );
+  }
+
+  // FREE SPOT, 1ST SPOT, TOP SPOT and the SLAY stamps overlap at the top
+  // left, each new one a third over the one above it and a little to the
+  // right, so every one stays partly in view.
+  Widget _stickerPile(MemberSpot m) {
+    final layers = <(Widget, double)>[
+      if (m.isFree)
+        (
+          SpotSticker(
+            label: 'FREE SPOT',
+            color: SpotColors.bratYellow,
+            angle: -0.157, // 9 degrees, counter clockwise
+          ),
+          34,
+        ),
+      if (_slayCount > 0)
+        (SlayPile(count: _slayCount), SlayPile.height(_slayCount)),
+      if (m.isTopSpot)
+        (
+          SpotSticker(
+            label: SpotDistinctions.labelFor(
+              SpotDistinction.topSpot,
+            )!.replaceFirst(' ', '\n'),
+            color: SpotDistinctions.colorFor(SpotDistinction.topSpot)!,
+            angle: 0.227, // 13 degrees
+            circle: true,
+            size: 80,
+            fontSize: 14,
+          ),
+          80,
+        ),
+      if (m.isFirstSpot)
+        (
+          SpotSticker(
+            label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
+            color: SpotDistinctions.colorFor(SpotDistinction.firstSpot)!,
+          ),
+          34,
+        ),
+    ];
+    if (layers.isEmpty) return const SizedBox.shrink();
+    var left = 0.0;
+    // The name sticker ends about 52 down the page: the first stamp's top
+    // third sits over it.
+    var top = 52 - layers.first.$2 / 3;
+    var height = 0.0;
+    final children = <Widget>[];
+    for (final (w, h) in layers) {
+      children.add(Positioned(left: left, top: top, child: w));
+      height = math.max(height, top + h);
+      // The next one sits to the right and lower, its top third over the
+      // foot of this one.
+      left += 26;
+      top += h * 2 / 3;
+    }
+    return SizedBox(
+      width: 190,
+      height: height,
+      child: Stack(clipBehavior: Clip.none, children: children),
     );
   }
 
@@ -988,17 +1157,11 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     _ => emoji,
   };
 
-  // Each rail entry animates its own width, so the pills grow leftwards out
-  // of the circles rather than the column jumping to a new layout.
-  Widget _grow(Widget child, double size) => Padding(
-    padding: EdgeInsets.only(right: (_railMax - size) / 2),
-    child: AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      alignment: Alignment.centerRight,
-      child: child,
-    ),
-  );
+  // Each rail entry grows its own width, see _Unfold, so the pills open
+  // leftwards out of the circles rather than the column jumping to a new
+  // layout. No AnimatedSize here: it clips, and cut the count off a corner.
+  Widget _grow(Widget child, double size) =>
+      Padding(padding: EdgeInsets.only(right: (_railMax - size) / 2), child: child);
 
   // Every action in one column, pinned bottom right, bottom to top: close,
   // the comments, react, share (my own spot), More. Closed it is bare icons;
@@ -1053,7 +1216,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             size: _btn,
             icon: Icons.ios_share,
             label: l10n.memberActionShare,
-            shownLabel: _expanded ? l10n.memberActionShare : null,
+            showLabel: _expanded,
             onTap: _sharing ? null : _share,
           ),
           _btn,
@@ -1065,7 +1228,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             size: _btn,
             icon: _fav ? Icons.bookmark : Icons.bookmark_border,
             label: l10n.feedFavorites,
-            shownLabel: _expanded ? l10n.feedFavorites : null,
+            showLabel: _expanded,
             iconColor: _fav ? SpotColors.bratLime : SpotColors.pureWhite,
             onTap: _toggleFavorite,
           ),
@@ -1081,10 +1244,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           counts: _reactionCounts,
           enabled: !widget.isMine,
           triggerLabel: l10n.memberActionReact,
-          shownLabel: _expanded ? l10n.memberActionReact : null,
+          showLabel: _expanded,
           labelFor: (emoji) => _reactionLabel(l10n, emoji),
           onReact: _toggleReaction,
-          onSweep: _sweepSlay,
+          onSweep: _sweepReact,
         ),
         _railMax,
       ),
@@ -1096,7 +1259,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           size: _railMax,
           icon: Icons.chat_bubble_outline,
           label: l10n.memberActionComments,
-          shownLabel: _expanded ? l10n.memberActionComments : null,
+          showLabel: _expanded,
           badge: _comments.isEmpty ? null : '${_comments.length}',
           onTap: _toggleComments,
         ),
@@ -1107,7 +1270,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           size: _btn,
           icon: Icons.close,
           label: l10n.memberActionBack,
-          shownLabel: _expanded ? l10n.memberActionBack : null,
+          showLabel: _expanded,
           onTap: _busy ? null : widget.onClose,
         ),
         _btn,
@@ -1132,17 +1295,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // insets say where those are. While the typing bar is open the layer takes
   // the whole screen instead.
   Widget _commentsLayer(MemberSpot m) {
-    // Under the owner's sticker and the distinctions, above the location chip
-    // and the other photo.
-    var top = 62.0;
-    if (m.isTopSpot || m.isFirstSpot || _slayCount > 0) {
-      top = 76 +
-          (m.isTopSpot ? 80 : 0) +
-          (m.isFirstSpot ? 44 : 0) +
-          (_slayCount > 0 ? _SlayPile.height(_slayCount) : 0) +
-          (m.isTopSpot || m.isFirstSpot ? 8 : 0) +
-          12;
-    }
+    // Under the owner's sticker, above the location chip and the other photo.
+    // The stickers are on the right now and the comments stop short of them.
+    const top = 62.0;
     final bottom =
         (_otherUrl(m) != null ? 112.0 + 12 : 0.0) +
         (m.location != null ? 30.0 + 12 : 0.0) +
@@ -1166,50 +1321,6 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   }
 
   String? _otherUrl(MemberSpot m) => _showSelfie ? m.spotUrl : m.selfieUrl;
-}
-
-// The SLAY stamps of a spot, one per player who made the hidden sweep. Each
-// new one lands on the one before and covers all but a crescent of it, about
-// a sixth, so the pile reads as a stack. The offsets turn round a small
-// circle, so the pile never drifts far however tall it grows.
-class _SlayPile extends StatelessWidget {
-  const _SlayPile({required this.count});
-
-  final int count;
-
-  static const double _size = 124;
-  // Radius of the circle the stamps' centres turn on. Two neighbours are about
-  // 17 apart, a sixth of a stamp left showing.
-  static const double _drift = 9;
-
-  static double height(int count) => _size + 2 * _drift;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _size + 2 * _drift,
-      height: _size + 2 * _drift,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (var i = 0; i < count; i++)
-            Positioned(
-              left: _drift + math.cos(i * 2.4) * _drift,
-              top: _drift + math.sin(i * 2.4) * _drift,
-              child: SpotSticker(
-                label: '💅🏼\nSLAY',
-                color: SpotColors.electricViolet,
-                // Each one tilted a little differently, oldest first.
-                angle: -0.19 + ((i % 3) - 1) * 0.1,
-                circle: true,
-                size: _size,
-                fontSize: 26,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 // Two black gradients, top and bottom, so the stickers and the rail read on
@@ -1380,14 +1491,15 @@ class _RoundPhotoButton extends StatelessWidget {
 }
 
 // A rail button: a black disc with a thick white border, and a small lime
-// count on its corner when it has one to show.
+// count on its corner when it has one to show. Open, its name unfolds to the
+// left of the icon, see _Unfold, and the icon does not move.
 class _RailButton extends StatelessWidget {
   const _RailButton({
     required this.size,
     required this.icon,
     required this.label,
     required this.onTap,
-    this.shownLabel,
+    this.showLabel = false,
     this.badge,
     this.turns = 0,
     this.iconColor = SpotColors.pureWhite,
@@ -1395,13 +1507,10 @@ class _RailButton extends StatelessWidget {
 
   final double size;
   final IconData icon;
-  // What a screen reader says, always.
+  // What a screen reader says, always, and the name written beside the icon
+  // while the rail is open.
   final String label;
-  // The name written beside the icon while the rail is open. Null keeps the
-  // button a circle; set, it stretches into a pill with the text on the left
-  // and the icon still on the right, so the icon does not move as the name
-  // arrives.
-  final String? shownLabel;
+  final bool showLabel;
   // Null disables the button, which fades rather than disappearing.
   final VoidCallback? onTap;
   final String? badge;
@@ -1413,7 +1522,6 @@ class _RailButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = shownLabel;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -1426,7 +1534,6 @@ class _RailButton extends StatelessWidget {
             SizedBox(
               // A stadium of equal width and height IS a circle, so the named
               // and bare forms are one shape growing sideways.
-              width: shown == null ? size : null,
               height: size,
               child: Material(
                 color: SpotColors.stickerBlack,
@@ -1439,40 +1546,43 @@ class _RailButton extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  child: Padding(
-                    // Open, the icon keeps the centre of the circle it was,
-                    // so the column's centre line holds.
-                    padding: EdgeInsets.only(
-                      left: shown == null ? 0 : 18,
-                      right: shown == null ? 0 : (size - size * 0.38) / 2,
-                    ),
-                    child: Row(
-                      mainAxisSize: .min,
-                      mainAxisAlignment: .center,
-                      children: [
-                        if (shown != null) ...[
-                          Text(
-                            shown,
+                  child: Row(
+                    mainAxisSize: .min,
+                    children: [
+                      _Unfold(
+                        show: showLabel,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 18, right: 4),
+                          child: Text(
+                            label,
+                            maxLines: 1,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: SpotColors.pureWhite,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
-                          const SizedBox(width: 12),
-                        ],
-                        AnimatedRotation(
-                          turns: turns,
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOut,
-                          child: Icon(
-                            icon,
-                            size: size * 0.38,
-                            color: iconColor,
+                        ),
+                      ),
+                      // The icon's own circle, so the column's centre line
+                      // holds open or closed.
+                      SizedBox(
+                        width: size,
+                        height: size,
+                        child: Center(
+                          child: AnimatedRotation(
+                            turns: turns,
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOut,
+                            child: Icon(
+                              icon,
+                              size: size * 0.38,
+                              color: iconColor,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1486,6 +1596,36 @@ class _RailButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Something that unfolds sideways towards its right edge and folds back the
+// same way: the width and the opacity run on one clock in both directions, so
+// closing is as gradual as opening. The child is always built, which is what
+// lets it keep its text while it folds.
+class _Unfold extends StatelessWidget {
+  const _Unfold({required this.show, required this.child});
+
+  final bool show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: show ? 1.0 : 0.0),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      child: child,
+      builder: (context, v, child) => v == 0
+          ? const SizedBox.shrink()
+          : ClipRect(
+              child: Align(
+                alignment: Alignment.centerRight,
+                widthFactor: v,
+                child: Opacity(opacity: v, child: child),
+              ),
+            ),
     );
   }
 }
@@ -1543,7 +1683,7 @@ class _ReactionArc extends StatefulWidget {
     required this.counts,
     required this.enabled,
     required this.triggerLabel,
-    this.shownLabel,
+    this.showLabel = false,
     required this.labelFor,
     required this.onReact,
     required this.onSweep,
@@ -1561,12 +1701,12 @@ class _ReactionArc extends StatefulWidget {
   // exists.
   final bool enabled;
   final String triggerLabel;
-  // The name written on a pill under the trigger while the rail is open.
-  final String? shownLabel;
+  // The name unfolds on a pill under the trigger while the rail is open.
+  final bool showLabel;
   final String Function(String emoji) labelFor;
   final ValueChanged<String> onReact;
-  // The hidden sweep went all the way up.
-  final VoidCallback onSweep;
+  // The hidden sweep ended on this emoji.
+  final ValueChanged<String> onSweep;
 
   @override
   State<_ReactionArc> createState() => _ReactionArcState();
@@ -1591,28 +1731,12 @@ class _ReactionArcState extends State<_ReactionArc>
   AnimationController? _landing;
   int _landedIndex = -1;
 
-  // The sweep: a thumb dragged over the choices from the lowest to the top
-  // one, in order, sets off an explosion of the last choice. _sweepNext is
-  // the choice the thumb has to reach next, counting down from the bottom.
+  // The sweep: a thumb dragged over the choices from the lowest one upwards,
+  // in order, sets off an explosion of the choice it ends on, for the top one
+  // (slay) the moment it touches it, for fire and love eyes when it lifts
+  // there. _sweepNext is the choice the thumb has to reach next, counting down
+  // from the bottom.
   late int _sweepNext = widget.emojis.length - 1;
-  late final AnimationController _boom = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-  // Fixed so every explosion flies the same way, a seeded scatter.
-  static final List<({double angle, double reach, double spin, double size})>
-  _shards = () {
-    final r = math.Random(5);
-    return List.generate(
-      22,
-      (i) => (
-        angle: 2 * math.pi * i / 22 + r.nextDouble() * 0.25,
-        reach: 150 + r.nextDouble() * 150,
-        spin: (r.nextDouble() - 0.5) * 6,
-        size: 26 + r.nextDouble() * 22,
-      ),
-    );
-  }();
 
   // The arc items cannot live in the trigger's own 56 point box: a
   // RenderBox gates hitTestChildren on ITS OWN size before it ever looks at
@@ -1666,7 +1790,6 @@ class _ReactionArcState extends State<_ReactionArc>
   void dispose() {
     if (_entry?.mounted ?? false) _entry!.remove();
     _open.dispose();
-    _boom.dispose();
     _landing?.dispose();
     super.dispose();
   }
@@ -1730,9 +1853,7 @@ class _ReactionArcState extends State<_ReactionArc>
         HapticFeedback.selectionClick();
         if (i == 0) {
           _sweepNext = n - 1;
-          HapticFeedback.heavyImpact();
-          _boom.forward(from: 0);
-          widget.onSweep();
+          _fireSweep(0);
         } else {
           _sweepNext--;
         }
@@ -1745,43 +1866,18 @@ class _ReactionArcState extends State<_ReactionArc>
     }
   }
 
-  // The explosion of the top choice, from the trigger outwards: copies of it
-  // thrown in every direction, spinning and fading. Never takes a touch.
-  Widget _explosion() {
-    final top = widget.emojis.first;
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _boom,
-        builder: (context, _) {
-          final t = Curves.easeOutCubic.transform(_boom.value);
-          final fade = (1 - _boom.value * _boom.value).clamp(0.0, 1.0);
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (_boom.isAnimating)
-                for (final s in _shards)
-                  Positioned(
-                    left: _cx - s.size / 2 + math.cos(s.angle) * s.reach * t,
-                    top: _cy - s.size / 2 + math.sin(s.angle) * s.reach * t,
-                    child: Opacity(
-                      opacity: fade,
-                      child: Transform.rotate(
-                        angle: s.spin * t,
-                        child: Transform.scale(
-                          scale: 0.4 + 0.9 * t,
-                          child: Text(
-                            top,
-                            style: TextStyle(fontSize: s.size),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
-          );
-        },
-      ),
-    );
+  void _fireSweep(int index) {
+    showSlayBurst(context, emoji: widget.emojis[index]);
+    widget.onSweep(widget.emojis[index]);
+  }
+
+  // The thumb lifted. Having climbed in order to fire or love eyes is a sweep
+  // of that one, anywhere lower is just a drag.
+  void _endSweep() {
+    final n = widget.emojis.length;
+    final reached = _sweepNext + 1;
+    _sweepNext = n - 1;
+    if (reached >= 1 && reached <= 2) _fireSweep(reached);
   }
 
   // One or two small copies drifting outward and fading, the physical
@@ -1989,7 +2085,8 @@ class _ReactionArcState extends State<_ReactionArc>
             _sweep(d.localPosition);
           },
           onPanUpdate: (d) => _sweep(d.localPosition),
-          onPanEnd: (_) => _sweepNext = count - 1,
+          onPanEnd: (_) => _endSweep(),
+          onPanCancel: () => _sweepNext = count - 1,
           child: SizedBox(
           width: _boxW,
           height: _boxH,
@@ -1997,7 +2094,6 @@ class _ReactionArcState extends State<_ReactionArc>
             clipBehavior: Clip.none,
             children: [
               for (var i = 0; i < count; i++) _arcItem(i),
-              _explosion(),
               // The trigger again, above the dim, as the cross that closes.
               Positioned(
                 left: _cx - widget.size / 2,
@@ -2020,7 +2116,6 @@ class _ReactionArcState extends State<_ReactionArc>
 
   @override
   Widget build(BuildContext context) {
-    final shown = widget.shownLabel;
     return Semantics(
       button: true,
       enabled: widget.enabled,
@@ -2035,11 +2130,15 @@ class _ReactionArcState extends State<_ReactionArc>
             children: [
               // The name sits on a pill that runs under the disc, so the lime
               // trigger stays the one anchor the arc is measured from.
-              if (shown != null)
-                Container(
+              _Unfold(
+                show: widget.showLabel,
+                child: Container(
                   height: 52,
                   margin: EdgeInsets.only(right: widget.size / 2),
-                  padding: EdgeInsets.only(left: 18, right: widget.size / 2 + 10),
+                  padding: EdgeInsets.only(
+                    left: 18,
+                    right: widget.size / 2 + 10,
+                  ),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: SpotColors.stickerBlack,
@@ -2050,13 +2149,15 @@ class _ReactionArcState extends State<_ReactionArc>
                     ),
                   ),
                   child: Text(
-                    shown,
+                    widget.triggerLabel,
+                    maxLines: 1,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: SpotColors.pureWhite,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+              ),
               CompositedTransformTarget(
                 link: _link,
                 child: _triggerDisc(open: false),

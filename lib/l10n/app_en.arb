@@ -464,6 +464,22 @@
       }
     }
   },
+  "slayedYourSpot": "{name} slayed your spot",
+  "@slayedYourSpot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slayedYourSpots": "{count} slays on your spots",
+  "@slayedYourSpots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "memberActionShare": "Share",
   "@memberActionShare": {
     "description": "Rail action on my own spot: opens the iOS share sheet with the photo on screen"

@@ -26,8 +26,8 @@
 --     their current friends, because the audience is recomputed on read
 --     (V2.md arbitration 8).
 --
--- Builds up to 9 call join_group and write `{group_id}/...` paths, and stop
--- working the moment this is applied. Testers must install the next build.
+-- Builds up to 10 call join_group and write `{group_id}/...` paths, and stop
+-- working the moment this is applied. Testers must install build 11.
 --
 -- Every new function is SECURITY DEFINER with a pinned search_path, for the
 -- reason 0005 in the archive spells out: a policy that reads the table it
@@ -125,6 +125,11 @@ UPDATE "public"."spots" SET "archived" = true
 
 -- 6. Drop everything that reads the crew, policies first, then the columns,
 --    then the table and the three functions.
+
+-- The red flag of 11 Oct (20261011120000, 20261011130000) goes with the crew:
+-- its policies read current_group_id(), and the report of the next migration
+-- replaces it. Clement's call, 11 Oct.
+DROP TABLE "public"."spot_flags";
 
 DROP POLICY "players_select_self_or_group" ON "public"."players";
 DROP POLICY "spots_insert_self" ON "public"."spots";

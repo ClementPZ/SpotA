@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 import '../rankings.dart';
+import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
@@ -109,17 +110,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final reactionCounts = <String, int>{};
     final myReactions = <String>{};
     var slayCount = 0;
-    var mySlayStamp = false;
+    final mySwept = <String>{};
     for (final row in (r['reactions'] as List? ?? const [])) {
       final map = row as Map;
       final emoji = map['emoji'] as String;
-      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
+      // A player who made the hidden sweep counts twice, see _sweepReact.
+      final swept = map['swept'] == true;
+      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + (swept ? 2 : 1);
       final mine = map['voter_id'] as String == uid;
-      if (mine) myReactions.add(emoji);
-      if (map['swept'] == true) {
-        slayCount++;
-        if (mine) mySlayStamp = true;
+      if (mine) {
+        myReactions.add(emoji);
+        if (swept) mySwept.add(emoji);
       }
+      if (swept && emoji == kReactionEmoji.first) slayCount++;
     }
     final comments = MemberComment.listFrom(
       r['comments'] as List?,
@@ -128,7 +131,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final id = r['id'] as String;
     return MemberSpot(
       slayCount: slayCount,
-      mySlayStamp: mySlayStamp,
+      mySwept: mySwept,
       id: id,
       playerId: r['player_id'] as String,
       displayName:

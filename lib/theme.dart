@@ -35,6 +35,10 @@ abstract final class SpotColors {
   static const Color violetSoft = Color(0xFF8B5CF6);
   static const Color pink = Color(0xFFFF3EA5);
   static const Color stickerBlack = Color(0xFF0A0A0A);
+  // 1ST SPOT, 10 Oct. Light enough for the sticker black text on it, about 6:1.
+  static const Color bratBlue = Color(0xFF3D8BFF);
+  // FREE SPOT stamp, 11 Oct. Sticker black text on it, well over 10:1.
+  static const Color bratYellow = Color(0xFFFFD60A);
 
   // Legacy aliases, kept for existing call sites. `black` stays pure black:
   // the camera stages and the photo scrims sit on it.
@@ -112,13 +116,13 @@ abstract final class SpotDistinctions {
   static const double borderWidth = 3;
 
   // One flat brand colour each, replacing the five-stop gradients. At tile
-  // size a gradient read as a smudge. Mix 3: lime for 1ST SPOT, pink for
+  // size a gradient read as a smudge. Mix 3: blue for 1ST SPOT, lime until 10 Oct, pink for
   // TOP SPOT. The text on both is sticker black, white on pink measured
   // about 3.3:1, black on pink about 6:1.
   // Null means no frame. Single entry point, like SpotColors.forIntent.
   static Color? colorFor(SpotDistinction d) => switch (d) {
         SpotDistinction.none => null,
-        SpotDistinction.firstSpot => SpotColors.bratLime,
+        SpotDistinction.firstSpot => SpotColors.bratBlue,
         SpotDistinction.topSpot => SpotColors.pink,
       };
 

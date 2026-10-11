@@ -59,6 +59,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // Drives the first-spotter panel's second CTA. Starts true so the offer
   // never flashes at a player who already granted the reminder.
   bool _remindersOn = true;
+  bool _crewWoken = false; // the wake up button was tapped today
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
   // Distinctions computed across the whole community rather than the
@@ -71,6 +72,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     super.initState();
     _scroll.addListener(_onScroll);
     _refresh();
+    crewWokenToday().then((v) {
+      if (mounted && v) setState(() => _crewWoken = true);
+    });
   }
 
   @override
@@ -305,17 +309,19 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     final reactionCounts = <String, int>{};
     final myReactions = <String>{};
     var slayCount = 0;
-    var mySlayStamp = false;
+    final mySwept = <String>{};
     for (final row in (r['reactions'] as List? ?? const [])) {
       final map = row as Map;
       final emoji = map['emoji'] as String;
-      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + 1;
+      // A player who made the hidden sweep counts twice, see _sweepReact.
+      final swept = map['swept'] == true;
+      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + (swept ? 2 : 1);
       final mine = map['voter_id'] as String == _uid;
-      if (mine) myReactions.add(emoji);
-      if (map['swept'] == true) {
-        slayCount++;
-        if (mine) mySlayStamp = true;
+      if (mine) {
+        myReactions.add(emoji);
+        if (swept) mySwept.add(emoji);
       }
+      if (swept && emoji == kReactionEmoji.first) slayCount++;
     }
     final comments = MemberComment.listFrom(
       r['comments'] as List?,
@@ -324,7 +330,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     final id = r['id'] as String;
     return MemberSpot(
       slayCount: slayCount,
-      mySlayStamp: mySlayStamp,
+      mySwept: mySwept,
       id: id,
       playerId: r['player_id'] as String,
       displayName:
@@ -616,24 +622,29 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           // Secondary and outlined: the page keeps its one primary at the
           // bottom, the lime version was tried on 21 Aug and read worse, and
           // filled violet still made the card the loudest thing on screen.
-          SpotButton(
-            label: l10n.feedPanelFirstCta,
-            emphasis: SpotEmphasis.secondary,
-            variant: SpotButtonVariant.outlined,
-            onPressed: () => shareDareCard(
-              l10n: l10n,
-              groupName: l10n.crewWord,
-              promptText:
-                  widget.prompt == null ? null : promptText(widget.prompt!),
-              // Required on iPad, ignored on iPhone.
-              origin: Rect.fromLTWH(
-                MediaQuery.sizeOf(context).width / 2,
-                MediaQuery.sizeOf(context).height / 2,
-                1,
-                1,
-              ),
+          if (!_crewWoken)
+            SpotButton(
+              label: l10n.feedPanelFirstCta,
+              emphasis: SpotEmphasis.secondary,
+              variant: SpotButtonVariant.outlined,
+              onPressed: () {
+                setState(() => _crewWoken = true);
+                markCrewWoken();
+                shareDareCard(
+                  l10n: l10n,
+                  groupName: l10n.crewWord,
+                  promptText:
+                      widget.prompt == null ? null : promptText(widget.prompt!),
+                  // Required on iPad, ignored on iPhone.
+                  origin: Rect.fromLTWH(
+                    MediaQuery.sizeOf(context).width / 2,
+                    MediaQuery.sizeOf(context).height / 2,
+                    1,
+                    1,
+                  ),
+                );
+              },
             ),
-          ),
           if (_inviteCode != null) ...[
             const SizedBox(height: 12),
             // The crew is the friends a player added, so an empty one is
