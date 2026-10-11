@@ -343,6 +343,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   int get _slayCount =>
       _othersSlay + (_mySwept.contains(kReactionEmoji.first) ? 1 : 0);
   bool _busy = false;
+  // Red flags the crew called out on this spot, and whether one is mine.
+  int _flagCount = 0;
+  bool _iFlagged = false;
   // The comments, hidden by default so they never cover the photo on arrival.
   // The comment button on the rail shows and hides them, nothing else on the
   // spot page moves.
@@ -376,6 +379,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   @override
   void initState() {
     super.initState();
+    _loadFlags();
     _channel = supabase
         .channel('comments:${widget.member.id}')
         .onPostgresChanges(
@@ -730,6 +734,93 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     if (ok == true) await _delete();
   }
 
+  // The red flags on this spot, read once when the page opens.
+  Future<void> _loadFlags() async {
+    try {
+      final rows = await supabase
+          .from('spot_flags')
+          .select('flagger_id')
+          .eq('spot_id', widget.member.id);
+      if (!mounted) return;
+      final uid = supabase.auth.currentUser?.id;
+      setState(() {
+        _flagCount = rows.length;
+        _iFlagged = rows.any((r) => r['flagger_id'] == uid);
+      });
+    } catch (e) {
+      debugPrint('[member] flags read failed: $e');
+    }
+  }
+
+  // Someone else's spot only. The popup asks before the flag goes up, the
+  // flag is one row per player, and tapping the flag again takes it back.
+  Future<void> _confirmFlag() async {
+    final l10n = _l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.memberFlagTitle),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.memberFlagConfirm,
+              style: const TextStyle(color: SpotColors.pink),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      await supabase.from('spot_flags').insert({
+        'spot_id': widget.member.id,
+        'flagger_id': uid,
+      });
+      if (!mounted) return;
+      setState(() {
+        _iFlagged = true;
+        _flagCount += 1;
+      });
+    } catch (e) {
+      debugPrint('[member] flag failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.memberFlagFailed)),
+      );
+    }
+  }
+
+  // A second tap on the red flag takes my flag back, no question asked.
+  Future<void> _unflag() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      await supabase
+          .from('spot_flags')
+          .delete()
+          .eq('spot_id', widget.member.id)
+          .eq('flagger_id', uid);
+      if (!mounted) return;
+      setState(() {
+        _iFlagged = false;
+        _flagCount = math.max(0, _flagCount - 1);
+      });
+    } catch (e) {
+      debugPrint('[member] unflag failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.memberFlagFailed)),
+      );
+    }
+  }
+
   // Opens the iOS share sheet with the photo on screen, spot or selfie, as a
   // file: the sheet takes a path, and the photo only lives behind a signed
   // URL. Own spots only, see _actionRail.
@@ -840,7 +931,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // then the other photo as a thumbnail. Bottom right: the rail, close,
   // comments, reactions, so the thumb reaches all of it.
   Widget _spotLayer(MemberSpot m, String? otherUrl) {
-    final hasReactions = _reactionCounts.values.any((c) => c > 0);
+    final hasReactions =
+        _flagCount > 0 || _reactionCounts.values.any((c) => c > 0);
     return Stack(
       children: [
         Positioned(
@@ -858,9 +950,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             ],
           ),
         ),
-        // The stickers, top right under the reactions, piled on one another:
-        // SLAY at the bottom, TOP SPOT over it, 1ST SPOT on top.
-        Positioned(right: 6, top: 76, child: _stickerPile(m)),
+        // The stamps, top left, a third of the first one over the name sticker
+        // and each next one a third over the one before.
+        Positioned(left: 6, top: 0, child: _stickerPile(m)),
         // The location and the other photo, bottom left.
         Positioned(left: 0, bottom: 0, child: _bottomLeft(m, otherUrl)),
         // The rail, one column pinned bottom right.
@@ -869,10 +961,20 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     );
   }
 
-  // TOP SPOT, 1ST SPOT and the SLAY stamps overlap on the right, each new one
-  // on the lower left of the one under it, so every one stays partly in view.
+  // FREE SPOT, 1ST SPOT, TOP SPOT and the SLAY stamps overlap at the top
+  // left, each new one a third over the one above it and a little to the
+  // right, so every one stays partly in view.
   Widget _stickerPile(MemberSpot m) {
     final layers = <(Widget, double)>[
+      if (m.isFree)
+        (
+          SpotSticker(
+            label: 'FREE SPOT',
+            color: SpotColors.bratYellow,
+            angle: -0.157, // 9 degrees, counter clockwise
+          ),
+          34,
+        ),
       if (_slayCount > 0)
         (SlayPile(count: _slayCount), SlayPile.height(_slayCount)),
       if (m.isTopSpot)
@@ -898,16 +1000,20 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           34,
         ),
     ];
-    var right = 0.0;
-    var top = 0.0;
+    if (layers.isEmpty) return const SizedBox.shrink();
+    var left = 0.0;
+    // The name sticker ends about 52 down the page: the first stamp's top
+    // third sits over it.
+    var top = 52 - layers.first.$2 / 3;
     var height = 0.0;
     final children = <Widget>[];
     for (final (w, h) in layers) {
-      children.add(Positioned(right: right, top: top, child: w));
+      children.add(Positioned(left: left, top: top, child: w));
       height = math.max(height, top + h);
-      // The next one sits further left and lower, over the foot of this one.
-      right += 26;
-      top += h * 0.6;
+      // The next one sits to the right and lower, its top third over the
+      // foot of this one.
+      left += 26;
+      top += h * 2 / 3;
     }
     return SizedBox(
       width: 190,
@@ -1023,6 +1129,27 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         child: Row(
           mainAxisSize: .min,
           children: [
+            // The red flag first, the crew's call out, beside the reactions.
+            if (_flagCount > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    const Text('🚩', style: TextStyle(fontSize: 15)),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$_flagCount',
+                      style: text.labelLarge?.copyWith(
+                        fontSize: 12,
+                        color: _iFlagged
+                            ? SpotColors.pink
+                            : SpotColors.pureWhite,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             for (final emoji in kReactionEmoji)
               if ((_reactionCounts[emoji] ?? 0) > 0)
                 Padding(
@@ -1087,6 +1214,15 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                 icon: Icons.delete_outline,
                 label: l10n.memberActionDelete,
                 onTap: _busy ? null : _confirmDelete,
+              ),
+              const SizedBox(width: 12),
+            ],
+            if (_expanded && !widget.isMine) ...[
+              _RailButton(
+                size: _btn,
+                emoji: '🚩',
+                label: l10n.memberActionFlag,
+                onTap: _iFlagged ? _unflag : _confirmFlag,
               ),
               const SizedBox(width: 12),
             ],
@@ -1389,7 +1525,8 @@ class _RoundPhotoButton extends StatelessWidget {
 class _RailButton extends StatelessWidget {
   const _RailButton({
     required this.size,
-    required this.icon,
+    this.icon,
+    this.emoji,
     required this.label,
     required this.onTap,
     this.showLabel = false,
@@ -1399,7 +1536,9 @@ class _RailButton extends StatelessWidget {
   });
 
   final double size;
-  final IconData icon;
+  // An icon, or an emoji drawn in its place (the red flag).
+  final IconData? icon;
+  final String? emoji;
   // What a screen reader says, always, and the name written beside the icon
   // while the rail is open.
   final String label;
@@ -1467,11 +1606,16 @@ class _RailButton extends StatelessWidget {
                             turns: turns,
                             duration: const Duration(milliseconds: 200),
                             curve: Curves.easeOut,
-                            child: Icon(
-                              icon,
-                              size: size * 0.38,
-                              color: iconColor,
-                            ),
+                            child: emoji != null
+                                ? Text(
+                                    emoji!,
+                                    style: TextStyle(fontSize: size * 0.38),
+                                  )
+                                : Icon(
+                                    icon,
+                                    size: size * 0.38,
+                                    color: iconColor,
+                                  ),
                           ),
                         ),
                       ),

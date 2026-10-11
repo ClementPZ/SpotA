@@ -63,6 +63,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // Drives the first-spotter panel's second CTA. Starts true so the offer
   // never flashes at a player who already granted the reminder.
   bool _remindersOn = true;
+  bool _crewWoken = false; // the wake up button was tapped today
   List<MemberSpot> _spots = const [];
   Set<String> _favorites = {};
   // Distinctions computed across the whole community rather than the
@@ -75,6 +76,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     super.initState();
     _scroll.addListener(_onScroll);
     _refresh();
+    crewWokenToday().then((v) {
+      if (mounted && v) setState(() => _crewWoken = true);
+    });
   }
 
   @override
@@ -766,27 +770,32 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           // Secondary and outlined: the page keeps its one primary at the
           // bottom, the lime version was tried on 21 Aug and read worse, and
           // filled violet still made the card the loudest thing on screen.
-          SpotButton(
-            label: l10n.feedPanelFirstCta,
-            emphasis: SpotEmphasis.secondary,
-            variant: SpotButtonVariant.outlined,
-            onPressed: _groupName == null
-                ? null
-                : () => shareDareCard(
-                      l10n: l10n,
-                      groupName: _groupName!,
-                      promptText: widget.prompt == null
-                          ? null
-                          : promptText(widget.prompt!),
-                      // Required on iPad, ignored on iPhone.
-                      origin: Rect.fromLTWH(
-                        MediaQuery.sizeOf(context).width / 2,
-                        MediaQuery.sizeOf(context).height / 2,
-                        1,
-                        1,
-                      ),
-                    ),
-          ),
+          if (!_crewWoken)
+            SpotButton(
+              label: l10n.feedPanelFirstCta,
+              emphasis: SpotEmphasis.secondary,
+              variant: SpotButtonVariant.outlined,
+              onPressed: _groupName == null
+                  ? null
+                  : () {
+                      setState(() => _crewWoken = true);
+                      markCrewWoken();
+                      shareDareCard(
+                        l10n: l10n,
+                        groupName: _groupName!,
+                        promptText: widget.prompt == null
+                            ? null
+                            : promptText(widget.prompt!),
+                        // Required on iPad, ignored on iPhone.
+                        origin: Rect.fromLTWH(
+                          MediaQuery.sizeOf(context).width / 2,
+                          MediaQuery.sizeOf(context).height / 2,
+                          1,
+                          1,
+                        ),
+                      );
+                    },
+            ),
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
             // Deliberately not "tell me when they post": the only

@@ -37,6 +37,7 @@ class _TodayScreenState extends State<TodayScreen> {
   bool _loading = true;
   Map<String, dynamic>? _prompt;
   bool _spotted = false;
+  bool _crewWoken = false; // the wake up button was tapped today
   String? _groupId; // the player's group, required to upload the spot
   String? _groupName; // for the message beside the dare card
   // Signed URLs of OTHER crew members' photos for today's prompt, shown
@@ -59,6 +60,9 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _load();
+    crewWokenToday().then((v) {
+      if (mounted && v) setState(() => _crewWoken = true);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _playNewSlays());
   }
 
@@ -473,23 +477,27 @@ class _TodayScreenState extends State<TodayScreen> {
             const SizedBox(height: 14),
             // First spotter only, as on the crew page: once somebody else
             // has posted the crew is awake and the card has nothing to ask.
-            if (_crewPhotoUrls.isEmpty && _groupName != null) ...[
+            if (_crewPhotoUrls.isEmpty && _groupName != null && !_crewWoken) ...[
               SpotButton(
                 label: l10n.feedPanelFirstCta,
                 emphasis: SpotEmphasis.secondary,
                 variant: SpotButtonVariant.outlined,
-                onPressed: () => shareDareCard(
-                  l10n: l10n,
-                  groupName: _groupName!,
-                  promptText: promptText(_prompt),
-                  // Required on iPad, ignored on iPhone.
-                  origin: Rect.fromLTWH(
-                    MediaQuery.sizeOf(context).width / 2,
-                    MediaQuery.sizeOf(context).height / 2,
-                    1,
-                    1,
-                  ),
-                ),
+                onPressed: () {
+                  setState(() => _crewWoken = true);
+                  markCrewWoken();
+                  shareDareCard(
+                    l10n: l10n,
+                    groupName: _groupName!,
+                    promptText: promptText(_prompt),
+                    // Required on iPad, ignored on iPhone.
+                    origin: Rect.fromLTWH(
+                      MediaQuery.sizeOf(context).width / 2,
+                      MediaQuery.sizeOf(context).height / 2,
+                      1,
+                      1,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
             ],

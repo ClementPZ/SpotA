@@ -1,8 +1,10 @@
 import 'package:flutter/painting.dart' show Rect;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'config.dart';
 import 'l10n/app_localizations.dart';
+import 'prompt_text.dart';
 import 'share_card.dart';
 
 // Invite message sent through the share sheet (WhatsApp, SMS, copy...).
@@ -62,4 +64,27 @@ Future<void> shareDareCard({
       sharePositionOrigin: origin,
     ),
   );
+}
+
+// "Go wake up your crew" is the first spotter's one ask of the day. Once they
+// have tapped it the button is gone until tomorrow, kept on the phone: the
+// date it was tapped, compared with today's.
+const _kCrewWokenKey = 'crew_woken_on';
+
+Future<bool> crewWokenToday() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_kCrewWokenKey) == todayKey();
+  } catch (e) {
+    return false;
+  }
+}
+
+Future<void> markCrewWoken() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kCrewWokenKey, todayKey());
+  } catch (e) {
+    // The button stays for this session at worst.
+  }
 }

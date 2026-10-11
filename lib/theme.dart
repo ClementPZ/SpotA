@@ -37,6 +37,8 @@ abstract final class SpotColors {
   static const Color stickerBlack = Color(0xFF0A0A0A);
   // 1ST SPOT, 10 Oct. Light enough for the sticker black text on it, about 6:1.
   static const Color bratBlue = Color(0xFF3D8BFF);
+  // FREE SPOT stamp, 11 Oct. Sticker black text on it, well over 10:1.
+  static const Color bratYellow = Color(0xFFFFD60A);
 
   // Legacy aliases, kept for existing call sites. `black` stays pure black:
   // the camera stages and the photo scrims sit on it.

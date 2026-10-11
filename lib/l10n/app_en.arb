@@ -275,6 +275,10 @@
   },
   "memberDeleteTitle": "Delete this spot?",
   "memberDeleteBody": "Removes your spot and its photos for the crew.",
+  "memberFlagTitle": "🚩 Want to call out / flag something awkward?",
+  "memberFlagConfirm": "Confirm red flag",
+  "memberActionFlag": "Red flag",
+  "memberFlagFailed": "Could not send the red flag.",
   "memberActionMore": "More actions",
   "@memberActionMore": {
     "description": "The button that reveals the labels on the spot page action rail"
