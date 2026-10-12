@@ -196,7 +196,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                   const SizedBox(height: 44),
-                  LogoSticker(size: _logoSide, dotKey: _dotKey),
+                  LogoSticker(size: _logoSide, dotKey: _dotKey, hideDot: true),
                 ],
               ),
             ),

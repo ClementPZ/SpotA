@@ -136,9 +136,18 @@ class TodayBar extends StatelessWidget {
 // 38 in a top bar. The way in and the welcome draw it larger, everything in
 // it scales off `size`.
 class LogoSticker extends StatelessWidget {
-  const LogoSticker({super.key, this.size = 38, this.dotKey});
+  const LogoSticker({
+    super.key,
+    this.size = 38,
+    this.dotKey,
+    this.hideDot = false,
+  });
 
   final double size;
+  // The opening paints the dot itself, all the way down onto the sticker, so
+  // the sticker's own is kept laid out but unseen: shown, it appears beside
+  // the travelling one as the lime screen shrinks.
+  final bool hideDot;
   // Lets the opening measure where the lime dot sits, so the lime screen
   // can shrink into exactly that circle.
   final Key? dotKey;
@@ -174,17 +183,20 @@ class LogoSticker extends StatelessWidget {
             Positioned(
               bottom: -7 * k,
               right: -7 * k,
-              child: Container(
-                key: dotKey,
-                width: 13 * k,
-                height: 13 * k,
-                decoration: const BoxDecoration(
-                  color: SpotColors.bratLime,
-                  shape: BoxShape.circle,
-                  border: Border.fromBorderSide(BorderSide(
-                    color: SpotColors.stickerBlack,
-                    width: SpotSizes.stickerBorder,
-                  )),
+              child: Opacity(
+                opacity: hideDot ? 0 : 1,
+                child: Container(
+                  key: dotKey,
+                  width: 13 * k,
+                  height: 13 * k,
+                  decoration: const BoxDecoration(
+                    color: SpotColors.bratLime,
+                    shape: BoxShape.circle,
+                    border: Border.fromBorderSide(BorderSide(
+                      color: SpotColors.stickerBlack,
+                      width: SpotSizes.stickerBorder,
+                    )),
+                  ),
                 ),
               ),
             ),
