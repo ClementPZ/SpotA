@@ -376,7 +376,7 @@
       }
     }
   },
-  "feedFreeSpotHours": "Next free spot in {hours}h",
+  "feedFreeSpotHours": "Free spot in {hours}h",
   "@feedFreeSpotHours": {
     "placeholders": {
       "hours": {
@@ -384,7 +384,7 @@
       }
     }
   },
-  "feedFreeSpotMinutes": "Next free spot in {minutes}min",
+  "feedFreeSpotMinutes": "Free spot in {minutes}min",
   "@feedFreeSpotMinutes": {
     "placeholders": {
       "minutes": {

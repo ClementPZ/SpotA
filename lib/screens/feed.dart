@@ -395,23 +395,34 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // Back from the spot page, the list sits on the spot the player left on,
-  // not the one they tapped. Built tiles are brought into view directly, the
-  // ones the list has not built yet are reached by jumping close first.
-  void _scrollToLastViewed() {
+  // not the one they tapped. A tile the list has built is brought into view
+  // directly. Otherwise the list walks toward it, one screen at a time from
+  // the nearest built tile, until it is built, a few frames at most.
+  Future<void> _scrollToLastViewed() async {
     final id = _lastViewedId;
     if (id == null || !_scroll.hasClients) return;
-    final index = _spots.indexWhere((s) => s.id == id);
-    if (index < 0) return;
-    void bring() {
+    final target = _spots.indexWhere((s) => s.id == id);
+    if (target < 0) return;
+    for (var step = 0; step < 40; step++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_scroll.hasClients) return;
       final ctx = _tileKeys[id]?.currentContext;
-      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.2);
-    }
-    if (_tileKeys[id]?.currentContext == null) {
-      final max = _scroll.position.maxScrollExtent;
-      _scroll.jumpTo(max * index / _spots.length);
-      WidgetsBinding.instance.addPostFrameCallback((_) => bring());
-    } else {
-      bring();
+      if (ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(ctx, alignment: 0.2);
+        return;
+      }
+      // Nearest built tile, to know which way the target lies.
+      var nearest = -1;
+      for (var i = 0; i < _spots.length; i++) {
+        if (_tileKeys[_spots[i].id]?.currentContext == null) continue;
+        if (nearest < 0 || (i - target).abs() < (nearest - target).abs()) {
+          nearest = i;
+        }
+      }
+      final screen = _scroll.position.viewportDimension;
+      final next = _scroll.offset + (target > nearest ? screen : -screen);
+      _scroll.jumpTo(
+          next.clamp(0.0, _scroll.position.maxScrollExtent).toDouble());
     }
   }
 
@@ -631,24 +642,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              // Free capture to share with the crew, off today's prompt.
-              // Capped at kFreeSpotsPerDay, see config. PRIMARY: it is the one
-              // thing this page lets you make, and the crew card above sends a
-              // message rather than opening a camera.
-              // Until the count has been read the button offers nothing: a
-              // failed load turns it into a retry, never a free spot.
-              SpotButton(
-                label: _freeSpotsKnown
-                    ? _freeSpotLabel
-                    : (_loading ? '...' : l10n.commonRetry),
-                onPressed: !_freeSpotsKnown
-                    ? (_loading ? null : _refresh)
-                    : (_freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot),
-              ),
-              if (_inviteCode != null) ...[
-                const SizedBox(height: 12),
-                // Always here, not only on the first spotter's card: the
-                // crew is the friends a player invited.
+              // The one button of the page: the invite, secondary. The crew
+              // is the friends a player invited, so this is always here, not
+              // only on the first spotter's card.
+              if (_inviteCode != null)
                 SpotButton(
                   label: l10n.feedInviteFriend,
                   emphasis: SpotEmphasis.secondary,
@@ -659,15 +656,32 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     inviteCode: _inviteCode!,
                   ),
                 ),
-              ],
-              const SizedBox(height: 12),
-              // The crew page is where a player lands every day after
-              // posting, and it had no way back but the iOS swipe.
-              SpotButton(
-                label: l10n.feedBackToToday,
-                emphasis: SpotEmphasis.system,
-                variant: SpotButtonVariant.text,
-                onPressed: () => Navigator.of(context).pop(),
+              const SizedBox(height: 4),
+              // Two plain links under it: back to today's dare on the left,
+              // the free spot on the right (capped at kFreeSpotsPerDay, see
+              // config). Until the count has been read the right link offers
+              // nothing: a failed load turns it into a retry, never a free
+              // spot.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.feedBackToToday),
+                  ),
+                  TextButton(
+                    onPressed: !_freeSpotsKnown
+                        ? (_loading ? null : _refresh)
+                        : (_freeSpotsUsed >= kFreeSpotsPerDay
+                            ? null
+                            : _freeSpot),
+                    child: Text(
+                      _freeSpotsKnown
+                          ? _freeSpotLabel
+                          : (_loading ? '...' : l10n.commonRetry),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
