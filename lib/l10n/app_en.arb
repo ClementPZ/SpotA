@@ -68,6 +68,7 @@
   "authConfirm": "Confirm",
   "authAnother": "Use another email",
   "authBadCode": "That code is not right or has expired.",
+  "authRateLimit": "Too many tries. Wait a few seconds, then ask for a new code.",
   "linkHeader": "*Keep* your account",
   "linkBody": "Link Apple or your email so you keep your spots and your crew when you change phone or reinstall.",
   "linkNotNow": "Not now",
@@ -363,6 +364,7 @@
   "feedFavorites": "Favorites",
   "feedEmpty": "No spots yet.\nPull to refresh.",
   "feedBackToToday": "Back to today",
+  "feedInviteFriend": "Invite a friend",
   "feedFreeSpot": "Free spot ({used}/{cap})",
   "@feedFreeSpot": {
     "placeholders": {

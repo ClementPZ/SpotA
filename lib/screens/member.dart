@@ -145,6 +145,7 @@ class MemberSpotScreen extends StatefulWidget {
     required this.initialIndex,
     required this.uid,
     required this.favorites,
+    this.onViewed,
   });
 
   final List<MemberSpot> spots;
@@ -153,6 +154,9 @@ class MemberSpotScreen extends StatefulWidget {
   final String? uid;
   // The spot ids I have favourited, read once per page.
   final Set<String> favorites;
+  // Called with the id of each spot the pager lands on, so the crew page can
+  // anchor on the last one seen when the player comes back.
+  final ValueChanged<String>? onViewed;
 
   @override
   State<MemberSpotScreen> createState() => _MemberSpotScreenState();
@@ -245,6 +249,10 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
       valueListenable: _locked,
       builder: (_, locked, _) => PageView.builder(
       controller: _pages,
+      onPageChanged: (i) {
+        final page = _built[i];
+        if (page is _SpotPage) widget.onViewed?.call(page.spot.id);
+      },
       physics: locked ? const NeverScrollableScrollPhysics() : null,
       itemCount: _built.length,
       itemBuilder: (_, i) {

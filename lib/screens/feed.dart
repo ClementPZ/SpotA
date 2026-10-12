@@ -67,6 +67,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // current page, see rankings.dart.
   Set<String> _firstSpotIds = {};
   Set<String> _topSpotIds = {};
+  // One key per tile, to bring the last spot seen back into view on return.
+  final Map<String, GlobalKey> _tileKeys = {};
+  // The spot the pager was on when the player left it.
+  String? _lastViewedId;
+  // Shown once the list has been scrolled two screens down.
+  bool _showTop = false;
 
   @override
   void initState() {
@@ -88,12 +94,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _onScroll() {
+    final far = _scroll.hasClients &&
+        _scroll.offset > 2 * _scroll.position.viewportDimension;
+    if (far != _showTop) setState(() => _showTop = far);
     if (_loading || _loadingMore || !_hasMore) return;
     if (_scroll.position.extentAfter < 400) _loadMore();
   }
 
   Future<void> _refresh() async {
-    setState(() => _loading = true);
+    // The spinner replaces the list, which throws the scroll position away.
+    // Only the first load shows it, a reload keeps the list where it is.
+    if (_spots.isEmpty) setState(() => _loading = true);
     var spots = const <MemberSpot>[];
     try {
       final uid = supabase.auth.currentUser!.id;
@@ -375,10 +386,33 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           initialIndex: index,
           uid: _uid,
           favorites: _favorites,
+          onViewed: (id) => _lastViewedId = id,
         ),
       ),
     );
     if (changed == true) await _refresh();
+    _scrollToLastViewed();
+  }
+
+  // Back from the spot page, the list sits on the spot the player left on,
+  // not the one they tapped. Built tiles are brought into view directly, the
+  // ones the list has not built yet are reached by jumping close first.
+  void _scrollToLastViewed() {
+    final id = _lastViewedId;
+    if (id == null || !_scroll.hasClients) return;
+    final index = _spots.indexWhere((s) => s.id == id);
+    if (index < 0) return;
+    void bring() {
+      final ctx = _tileKeys[id]?.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.2);
+    }
+    if (_tileKeys[id]?.currentContext == null) {
+      final max = _scroll.position.maxScrollExtent;
+      _scroll.jumpTo(max * index / _spots.length);
+      WidgetsBinding.instance.addPostFrameCallback((_) => bring());
+    } else {
+      bring();
+    }
   }
 
   // The profile. Reload on the way back: the pseudo it edits is the name
@@ -516,7 +550,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   ),
                 ),
               Expanded(
-                child: _loading
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _loading
                     ? const Center(
                         child: CircularProgressIndicator(
                           color: SpotColors.bratLime,
@@ -561,7 +597,38 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                                     ),
                                 ],
                               ),
+                      )),
+                    // Small, round, white, centred: back to the top once the
+                    // list has been scrolled two screens down.
+                    if (_showTop)
+                      Positioned(
+                        bottom: 12,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Material(
+                            color: Colors.white,
+                            shape: const CircleBorder(),
+                            elevation: 4,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _scroll.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 400),
+                                curve: Curves.easeOut,
+                              ),
+                              child: const SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Icon(Icons.arrow_upward,
+                                    size: 20, color: Colors.black),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               // Free capture to share with the crew, off today's prompt.
@@ -578,6 +645,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     ? (_loading ? null : _refresh)
                     : (_freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot),
               ),
+              if (_inviteCode != null) ...[
+                const SizedBox(height: 12),
+                // Always here, not only on the first spotter's card: the
+                // crew is the friends a player invited.
+                SpotButton(
+                  label: l10n.feedInviteFriend,
+                  emphasis: SpotEmphasis.secondary,
+                  variant: SpotButtonVariant.outlined,
+                  onPressed: () => shareInvite(
+                    l10n: l10n,
+                    groupName: l10n.crewWord,
+                    inviteCode: _inviteCode!,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               // The crew page is where a player lands every day after
               // posting, and it had no way back but the iOS swipe.
@@ -767,6 +849,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   Expanded(
                     child: j < byDate[date]!.length
                         ? SpotTile(
+                            key: _tileKeys.putIfAbsent(
+                                byDate[date]![j].id, () => GlobalKey()),
                             spot: byDate[date]![j],
                             favorite: _favorites.contains(byDate[date]![j].id),
                             onTap: () => _openMember(byDate[date]![j]),

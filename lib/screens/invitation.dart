@@ -53,6 +53,9 @@ class _InvitationScreenState extends State<InvitationScreen> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     final message = e is AuthException &&
+            (e.code == 'over_email_send_rate_limit' || e.statusCode == '429')
+        ? l10n.authRateLimit
+        : e is AuthException &&
             (e.code == 'otp_expired' || e.code == 'invalid_credentials' ||
                 e.message.toLowerCase().contains('token'))
         ? l10n.authBadCode
