@@ -464,36 +464,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // The three endonyms side by side, the one in force in violet. Same switch
-  // as the one on Today, setAppLocale keeps the choice on the device.
+  // A plain dropdown of the three endonyms, the one in force shown closed.
+  // Same switch as the one on Today, setAppLocale keeps the choice on the
+  // device.
   Widget _languageRow(TextTheme text) {
     final current = Localizations.localeOf(context);
-    return Row(
-      children: [
-        for (final locale in AppLocalizations.supportedLocales) ...[
-          Expanded(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: SpotColors.pureWhite,
-                backgroundColor: locale.languageCode == current.languageCode
-                    ? SpotColors.electricViolet
-                    : null,
-                side: BorderSide(
-                  color: SpotColors.pureWhite.withValues(alpha: 0.3),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(SpotRadius.ctaQuiet),
-                ),
+    final selected = AppLocalizations.supportedLocales.firstWhere(
+      (l) => l.languageCode == current.languageCode,
+      orElse: () => AppLocalizations.supportedLocales.first,
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: SpotColors.surfaceDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: SpotColors.pureWhite.withValues(alpha: 0.3),
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Locale>(
+          value: selected,
+          isExpanded: true,
+          dropdownColor: SpotColors.surfaceDark,
+          icon: const Icon(Icons.expand_more, color: SpotColors.pureWhite),
+          style: text.bodyMedium,
+          items: [
+            for (final locale in AppLocalizations.supportedLocales)
+              DropdownMenuItem(
+                value: locale,
+                child: Text(languageLabel(locale)),
               ),
-              onPressed: () => setAppLocale(locale),
-              child: Text(languageLabel(locale), style: text.bodyMedium),
-            ),
-          ),
-          if (locale != AppLocalizations.supportedLocales.last)
-            const SizedBox(width: 8),
-        ],
-      ],
+          ],
+          onChanged: (locale) {
+            if (locale != null) setAppLocale(locale);
+          },
+        ),
+      ),
     );
   }
 

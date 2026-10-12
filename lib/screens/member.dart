@@ -1009,9 +1009,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     ];
     if (layers.isEmpty) return const SizedBox.shrink();
     var left = 0.0;
-    // The name sticker ends about 52 down the page: the first stamp's top
-    // third sits over it.
-    var top = 52 - layers.first.$2 / 3;
+    // The name sticker ends about 52 down the page. The first stamp only
+    // grazes its foot, 12 points at most: a third of a tall stamp, the SLAY
+    // pile alone, covered the name.
+    double top = 52 - math.min(layers.first.$2 / 3, 12.0);
     var height = 0.0;
     final children = <Widget>[];
     for (final (w, h) in layers) {
