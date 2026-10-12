@@ -953,6 +953,14 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         Positioned(left: 6, top: 0, child: _stickerPile(m)),
         // The location and the other photo, bottom left.
         Positioned(left: 0, bottom: 0, child: _bottomLeft(m, otherUrl)),
+        // The dare this spot answers, between the thumbnail and the rail.
+        if (!m.isFree)
+          Positioned(
+            left: otherUrl != null ? 130 : 0,
+            right: 74,
+            bottom: 14,
+            child: _dareLine(m),
+          ),
         // The rail, one column pinned bottom right.
         Positioned(right: 0, bottom: 0, child: _actionRail(m)),
       ],
@@ -961,7 +969,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
 
   // FREE SPOT, 1ST SPOT, TOP SPOT and the SLAY stamps overlap at the top
   // left, each new one a third over the one above it and a little to the
-  // right, so every one stays partly in view.
+  // right, so every one stays partly in view. Bottom to top: 1ST SPOT, TOP
+  // SPOT, SLAY, the later in the list drawn over the earlier.
   Widget _stickerPile(MemberSpot m) {
     final layers = <(Widget, double)>[
       if (m.isFree)
@@ -973,8 +982,14 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           ),
           34,
         ),
-      if (_slayCount > 0)
-        (SlayPile(count: _slayCount), SlayPile.height(_slayCount)),
+      if (m.isFirstSpot)
+        (
+          SpotSticker(
+            label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
+            color: SpotDistinctions.colorFor(SpotDistinction.firstSpot)!,
+          ),
+          34,
+        ),
       if (m.isTopSpot)
         (
           SpotSticker(
@@ -989,14 +1004,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           ),
           80,
         ),
-      if (m.isFirstSpot)
-        (
-          SpotSticker(
-            label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
-            color: SpotDistinctions.colorFor(SpotDistinction.firstSpot)!,
-          ),
-          34,
-        ),
+      if (_slayCount > 0)
+        (SlayPile(count: _slayCount), SlayPile.height(_slayCount)),
     ];
     if (layers.isEmpty) return const SizedBox.shrink();
     var left = 0.0;
@@ -1017,6 +1026,24 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       width: 190,
       height: height,
       child: Stack(clipBehavior: Clip.none, children: children),
+    );
+  }
+
+  // The dare, plain: the theme's body font in white, a soft shadow so it
+  // reads on any photo.
+  Widget _dareLine(MemberSpot m) {
+    final text = Theme.of(context).textTheme;
+    return Text(
+      m.promptText,
+      maxLines: 4,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.left,
+      style: text.bodyMedium?.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: SpotColors.textPrimary,
+        shadows: const [Shadow(color: Color(0xAA000000), blurRadius: 6)],
+      ),
     );
   }
 

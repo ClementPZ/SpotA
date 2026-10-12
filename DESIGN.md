@@ -693,8 +693,12 @@ Clement's calls after the first device test, branch `feature/spot-polish`.
 
 - **Comment bubbles are white**, mine told apart by a violet edge, dark text.
 - **TOP SPOT, 1ST SPOT and the SLAY stamps sit top right**, under the reactions
-  pill, piled on one another, each on the lower left of the one under it. SLAY
-  at the bottom, TOP SPOT over it, 1ST SPOT on top. **1ST SPOT is blue**,
+  pill, piled on one another, each on the lower left of the one under it. 12 Oct
+  call, spot page only: top LEFT, a third over the name sticker, **1ST SPOT at
+  the bottom, TOP SPOT over it, SLAY on top**, and the spot's dare as plain
+  white text between the selfy thumbnail and the rail (none on a free spot).
+  The crew page tile keeps the order below: SLAY at the bottom, TOP SPOT over
+  it, 1ST SPOT on top. **1ST SPOT is blue**,
   `SpotColors.bratBlue`, **a hex I picked** (3D8BFF, black text on it about 6:1),
   change it in one place.
 - **The sweep works on fire and love eyes too.** Climbing in order from the
