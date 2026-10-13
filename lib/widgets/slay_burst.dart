@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
+import '../slay_seen.dart';
 import '../theme.dart';
 
 // The slay explosion: one big wave of nail polish emoji thrown from the middle
@@ -14,10 +16,30 @@ import '../theme.dart';
 // full size, but they are small and the whole thing lasts a second.
 // Every copy is a plain Text moved by one clock, the fade is one Opacity for
 // the whole pile rather than one per copy.
+// Somebody slayed one of my spots since I last opened the app: the same
+// explosion, once, with who did it. Called by whichever screen the app lands
+// on, the crew page for a player who already spotted, Today for the rest.
+Future<void> playNewSlays(BuildContext context) async {
+  final names = await takeNewSlayers();
+  if (!context.mounted || names.isEmpty) return;
+  final l10n = AppLocalizations.of(context)!;
+  showSlayBurst(
+    context,
+    caption: names.length == 1
+        ? l10n.slayedYourSpot(
+            names.first.isEmpty ? l10n.commonAMate : names.first,
+          )
+        : l10n.slayedYourSpots(names.length),
+  );
+}
+
 void showSlayBurst(
   BuildContext context, {
   String emoji = '💅🏼',
   String? caption,
+  // The "+1" every fifth copy is, which belongs to a slay. The spotted
+  // moment throws the emoji alone.
+  bool plusOnes = true,
 }) {
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
@@ -25,6 +47,7 @@ void showSlayBurst(
     builder: (_) => _SlayBurst(
       emoji: emoji,
       caption: caption,
+      plusOnes: plusOnes,
       onDone: () => entry.remove(),
     ),
   );
@@ -51,9 +74,11 @@ class _SlayBurst extends StatefulWidget {
   const _SlayBurst({
     required this.emoji,
     required this.caption,
+    required this.plusOnes,
     required this.onDone,
   });
 
+  final bool plusOnes;
   final String emoji;
   final String? caption;
   final VoidCallback onDone;
@@ -128,7 +153,7 @@ class _SlayBurstState extends State<_SlayBurst>
                         angle: s.spin * t,
                         child: Transform.scale(
                           scale: 0.3 + 0.9 * t,
-                          child: s.plusOne
+                          child: s.plusOne && widget.plusOnes
                               ? _PlusOne(size: s.size)
                               : Text(
                                   widget.emoji,

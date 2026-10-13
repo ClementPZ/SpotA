@@ -14,6 +14,7 @@ import '../crew.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../prompt_text.dart';
+import '../share_card.dart';
 import '../theme.dart';
 import '../widgets/comment_overlay.dart';
 import '../widgets/slay_burst.dart';
@@ -820,31 +821,62 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
     if (ok == true) await _delete();
   }
 
-  // Opens the iOS share sheet with the photo on screen, spot or selfie, as a
-  // file: the sheet takes a path, and the photo only lives behind a signed
-  // URL. Own spots only, see _actionRail.
+  // Opens the iOS share sheet with the spot page as a story picture, see
+  // renderSpotCard. Own spots only, see _actionRail. Both photos are fetched
+  // here because they only live behind signed URLs, and the card is drawn
+  // from their bytes.
   Future<void> _share() async {
     if (_sharing) return;
     final m = widget.member;
-    final url = _showSelfie ? m.selfieUrl! : m.spotUrl;
+    final l10n = _l10n;
     final size = MediaQuery.sizeOf(context);
     setState(() => _sharing = true);
     try {
       final client = HttpClient();
-      final request = await client.getUrl(Uri.parse(url));
-      final response = await request.close();
-      if (response.statusCode != 200) {
-        throw HttpException('HTTP ${response.statusCode}');
+      Future<Uint8List> fetch(String url) async {
+        final request = await client.getUrl(Uri.parse(url));
+        final response = await request.close();
+        if (response.statusCode != 200) {
+          throw HttpException('HTTP ${response.statusCode}');
+        }
+        return consolidateHttpClientResponseBytes(response);
       }
-      final bytes = await consolidateHttpClientResponseBytes(response);
+
+      final bytes = await Future.wait([
+        fetch(m.spotUrl),
+        if (m.selfieUrl != null) fetch(m.selfieUrl!),
+      ]);
       client.close();
-      final file = File(
-        '${Directory.systemTemp.path}/spot-${m.id}-${_showSelfie ? 'selfie' : 'spot'}.jpg',
+      final file = await renderSpotCard(
+        spotBytes: bytes[0],
+        selfieBytes: bytes.length > 1 ? bytes[1] : null,
+        name: m.displayName,
+        dare: m.isFree ? '' : m.promptText,
+        kicker: 'Spotted',
+        foot: l10n.shareCardFoot,
+        stamps: [
+          if (m.isFree) (label: 'FREE SPOT', color: SpotColors.bratYellow),
+          if (m.isFirstSpot)
+            (
+              label: SpotDistinctions.labelFor(SpotDistinction.firstSpot)!,
+              color: SpotDistinctions.colorFor(SpotDistinction.firstSpot)!,
+            ),
+          if (m.isTopSpot)
+            (
+              label: SpotDistinctions.labelFor(SpotDistinction.topSpot)!,
+              color: SpotDistinctions.colorFor(SpotDistinction.topSpot)!,
+            ),
+          if (_slayCount > 0)
+            (
+              label: _slayCount > 1 ? 'SLAY x$_slayCount' : 'SLAY',
+              color: SpotColors.electricViolet,
+            ),
+        ],
       );
-      await file.writeAsBytes(bytes);
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
+          text: kShareLink,
           // Required on iPad, ignored on iPhone.
           sharePositionOrigin: Rect.fromLTWH(size.width / 2, size.height / 2, 1, 1),
         ),

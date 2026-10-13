@@ -22,6 +22,12 @@ const String supabasePublishableKey = String.fromEnvironment(
 // touch the dare, which is the one thing the day is supposed to be about.
 const int kFreeSpotsPerDay = 1;
 
+// The free spot comes back twice a day: at local midnight, and at this hour,
+// the evening notification. Spent before it, it is back at it. Spent after
+// it, back at midnight. Never more than kFreeSpotsPerDay at once, the count
+// is spots posted since the last of the two moments, so nothing accumulates.
+const int kFreeSpotRechargeHour = 19;
+
 // Favourites are off for the closed test. The album, the heart on a tile
 // and the heart on the member rail all disappear behind this one flag. The
 // screen, the table and the RLS policies are untouched, so flipping it back

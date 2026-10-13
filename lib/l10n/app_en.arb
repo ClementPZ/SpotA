@@ -19,27 +19,11 @@
     "description": "Stands in for the dare on a day of free spots alone."
   },
   "@_INVITATION": {},
-  "invitationHeader": "*Join* the crew",
-  "@invitationHeader": {
-    "description": "Marked title: what sits between asterisks is violet, the rest is white. Move the asterisks to keep the accent on the right word."
-  },
-  "invitationTitle": "*Type *your crew code",
-  "invitationCodeHint": "Crew code",
-  "invitationCodeHelp": "The code is in the invite whoever brought you here sent you.",
-  "invitationJoinCta": "Join crew",
   "@_REGISTER": {},
-  "registerHeaderJoin": "*Join* the crew",
-  "registerHeaderCreate": "*Create* the crew",
   "registerAgeTitle": "*I'm *older than\n16 yo",
   "registerAgeBody": "You must be at least 16 years old to use Spot a and join crews.",
-  "registerAgeConfirm": "I confirm",
   "registerPseudoHint": "Your pseudo",
   "registerPseudoHelp": "Your username, visible by your crew. No personal info needed.",
-  "registerSubmitJoin": "Join crew",
-  "registerSubmitCreate": "Create crew",
-  "registerSubmittingJoin": "Joining...",
-  "registerSubmittingCreate": "Creating...",
-  "registerInvalidCode": "Invalid invite code, check with your friends.",
   "registerGenericError": "Something went wrong, try again. ({error})",
   "@registerGenericError": {
     "placeholders": {
@@ -127,8 +111,6 @@
       }
     }
   },
-  "inviteEnterCta": "Add a friend with a code",
-  "inviteEnterHint": "Invite code",
   "crewWord": "crew",
   "memberActionReport": "Report",
   "memberReportTitle": "Report or block",
@@ -224,26 +206,13 @@
   "rulesLegendDelete": "Delete your post. Never anyone else's.",
   "rulesCta": "Got it",
   "@_TODAY": {},
-  "todayHeader": "*Today ...*",
   "todayCrewError": "Could not reach your crew.",
   "todayEmptyTitle": "Nothing to\nspot today",
   "todayEmptyBody": "Check back tomorrow.",
-  "todayCrewSpotted": "*{count}* of your crew already spotted it.",
-  "@todayCrewSpotted": {
-    "description": "The count is the accented part, violet and bold.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "todaySeeCrewSpots": "See crew spots",
   "todayDateLine": "Today · {date}",
   "todayProgressLocked": "{spotted} of {total} in your crew already spotted",
   "todayProgressDone": "{spotted} of {total} spotted",
   "todayLockedHint": "Same dare for everyone. Post your spot to see your crew's.",
-  "todayDone": "Mission done, together.",
-  "todayResets": "The dare changes at midnight.",
   "@todayDateLine": {
     "placeholders": {
       "date": {
@@ -291,32 +260,7 @@
       }
     }
   },
-  "captureSpotTitle": "*{lead}*{rest}",
-  "@captureSpotTitle": {
-    "description": "lead is the first word of the dare and rest the remainder, both from the database and never translated. Only the prefix is yours.",
-    "placeholders": {
-      "lead": {
-        "type": "String"
-      },
-      "rest": {
-        "type": "String"
-      }
-    }
-  },
   "captureSpotTitleFree": "*Spot ... *freestyle",
-  "captureSpottedTitle": "*Spotted!* *{lead}*{rest}",
-  "@captureSpottedTitle": {
-    "placeholders": {
-      "lead": {
-        "type": "String"
-      },
-      "rest": {
-        "type": "String"
-      }
-    }
-  },
-  "captureSpottedTitleFree": "*Spotted *freestyle",
-  "captureSelfieTitle": "*Spot ... *yourself",
   "captureSelfieDone": "*Spotted!*",
   "captureAddLocation": "Add location",
   "captureLocationDialogTitle": "Add a location",
@@ -363,7 +307,6 @@
   },
   "feedFavorites": "Favorites",
   "feedEmpty": "No spots yet.\nPull to refresh.",
-  "feedBackToToday": "Back to today",
   "feedInviteFriend": "Invite a friend",
   "feedFreeSpot": "Free spot ({used}/{cap})",
   "@feedFreeSpot": {
@@ -508,16 +451,7 @@
   "memberActionReactFingerHeart": "Love it",
   "memberSeeSelfie": "See the selfie",
   "memberSeeSpot": "See the spot",
-  "memberBackToSpot": "Back to the spot",
   "memberCommentAuthor": "Author",
-  "memberCommentCount": "{count, plural, =1{1 comment} other{{count} comments}}",
-  "@memberCommentCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "memberActionComments": "Comments",
   "@memberActionComments": {
     "description": "Rail action: opens the comment bubbles overlaid on the photo"
@@ -580,49 +514,15 @@
       }
     }
   },
-  "profileCrewLabel": "Your crew",
-  "profileCrewUnknown": "Unknown",
   "profileNudgeLabel": "Daily nudge",
   "profileNudgeMorning": "Today's dare is in.",
   "profileNudgeEvening": "A reminder, only if you have not spotted yet.",
-  "profileNudgeBody": "Two a day, at {morning} and {evening} if you have not spotted.",
-  "@profileNudgeBody": {
-    "description": "Subtitle of the reminder switch. It has to name both hours and say the second one is conditional, or a player who spots every morning reads the silence at 19h as a bug.",
-    "placeholders": {
-      "morning": {
-        "type": "String"
-      },
-      "evening": {
-        "type": "String"
-      }
-    }
-  },
   "profileReadRules": "Read the rules again",
   "profileDoneCta": "Got it",
   "@profileDoneCta": {
     "description": "Closes the profile. Same act as the rules CTA, not a Back."
   },
   "@_CREW_SWITCH": {},
-  "crewSwitchUnlockTitle": "Switch crew",
-  "@crewSwitchUnlockTitle": {
-    "description": "Behind a long press on the crew page header, then a local unlock code. Interface mask, not a permission, see config.dart."
-  },
-  "crewSwitchUnlockHint": "Unlock code",
-  "crewSwitchPick": "Crews joined on this phone",
-  "crewSwitchFailed": "Could not switch crew.",
-  "crewSwitchWrongCode": "Wrong unlock code.",
-  "crewSwitchGoCta": "Let's go",
-  "@crewSwitchGoCta": {
-    "description": "Validates the unlock code. English in all three languages, it is a brand phrase and not a system label."
-  },
-  "crewSwitchJoinCta": "Join",
-  "@crewSwitchJoinCta": {
-    "description": "Joins a crew by its invite code, second dialog. English in all three languages, see crewSwitchGoCta."
-  },
-  "crewSwitchJoinAnother": "Join another crew",
-  "@crewSwitchJoinAnother": {
-    "description": "Title of the second dialog, which takes the first one's place when this phone has joined only one crew."
-  },
   "@_NOTIFICATIONS": {},
   "notificationEveningBody": "Still time. {dare}",
   "@notificationEveningBody": {

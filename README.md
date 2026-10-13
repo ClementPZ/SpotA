@@ -315,5 +315,5 @@ Agent tooling, same lesson:
 | `supabase/seed/` | Demo crew and the daily dares, hand-pasted, never through the CLI |
 | `scripts/archive_and_purge.py` | Backs the base up and empties it, run by Clement only |
 
-`lib/screens/community.dart` and `lib/screens/smoke_test.dart` are **orphans**,
-nothing imports them. Kept, not deleted, and not worth exploring.
+`scripts/delete_player.py` deletes one player and their files, dry run by
+default, run by Clement only.

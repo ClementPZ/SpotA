@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -168,6 +169,277 @@ Future<File> renderDareCard({
   if (bytes == null) throw StateError('share card did not encode');
   final file = File(
     '${Directory.systemTemp.path}/spot-a-dare-${math.Random().nextInt(1 << 30)}.png',
+  );
+  return file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+}
+
+// One stamp on the spot card: its words and its colour, the same pair the
+// spot page draws as a sticker.
+typedef ShareStamp = ({String label, Color color});
+
+// The picture sent with "share" on one of my own spots: the spot page, drawn
+// for a story. The spot photo as a tilted sticker, my name on a lime sticker
+// over its corner, the stamps it earned on the other corner, the selfie in a
+// circle on the foot of the photo, the dare on its lime mission card under it
+// and the app's line at the bottom. Same hand as renderDareCard, so a card
+// from either reads as the same app.
+//
+// The photos come in as bytes, already downloaded: this draws, it never goes
+// to the network. `dare` is empty for a free spot, which has none.
+Future<File> renderSpotCard({
+  required Uint8List spotBytes,
+  Uint8List? selfieBytes,
+  required String name,
+  required String dare,
+  required String kicker,
+  required String foot,
+  List<ShareStamp> stamps = const [],
+  // Only a test passes this, see renderDareCard.
+  TextStyle? font,
+}) async {
+  final anton = font ?? GoogleFonts.anton();
+  if (font == null) await GoogleFonts.pendingFonts([anton]);
+
+  Future<ui.Image> decode(Uint8List b) async {
+    final codec = await ui.instantiateImageCodec(b);
+    final frame = await codec.getNextFrame();
+    codec.dispose();
+    return frame.image;
+  }
+
+  final spot = await decode(spotBytes);
+  final selfie = selfieBytes == null ? null : await decode(selfieBytes);
+
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, _w, _h));
+
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, _w, _h),
+    Paint()..color = SpotColors.background,
+  );
+  canvas.drawCircle(
+    const Offset(980, 300),
+    380,
+    Paint()..color = SpotColors.electricViolet,
+  );
+  canvas.drawCircle(
+    const Offset(60, 1500),
+    440,
+    Paint()..color = SpotColors.pink,
+  );
+
+  TextPainter lay(String text, double size, double width, int lines,
+      {Color color = SpotColors.stickerBlack, double spacing = 0}) {
+    return TextPainter(
+      text: TextSpan(
+        text: text,
+        style: anton.copyWith(
+          fontSize: size,
+          height: 1.05,
+          letterSpacing: spacing,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: lines,
+      ellipsis: '…',
+    )..layout(maxWidth: width);
+  }
+
+  void tilted(double angle, Offset at, void Function() draw) {
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(angle);
+    draw();
+    canvas.restore();
+  }
+
+  void shadowed(RRect rr) {
+    canvas.drawRRect(
+      rr.shift(const Offset(0, 14)),
+      Paint()..color = const Color(0x66000000),
+    );
+  }
+
+  void outline(RRect rr) {
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..color = SpotColors.stickerBlack,
+    );
+  }
+
+  void sticker(Rect r, Color fill, double radius) {
+    final rr = RRect.fromRectAndRadius(r, Radius.circular(radius));
+    shadowed(rr);
+    canvas.drawRRect(rr, Paint()..color = fill);
+    outline(rr);
+  }
+
+  // A photo, cropped to fill the rectangle, the way the app shows it.
+  void photo(ui.Image img, RRect rr) {
+    final src = Size(img.width.toDouble(), img.height.toDouble());
+    final dst = rr.outerRect;
+    final scale = math.max(dst.width / src.width, dst.height / src.height);
+    final w = dst.width / scale;
+    final h = dst.height / scale;
+    final from = Rect.fromLTWH((src.width - w) / 2, (src.height - h) / 2, w, h);
+    shadowed(rr);
+    canvas.save();
+    canvas.clipRRect(rr);
+    canvas.drawImageRect(img, from, dst, Paint()..filterQuality = FilterQuality.high);
+    canvas.restore();
+    outline(rr);
+  }
+
+  void pill(TextPainter t, Offset centre, Color fill) {
+    final r = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: centre,
+        width: t.width + 80,
+        height: t.height + 36,
+      ),
+      const Radius.circular(60),
+    );
+    canvas.drawRRect(r, Paint()..color = fill);
+    t.paint(canvas, Offset(centre.dx - t.width / 2, centre.dy - t.height / 2));
+  }
+
+  // The kicker, pink on a black pill, as on the dare card.
+  pill(
+    lay(kicker.toUpperCase(), 54, 800, 1,
+        color: SpotColors.pink, spacing: 6),
+    const Offset(_w / 2, 140),
+    SpotColors.stickerBlack,
+  );
+
+  // The spot.
+  const photoW = 880.0;
+  const photoH = 1060.0;
+  const photoCentre = Offset(_w / 2, 760);
+  tilted(-0.03, photoCentre, () {
+    photo(
+      spot,
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: photoW, height: photoH),
+        const Radius.circular(48),
+      ),
+    );
+  });
+
+  // The name, lime, over the top left corner of the photo.
+  final n = lay(name.toUpperCase(), 78, 640, 1);
+  tilted(-0.07, const Offset(330, 250), () {
+    sticker(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: n.width + 80,
+        height: n.height + 44,
+      ),
+      SpotColors.bratLime,
+      30,
+    );
+    n.paint(canvas, Offset(-n.width / 2, -n.height / 2));
+  });
+
+  // The stamps, down the top right corner, each a little over the last.
+  var sy = 330.0;
+  var angle = 0.12;
+  for (final s in stamps.take(4)) {
+    final t = lay(s.label.toUpperCase(), 56, 400, 1);
+    // Right edge pinned near the photo's, whatever the label's width.
+    tilted(angle, Offset(990 - (t.width + 64) / 2, sy), () {
+      sticker(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: t.width + 64,
+          height: t.height + 36,
+        ),
+        s.color,
+        24,
+      );
+      t.paint(canvas, Offset(-t.width / 2, -t.height / 2));
+    });
+    sy += 120;
+    angle = -angle * 0.8;
+  }
+
+  // The selfie, a circle on the foot of the photo, left.
+  if (selfie != null) {
+    const d = 330.0;
+    const c = Offset(240, 1190);
+    shadowed(RRect.fromRectAndRadius(
+      Rect.fromCircle(center: c, radius: d / 2),
+      const Radius.circular(d / 2),
+    ));
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: d / 2)));
+    final scale = math.max(d / selfie.width, d / selfie.height);
+    final w = d / scale;
+    final h = d / scale;
+    canvas.drawImageRect(
+      selfie,
+      Rect.fromLTWH((selfie.width - w) / 2, (selfie.height - h) / 2, w, h),
+      Rect.fromCircle(center: c, radius: d / 2),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    canvas.restore();
+    canvas.drawCircle(
+      c,
+      d / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 12
+        ..color = SpotColors.bratLime,
+    );
+    canvas.drawCircle(
+      c,
+      d / 2 + 6,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = SpotColors.stickerBlack,
+    );
+  }
+
+  // The dare, on its lime mission card, shrunk until it fits three lines.
+  if (dare.isNotEmpty) {
+    const cardW = 860.0;
+    const pad = 44.0;
+    var size = 76.0;
+    var d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3);
+    while (d.height > 260 && size > 40) {
+      size -= 4;
+      d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3);
+    }
+    tilted(0.03, const Offset(_w / 2, 1560), () {
+      final r = Rect.fromCenter(
+        center: Offset.zero,
+        width: cardW,
+        height: d.height + 2 * pad,
+      );
+      sticker(r, SpotColors.bratLime, 48);
+      d.paint(canvas, Offset(r.left + pad, r.top + pad));
+    });
+  }
+
+  pill(
+    lay(foot.toUpperCase(), 46, _w - 120, 1,
+        color: SpotColors.pureWhite, spacing: 5),
+    const Offset(_w / 2, _h - 130),
+    SpotColors.stickerBlack,
+  );
+
+  spot.dispose();
+  selfie?.dispose();
+  final image = await recorder.endRecording().toImage(_w.toInt(), _h.toInt());
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  if (bytes == null) throw StateError('share card did not encode');
+  final file = File(
+    '${Directory.systemTemp.path}/spot-a-spot-${math.Random().nextInt(1 << 30)}.png',
   );
   return file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
 }

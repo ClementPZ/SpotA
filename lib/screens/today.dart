@@ -3,13 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../invite.dart';
 import '../invite_flow.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
-import '../slay_seen.dart';
 import '../theme.dart';
 import '../widgets/slay_burst.dart';
 import '../widgets/today_bar.dart';
@@ -17,17 +15,19 @@ import 'capture.dart';
 import 'feed.dart';
 import 'profile.dart';
 import 'rules.dart';
+import 'spotted.dart';
 
-// Today screen: the prompt of the day plus where the player stands.
-// Not spotted yet, the CTA sends them to capture. Already spotted, the crew
-// feed unlocks. That gate is enforced app-side only, see RLS 0002.
+// Today screen: the dare of the day, for a player who has not spotted it yet.
+// The CTA sends them to capture, and posting replaces this screen with the
+// crew page. A player who already spotted never sees it: the crew page is the
+// home of the app. The gate is enforced app-side only, see RLS 0002.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, this.autoOpenFeed = false});
 
   // Set by the splash on a cold start. A player who already posted today
-  // has nothing left to answer here, so the crew page is where they belong.
-  // Today still mounts UNDERNEATH rather than being skipped, which is what
-  // keeps the crew page's "Back to today" from popping into nothing.
+  // has nothing left to answer here, so the crew page REPLACES this screen
+  // once the load says so. Nothing sits underneath it, there is no way back
+  // to Today.
   final bool autoOpenFeed;
 
   @override
@@ -41,7 +41,6 @@ class _TodayScreenState extends State<TodayScreen> {
   // True once the player row has been read. A failed read is a network
   // problem, not a player with no account, so the CTA offers a retry.
   bool _playerReady = false;
-  bool _crewWoken = false; // the wake up button was tapped today
   // Signed URLs of OTHER crew members' photos for today's prompt, shown
   // blurred. This is the whole lever: seeing shapes you want to unlock
   // before you have posted is the point. Arbitration 4, V2.md: blurring
@@ -53,35 +52,15 @@ class _TodayScreenState extends State<TodayScreen> {
   int? _crewSize;
   // My pseudo, for the first letter on the profile circle.
   String? _pseudo;
-  // autoOpenFeed fires once and only once. _openFeed() calls _load() again
-  // on the way back, so without this flag closing the crew page would just
-  // reopen it.
+  // autoOpenFeed fires once and only once.
   bool _autoOpened = false;
+  // The slay explosion plays once per visit, not once per reload.
+  bool _slaysPlayed = false;
 
   @override
   void initState() {
     super.initState();
     _load();
-    crewWokenToday().then((v) {
-      if (mounted && v) setState(() => _crewWoken = true);
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _playNewSlays());
-  }
-
-  // Somebody slayed one of my spots since I last opened the app: the same
-  // explosion, once, with who did it.
-  Future<void> _playNewSlays() async {
-    final names = await takeNewSlayers();
-    if (!mounted || names.isEmpty) return;
-    final l10n = AppLocalizations.of(context)!;
-    showSlayBurst(
-      context,
-      caption: names.length == 1
-          ? l10n.slayedYourSpot(
-              names.first.isEmpty ? l10n.commonAMate : names.first,
-            )
-          : l10n.slayedYourSpots(names.length),
-    );
   }
 
   Future<void> _load() async {
@@ -194,20 +173,31 @@ class _TodayScreenState extends State<TodayScreen> {
       final added = await offerPendingInvite(Navigator.of(context));
       if (added && mounted) await _load();
     }
+    if (!mounted) return;
     if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
       _autoOpened = true;
-      if (!mounted) return;
-      await _openFeed();
+      _openFeed();
+      return;
+    }
+    if (!_slaysPlayed) {
+      _slaysPlayed = true;
+      await playNewSlays(context);
     }
   }
 
-  Future<void> _openFeed() async {
+  // Replaces Today rather than stacking on it: the crew page is the home of
+  // the app, so it has no Today to go back to. The slay explosion for a spot
+  // slayed since the last visit plays there, see the crew page's initState.
+  void _openFeed({bool celebrate = false}) {
     final prompt = _prompt;
     if (prompt == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CommunityFeedScreen(prompt: prompt)),
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => celebrate
+            ? SpottedScreen(prompt: prompt)
+            : CommunityFeedScreen(prompt: prompt),
+      ),
     );
-    await _load();
   }
 
   Future<void> _openProfile() async {
@@ -251,11 +241,13 @@ class _TodayScreenState extends State<TodayScreen> {
         builder: (_) => CaptureScreen(prompt: prompt),
       ),
     );
-    // Reload so the CTA flips between spotting and viewing the crew.
-    await _load();
     // The payoff: posting is what unlocks the crew, so open it rather than
     // asking for one more tap.
-    if (posted == true && mounted) await _openFeed();
+    if (posted == true && mounted) {
+      _openFeed(celebrate: true);
+      return;
+    }
+    await _load();
   }
 
   // The crew as a row of circles, one per player. Before I post, each player
@@ -360,51 +352,6 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  // Once I have posted: the dare, small, behind a lime check.
-  Widget _doneCard(String dare, TextTheme text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: SpotColors.surfaceDark,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: SpotColors.pureWhite.withValues(alpha: 0.1),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 26,
-            height: 26,
-            decoration: const BoxDecoration(
-              color: SpotColors.bratLime,
-              shape: BoxShape.circle,
-              border: Border.fromBorderSide(
-                BorderSide(color: SpotColors.stickerBlack, width: 2),
-              ),
-            ),
-            child: const Icon(
-              Icons.check,
-              size: 14,
-              color: SpotColors.stickerBlack,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              dare.toUpperCase(),
-              style: text.titleMedium?.copyWith(
-                fontSize: 17,
-                height: 1.1,
-                color: SpotColors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -436,71 +383,6 @@ class _TodayScreenState extends State<TodayScreen> {
               variant: SpotButtonVariant.outlined,
               onPressed: _load,
             ),
-          ],
-        ),
-      );
-    } else if (_spotted) {
-      // Played: the dare as a compact card, the crew's padlocks open, and
-      // the way into their spots. The canvas draws the photo grid here too,
-      // the crew page owns it, Clement's call 9 Oct.
-      body = Expanded(
-        child: Column(
-          crossAxisAlignment: .start,
-          children: [
-            _doneCard(dare, text),
-            const SizedBox(height: 20),
-            _crewProgress(text, l10n),
-            const SizedBox(height: 14),
-            Text(
-              l10n.todayDone,
-              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const Spacer(),
-            Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: SpotColors.pink,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.todayResets,
-                  style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // First spotter only, as on the crew page: once somebody else
-            // has posted the crew is awake and the card has nothing to ask.
-            if (_crewPhotoUrls.isEmpty && !_crewWoken) ...[
-              SpotButton(
-                label: l10n.feedPanelFirstCta,
-                emphasis: SpotEmphasis.secondary,
-                variant: SpotButtonVariant.outlined,
-                onPressed: () {
-                  setState(() => _crewWoken = true);
-                  markCrewWoken();
-                  shareDareCard(
-                    l10n: l10n,
-                    groupName: l10n.crewWord,
-                    promptText: promptText(_prompt),
-                    // Required on iPad, ignored on iPhone.
-                    origin: Rect.fromLTWH(
-                      MediaQuery.sizeOf(context).width / 2,
-                      MediaQuery.sizeOf(context).height / 2,
-                      1,
-                      1,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
-            SpotButton(label: l10n.todaySeeCrewSpots, onPressed: _openFeed),
           ],
         ),
       );
@@ -544,6 +426,16 @@ class _TodayScreenState extends State<TodayScreen> {
       );
     }
 
+    // Cold start: nothing of Today is drawn while the load decides whether it
+    // stays. A player who already spotted goes straight to the crew page, and
+    // would otherwise see this screen flash by.
+    if (widget.autoOpenFeed && _loading && !_autoOpened && !_slaysPlayed) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(color: SpotColors.electricViolet),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: Padding(

@@ -69,10 +69,12 @@ a decision before the app reaches external testers.
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the
   front camera flips to you, then review and share. Geotag optional.
-- **Crew page**: the feed, grouped by day. A long press on the crew name opens
-  the switcher, behind a one-time unlock code. It lists what THIS DEVICE has
-  joined, the base carrying no join history, and it masks an interface rather
-  than granting anything, `kCrewSwitchUnlockCode` in config.dart.
+- **Crew page**: the feed, grouped by day, and the home of the app (13 Oct).
+  A player who already spotted today lands on it straight after the opening,
+  one who has not sees the dare first, spots, gets the SPOTTED moment (the
+  word and a hundred of the day's emoji) and then lands on it. There is no
+  Today to go back to. Under the feed, Invite a friend (secondary) and the
+  free spot (tertiary).
 - **Member page**: one photo full screen, the other inset, a tap swaps them.
   The selfy view turns the whole screen lime while the spot view stays violet,
   so the screen takes the colour of whatever it is showing.
@@ -100,8 +102,9 @@ preference. That last one is what favourites are for.
 - **Free spot**: a capture outside today's prompt. Excluded from every
   distinction, since without a prompt there is no contest to win. **One a
   day.** The button carries the allowance, "Free spot (0/1)", then a real
-  countdown once spent. The reset is local midnight, so a flat "24 hours"
-  would be wrong for anyone who did not spend their last one at midnight.
+  countdown once spent. It comes back at 19:00 and at local midnight
+  (`kFreeSpotRechargeHour`), never more than one at a time: spent before 19:00
+  it is back at 19:00, spent after it, back at midnight.
 - **The crew counter on Today**: how many crew members are already in on
   today's prompt, hidden at zero. It reads BEFORE you post, which is the
   point, and it is the lever the whole test is meant to measure. It does make

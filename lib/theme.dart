@@ -20,8 +20,10 @@ enum SpotIntent { spot, self, system }
 // - primary   -> Brat Lime: the one action the page exists for. At most
 //                one per screen.
 // - secondary -> white outline: the alternative offered next to it.
+// - tertiary  -> Electric Violet, quiet: the side offer under the secondary
+//                (the free spot).
 // - system    -> Pure White: CTAs outside the product (Back, Retry).
-enum SpotEmphasis { primary, secondary, system }
+enum SpotEmphasis { primary, secondary, tertiary, system }
 
 abstract final class SpotColors {
   // Brand palette
@@ -73,6 +75,7 @@ abstract final class SpotColors {
   static Color forEmphasis(SpotEmphasis emphasis) => switch (emphasis) {
         SpotEmphasis.primary => bratLime,
         SpotEmphasis.secondary => pureWhite,
+        SpotEmphasis.tertiary => electricViolet,
         SpotEmphasis.system => pureWhite,
       };
 }
@@ -350,10 +353,14 @@ class SpotButton extends StatelessWidget {
     } else if (quiet) {
       button = TextButton(
         style: TextButton.styleFrom(
-          foregroundColor: SpotColors.textPrimary,
+          foregroundColor: emphasis == SpotEmphasis.tertiary
+              ? SpotColors.electricViolet
+              : SpotColors.textPrimary,
           disabledForegroundColor: SpotColors.textLabel,
           side: BorderSide(
-            color: SpotColors.pureWhite.withValues(alpha: 0.3),
+            color: emphasis == SpotEmphasis.tertiary
+                ? SpotColors.electricViolet.withValues(alpha: 0.5)
+                : SpotColors.pureWhite.withValues(alpha: 0.3),
           ),
           shape: shape,
           padding: padding,

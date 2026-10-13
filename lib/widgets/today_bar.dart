@@ -15,7 +15,7 @@ import 'screen_nav.dart';
 //
 // The crew page reuses it with a title beside the logo, the crew's name over
 // a small count, and without the language pill, which does not fit beside a
-// title: the language stays one screen back, on Today.
+// title: the language lives on the profile.
 class TodayBar extends StatelessWidget {
   const TodayBar({
     super.key,
@@ -25,7 +25,6 @@ class TodayBar extends StatelessWidget {
     this.title,
     this.subtitle,
     this.showLanguage = true,
-    this.onTitleLongPress,
   });
 
   // First letter of the pseudo, null until it loads.
@@ -36,8 +35,6 @@ class TodayBar extends StatelessWidget {
   final String? title;
   final String? subtitle;
   final bool showLanguage;
-  // The crew switcher's hidden door, on the logo and the title together.
-  final VoidCallback? onTitleLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +45,6 @@ class TodayBar extends StatelessWidget {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onLongPress: onTitleLongPress,
             child: Row(
               children: [
                 const LogoSticker(),

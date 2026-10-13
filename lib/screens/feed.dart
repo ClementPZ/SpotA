@@ -3,14 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../invite.dart';
-import '../invite_flow.dart';
-import '../pending_invite.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../prompt_text.dart';
 import '../rankings.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import '../widgets/slay_burst.dart';
 import '../widgets/spot_tile.dart';
 import '../widgets/today_bar.dart';
 import 'capture.dart';
@@ -85,6 +84,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     firstPanelClosedToday().then((v) {
       if (mounted && v) setState(() => _panelClosed = true);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => playNewSlays(context));
   }
 
   @override
@@ -219,14 +219,35 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     return _l10n.feedCrewCount(spotted, total);
   }
 
-  // How many free spots I have taken today. A free spot is one with no
-  // prompt, and the day runs from local midnight, the same boundary Today
-  // keys its prompt on. Asked as its own query rather than deduced from the
+  // Where the current free spot window opens: the latest of local midnight
+  // and kFreeSpotRechargeHour that is not in the future. A free spot posted
+  // before it no longer counts, which is the recharge.
+  DateTime get _freeSpotWindowStart {
+    final now = DateTime.now();
+    final evening =
+        DateTime(now.year, now.month, now.day, kFreeSpotRechargeHour);
+    return now.isBefore(evening)
+        ? DateTime(now.year, now.month, now.day)
+        : evening;
+  }
+
+  // The next recharge: the evening hour if it has not come yet, else the
+  // coming midnight.
+  DateTime get _freeSpotNextRecharge {
+    final now = DateTime.now();
+    final evening =
+        DateTime(now.year, now.month, now.day, kFreeSpotRechargeHour);
+    return now.isBefore(evening)
+        ? evening
+        : DateTime(now.year, now.month, now.day + 1);
+  }
+
+  // How many free spots I have taken in the current window. A free spot is
+  // one with no prompt. Asked as its own query rather than deduced from the
   // loaded page: the page holds the whole crew's spots and a busy day could
   // push mine past its end, which would hand out extra ones.
   Future<int> _fetchFreeSpotsUsed() async {
-    final now = DateTime.now();
-    final since = DateTime(now.year, now.month, now.day).toUtc();
+    final since = _freeSpotWindowStart.toUtc();
     final rows = await supabase
         .from('spots')
         .select('id')
@@ -237,9 +258,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // The allowance while it lasts, then how long until it comes back. A real
-  // countdown rather than a flat "24 hours": the cap resets at local
-  // midnight, so "24 hours" would be wrong for everyone who did not spend
-  // their last one at midnight exactly.
+  // countdown rather than a flat "24 hours", to the next recharge.
   // Read through a getter rather than captured up front: several builders
   // below run after an await, and State.context stays valid while mounted.
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
@@ -248,8 +267,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     if (_freeSpotsUsed < kFreeSpotsPerDay) {
       return _l10n.feedFreeSpot(_freeSpotsUsed, kFreeSpotsPerDay);
     }
-    final now = DateTime.now();
-    final left = DateTime(now.year, now.month, now.day + 1).difference(now);
+    final left = _freeSpotNextRecharge.difference(DateTime.now());
     // Two messages rather than one with a unit glued on: 'h' and 'min' are
     // not the same abbreviations in every language.
     return left.inHours >= 1
@@ -461,54 +479,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     await _refresh();
   }
 
-  // A friend's invite by hand, behind a long press on the header: the way in
-  // when a link did not open the app, or was read out loud. It takes the code
-  // or the whole link, stores it, and offers it through the same sheet a link
-  // does, so a typed code and an opened one cannot behave differently.
-  Future<void> _askFriendCode() async {
-    final controller = TextEditingController();
-    final raw = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: SpotColors.surfaceDark,
-        title: Text(_l10n.inviteEnterCta,
-            style: Theme.of(ctx).textTheme.bodyMedium),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          autocorrect: false,
-          textCapitalization: TextCapitalization.characters,
-          style: Theme.of(ctx).textTheme.bodyMedium,
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
-          decoration: spotInputDecoration(ctx, hint: _l10n.inviteEnterHint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(_l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: Text(_l10n.authConfirm),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    final code = inviteCodeFrom(raw ?? '');
-    if (!mounted) return;
-    if (code == null) {
-      if ((raw ?? '').trim().isNotEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_l10n.inviteInvalid)));
-      }
-      return;
-    }
-    await savePendingInvite(code);
-    if (!mounted) return;
-    if (await offerPendingInvite(Navigator.of(context))) await _refresh();
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -524,12 +494,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             crossAxisAlignment: .start,
             children: [
               // The Mix 3 top bar: logo, the crew's name over today's count,
-              // then rules and profile. The long press on the logo and the
-              // title is the crew switcher's only entry point: there is
-              // nothing to advertise, and a tester who has not been told is
-              // meant to go their whole test without meeting it.
-              // The language pill is not here, it does not fit beside a
-              // title. It stays on Today, one screen back.
+              // then rules and profile. The language pill is not here, it
+              // does not fit beside a title. The switch lives on the profile.
               TodayBar(
                 initial: _displayName,
                 onRules: _openRules,
@@ -537,7 +503,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 title: l10n.feedHeader.replaceAll('*', ''),
                 subtitle: _crewCount,
                 showLanguage: false,
-                onTitleLongPress: _askFriendCode,
               ),
               const SizedBox(height: 18),
               // Favourites album. Private bookmarks, so lime for self. Off
@@ -657,31 +622,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   ),
                 ),
               const SizedBox(height: 4),
-              // Two plain links under it: back to today's dare on the left,
-              // the free spot on the right (capped at kFreeSpotsPerDay, see
-              // config). Until the count has been read the right link offers
+              const SizedBox(height: 8),
+              // The free spot, tertiary violet, under the invite. Capped at
+              // kFreeSpotsPerDay, and it comes back at 19h or midnight, see
+              // _freeSpotWindowStart. Until the count has been read it offers
               // nothing: a failed load turns it into a retry, never a free
               // spot.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l10n.feedBackToToday),
-                  ),
-                  TextButton(
-                    onPressed: !_freeSpotsKnown
-                        ? (_loading ? null : _refresh)
-                        : (_freeSpotsUsed >= kFreeSpotsPerDay
-                            ? null
-                            : _freeSpot),
-                    child: Text(
-                      _freeSpotsKnown
-                          ? _freeSpotLabel
-                          : (_loading ? '...' : l10n.commonRetry),
-                    ),
-                  ),
-                ],
+              SpotButton(
+                label: _freeSpotsKnown
+                    ? _freeSpotLabel
+                    : (_loading ? '...' : l10n.commonRetry),
+                emphasis: SpotEmphasis.tertiary,
+                variant: SpotButtonVariant.text,
+                onPressed: !_freeSpotsKnown
+                    ? (_loading ? null : _refresh)
+                    : (_freeSpotsUsed >= kFreeSpotsPerDay ? null : _freeSpot),
               ),
             ],
           ),

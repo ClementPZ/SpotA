@@ -75,9 +75,8 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 - **The top bar is Today's**, [today_bar.dart](lib/widgets/today_bar.dart),
   with the crew's name over "4 of 12", who answered today's dare out of the
   crew. Rules and profile ride it as round icons. **The language switcher is
-  not on this page any more**, it does not fit beside a title, it stays on
-  Today. The long press that opens the crew switcher is on the logo and the
-  title.
+  not on this page any more**, it does not fit beside a title, it lives on
+  the profile. The long press on the logo and title is gone (13 Oct).
 - **A grid two cards wide**, Clement's call of 9 Oct night, **reversing** the
   one card per row of the first Mix 3 pass. An odd last card leaves its right
   half empty. A card is the target in a black
@@ -124,10 +123,12 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   is the outermost widget now, [member.dart](lib/screens/member.dart).
 - **Share is a rail button on my own spot**, Clement's call of 10 Oct: an
   iOS share icon between More and react that opens the **standard iOS share
-  sheet** with the photo on screen, spot or selfie, as a JPEG file. Own spots
-  only, since a spot photo belongs to the crew and a player sends out their
-  own. This is a plain photo share, **not the drawn share card**, which stays
-  unbuilt: no board draws it and the photo carries no dare or frame yet.
+  sheet**. Own spots only, since a spot photo belongs to the crew and a player
+  sends out their own. **Since 13 Oct it sends the spot page drawn as a story
+  picture**, `renderSpotCard` in [share_card.dart](lib/share_card.dart): the
+  spot as a tilted sticker, the name on lime, the stamps on its other corner,
+  the selfie as a circle, the dare on its lime card, the app's line at the
+  foot, with the page link as the message. Untried on a device.
 - **The rail has real sizes and one centre line**: react 70, thread 58, close
   and More 44, each padded so its icon sits on the 70 wide column's centre,
   open or closed. **The selfie thumbnail has a violet edge**, 4 wide, the black
@@ -392,8 +393,8 @@ regenerated from one 1024 render, RGB, no alpha. **The opening now ends on that
 same sticker** over the app's dark ground, with the word "Spot" above it in
 white: the lime screen shrinks into the sticker's own lime dot, which bounces,
 rings and throws the five emoji. The old black "a" with the lime pin is gone
-from the icon and the opening, [pin_path.dart](lib/pin_path.dart) is now
-unused and left in place. **The emoji thrown out are fanned with the heart
+from the icon and the opening, `pin_path.dart` was unused and is deleted
+(13 Oct). **The emoji thrown out are fanned with the heart
 eyes in the middle**, the one that flies highest. The text below is the
 history of the first reveal.
 
@@ -410,7 +411,7 @@ mark blown up past the screen edges, then shrinks and travels from the centre
 into its place in the icon over one second, uncovering the finished page. The
 page below is composed on the first frame and never moves, nothing crossfades.
 
-- [pin_path.dart](lib/pin_path.dart) carries the droplet outline lifted from
+- `pin_path.dart` (deleted 13 Oct) carried the droplet outline lifted from
   `spot_a_icon.svg`, **without the small counter inside the head**: that
   counter is a hole, and a hole big enough to cover a phone shows the page
   through it. The painted pin is never taken away either, so the counter is
@@ -463,11 +464,8 @@ later by shrinking rather than striping. **All three are white**, tried in lime
 and overruled on the device: at 13 points an accent up there fights the title
 it sits beside, and none of the three is what its screen is for.
 
-**The crew page header answers a long press**, 22 Aug, and shows nothing to
-say so. It opens the crew switcher behind a local unlock code, an interface
-mask for Clement rather than a feature, HANDOFF.md. Deliberately not a
-control: anything visible up there would be a third entry on a line that
-already turned two labels into icons to fit.
+**The crew page header no longer answers a long press** (13 Oct). It opened
+the crew switcher, then the manual friend code, both gone.
 
 **What the unlock opens depends on what the phone holds**, 24 Aug. One field,
 one CTA, "Let's go". Then a phone that has joined **one crew** gets a second
@@ -502,7 +500,7 @@ itself, callers pass the label as written. The quiet CTA keeps sentence case.
 
 ## One round button, two screens
 
-`RoundAction` in [round_action.dart](lib/widgets/round_action.dart), 23 Aug.
+`RoundAction` in `round_action.dart` (23 Aug, unused and deleted 13 Oct).
 The spot page rail was rounded squares and capture ended in full-width CTAs;
 the mockups of that day made both a circle, so it is one widget rather than
 two that resemble each other until somebody edits one.
