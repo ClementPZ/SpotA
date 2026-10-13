@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -121,13 +122,16 @@ class _TodayScreenState extends State<TodayScreen> {
         } catch (e) {
           debugPrint('[today] crew size failed: $e');
         }
+        // limit(1), not maybeSingle: a player holding two rows for one dare
+        // (a merged old account) made maybeSingle throw, which read as "not
+        // spotted" and sent a player who had posted back to the dare.
         final spot = await supabase
             .from('spots')
             .select('id')
             .eq('player_id', uid)
             .eq('prompt_id', prompt['id'] as String)
-            .maybeSingle();
-        spotted = spot != null;
+            .limit(1);
+        spotted = spot.isNotEmpty;
         // One photo per OTHER player on today's prompt, me excluded. RLS
         // scopes the read to my own crew, so there is no group filter to
         // pass, and the gate on seeing them clearly stays app-side: today's
@@ -152,6 +156,17 @@ class _TodayScreenState extends State<TodayScreen> {
       }
     }
     if (!mounted) return;
+    // A player who already spotted never sees Today: the crew page replaces
+    // it at once, before anything is drawn and before the slower steps below
+    // (the reminders, a held invite), which the crew page picks up itself.
+    // Drawing Today first and leaving after those awaits was the bounce.
+    if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
+      _autoOpened = true;
+      _prompt = prompt;
+      unawaited(syncReminders(prompts: week, spottedToday: true));
+      _openFeed(instant: true);
+      return;
+    }
     setState(() {
       _prompt = prompt;
       _playerReady = playerReady;
@@ -174,11 +189,6 @@ class _TodayScreenState extends State<TodayScreen> {
       if (added && mounted) await _load();
     }
     if (!mounted) return;
-    if (widget.autoOpenFeed && !_autoOpened && spotted && prompt != null) {
-      _autoOpened = true;
-      _openFeed();
-      return;
-    }
     if (!_slaysPlayed) {
       _slaysPlayed = true;
       await playNewSlays(context);
@@ -188,15 +198,23 @@ class _TodayScreenState extends State<TodayScreen> {
   // Replaces Today rather than stacking on it: the crew page is the home of
   // the app, so it has no Today to go back to. The slay explosion for a spot
   // slayed since the last visit plays there, see the crew page's initState.
-  void _openFeed({bool celebrate = false}) {
+  //
+  // `instant` is the cold start: no slide, the spinner under the opening gives
+  // way to the crew page in one frame, so nothing reads as a screen bouncing.
+  void _openFeed({bool celebrate = false, bool instant = false}) {
     final prompt = _prompt;
     if (prompt == null) return;
+    Widget page() => celebrate
+        ? SpottedScreen(prompt: prompt)
+        : CommunityFeedScreen(prompt: prompt);
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => celebrate
-            ? SpottedScreen(prompt: prompt)
-            : CommunityFeedScreen(prompt: prompt),
-      ),
+      instant
+          ? PageRouteBuilder(
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) => page(),
+            )
+          : MaterialPageRoute(builder: (_) => page()),
     );
   }
 

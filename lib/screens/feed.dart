@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../invite.dart';
+import '../invite_flow.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../prompt_text.dart';
@@ -84,7 +85,17 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     firstPanelClosedToday().then((v) {
       if (mounted && v) setState(() => _panelClosed = true);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => playNewSlays(context));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      playNewSlays(context);
+      _offerHeldInvite();
+    });
+  }
+
+  // A friend invite the player is holding, from a link opened before they had
+  // an account or while the app was closed. Today used to offer it, and a
+  // player who already spotted no longer passes through Today.
+  Future<void> _offerHeldInvite() async {
+    if (await offerPendingInvite(Navigator.of(context))) await _refresh();
   }
 
   @override
