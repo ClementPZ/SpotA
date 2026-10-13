@@ -1,17 +1,14 @@
 // The daily ritual, SpotA.
 //
-// Two local notifications a day, fired by the device at a fixed wall-clock
-// hour. No server, no APNs key, no Firebase, no device token stored anywhere,
-// so nothing here changes the App Store privacy label. Remote push stays out
-// of scope, see SPEC section 11.
+// One local notification a day, fired by the device at a fixed wall-clock
+// hour: the dare of the day, at 7:15. The evening digest, the slay and the
+// comment are server pushes, see supabase/functions/notify and push.dart.
 //
-// The 12h one CARRIES THE DARE, which the old single reminder could not. The
-// dares are seeded ahead, so Today pulls the next seven days on load and hands
-// them over here: seven dated notifications that each know their own text,
-// instead of one repeating notification that could only say something generic.
-//
-// The 19h one is the second chance, same dare, and it exists only for a day
-// the player has not answered. Posting cancels today's, and today's alone.
+// The morning one CARRIES THE DARE. The dares are seeded ahead, so Today pulls
+// the next seven days on load and hands them over here: seven dated
+// notifications that each know their own text, instead of one repeating
+// notification that could only say something generic. A player who posts
+// before 7:15 has today's cancelled, and today's alone.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -24,15 +21,16 @@ import 'locale.dart';
 import 'prompt_text.dart';
 import 'push.dart';
 
-// When each half of the ritual fires, local time. Two edits move the whole
-// day.
-const int kMorningHour = 12;
-const int kMorningMinute = 0;
-const int kEveningHour = 19;
-const int kEveningMinute = 0;
+// When the dare notification fires, local time.
+const int kMorningHour = 7;
+const int kMorningMinute = 15;
+
+// When the server sends the digest, local time. Display only, the schedule is
+// the notify function's (DIGEST_HOUR).
+const int kDigestHour = 19;
 
 // How far ahead we arm. iOS keeps at most 64 pending notifications and this
-// asks for 14, so the cap is not what limits us: the dare range is. A player
+// asks for 7, so the cap is not what limits us: the dare range is. A player
 // who does not open the app for a week stops being reminded, and an empty
 // range means no notification at all, README covers it.
 const int kScheduledDays = 7;
@@ -40,7 +38,9 @@ const int kScheduledDays = 7;
 // One id per day and per slot, a range and not a single always-replaced id.
 // That is what lets today's 19h be cancelled while tomorrow's survives.
 const int _kMorningIdBase = 100;
-const int _kEveningIdBase = 200;
+// The evening ids of builds up to 18, which armed a second reminder at 19h.
+// Cleared on every schedule, a phone that ran them still holds them.
+const int _kLegacyEveningIdBase = 200;
 
 // The id build 4 shipped, one repeating 12:30 reminder. Every phone that ran
 // build 4 still holds it, and it repeats forever on its own, so nothing in the
@@ -176,14 +176,15 @@ Future<bool> syncReminders({
   return enabled;
 }
 
-// Called the moment a spot is posted. The second chance has no reason to fire
-// any more, and only today's goes: the rest of the week has not happened yet.
+// Called the moment a spot is posted. Today's dare notification has no reason
+// to fire if it has not yet, and only today's goes: the rest of the week has
+// not happened yet.
 Future<void> cancelTodayReminder() async {
   _cachedSpottedToday = true;
   if (kIsWeb) return;
   await initNotifications();
   try {
-    await _plugin.cancel(id: _kEveningIdBase);
+    await _plugin.cancel(id: _kMorningIdBase);
   } catch (e) {
     debugPrint('[notifications] cancelling today failed: $e');
   }
@@ -221,7 +222,7 @@ Future<void> _scheduleWeek() async {
     await _plugin.cancel(id: _kLegacyReminderId);
     for (var i = 0; i < kScheduledDays; i++) {
       await _plugin.cancel(id: _kMorningIdBase + i);
-      await _plugin.cancel(id: _kEveningIdBase + i);
+      await _plugin.cancel(id: _kLegacyEveningIdBase + i);
     }
     final now = tz.TZDateTime.now(tz.local);
     final today = tz.TZDateTime(tz.local, now.year, now.month, now.day);
@@ -241,19 +242,12 @@ Future<void> _scheduleWeek() async {
         date.day,
       ).difference(today).inDays;
       if (offset < 0 || offset >= kScheduledDays) continue;
+      // A day already answered needs no dare. Only today can be answered.
+      if (offset == 0 && _cachedSpottedToday) continue;
       await _scheduleOne(
         id: _kMorningIdBase + offset,
         when: _slot(date, kMorningHour, kMorningMinute),
         body: dare,
-        l10n: l10n,
-      );
-      // A day already answered gets no second chance. Only today can be
-      // answered, the rest of the week has not happened yet.
-      if (offset == 0 && _cachedSpottedToday) continue;
-      await _scheduleOne(
-        id: _kEveningIdBase + offset,
-        when: _slot(date, kEveningHour, kEveningMinute),
-        body: l10n.notificationEveningBody(dare),
         l10n: l10n,
       );
     }

@@ -1,9 +1,9 @@
-// Remote push, V2 block B session B6: the one notification a server sends, a
-// friend has posted.
+// Remote push: what a server sends, the 19:00 digest, a slay and a comment, see
+// supabase/functions/notify.
 //
-// The two daily reminders stay local (notifications.dart) and need nothing from
-// here. This file only gets the phone's APNs token to the base, so the
-// notify-friends function knows where to send. The native side is
+// The 7:15 dare stays local (notifications.dart) and needs nothing from here.
+// This file only gets the phone's APNs token, language and time zone to the
+// base, so the notify function knows where and when to send. The native side is
 // ios/Runner/AppDelegate.swift: it asks iOS to register and hands the token back
 // over this channel. iOS only. Android has no push in the app yet.
 //
@@ -13,6 +13,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'locale.dart';
@@ -54,9 +55,15 @@ Future<void> _store(String token) async {
     if (supabase.auth.currentUser == null) return;
     final code = appLocale.value?.languageCode ??
         PlatformDispatcher.instance.locale.languageCode;
+    // The zone is what lets the server send the 19:00 digest at 19:00 here.
+    String zone = 'UTC';
+    try {
+      zone = (await FlutterTimezone.getLocalTimezone()).identifier;
+    } catch (_) {}
     await supabase.rpc('register_device', params: {
       'p_token': token,
       'p_locale': code,
+      'p_tz': zone,
     });
   } catch (e) {
     // No player row yet, or no network. The next Today load asks again.

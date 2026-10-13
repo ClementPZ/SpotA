@@ -70,10 +70,12 @@ the live base before this section was written.
   old storage paths as they are, **no file is moved**.
 - `20261011150000_blocks_reports.sql`: `blocks`, `reports`, `block_player`.
 - `20261011160000_device_tokens.sql`: `device_tokens`, `register_device`.
+- `20261013120000_push_digest.sql`: `device_tokens.tz`, `register_device` with
+  a zone, `push_log`, `new_spots_for`.
 - `supabase/functions/delete-account`: deletes the caller's files, then the
-  account, which cascades. `supabase/functions/notify-friends`: called by a
-  Database Webhook on INSERT into `spots`, tells the poster's friends through
-  APNs, names who and never what.
+  account, which cascades. `supabase/functions/notify` (replaces the deleted
+  `notify-friends`): the 19:00 digest, a slay and a comment, through APNs,
+  see "Push v2 rollout" below.
 
 **Builds up to 10 stop working the moment the first migration is applied**
 (`join_group` is gone). Apply it when build 11 is on the testers' phones, not
@@ -104,11 +106,9 @@ refused `db push`, the Apple portal and the dashboard are not reachable from it.
    APNS_TEAM_ID=CD5YW9T737 APNS_BUNDLE_ID=com.spota.spota
    PUSH_WEBHOOK_SECRET=<a long random string>` then
    `supabase functions deploy delete-account --no-verify-jwt` and the same for
-   `notify-friends`.
-6. **Database Webhook** (Database, Webhooks): table `public.spots`, event
-   INSERT, HTTP request POST to
-   `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify-friends`,
-   header `x-webhook-secret` with the secret from step 5.
+   `notify`.
+6. **Database Webhooks**: see "Push v2 rollout", the `spots` webhook of the
+   first release is deleted.
 7. **Build 11**: bump `pubspec.yaml`, build, upload as for build 10
    (TESTFLIGHT.md), attach to `Friends` with the What to test of that file,
    submit. Install it from TestFlight on a phone and walk the checks listed in
@@ -120,6 +120,28 @@ refused `db push`, the Apple portal and the dashboard are not reachable from it.
    as `application/json`. The privacy page describes the accounts build.
 9. **App Store Connect**: update the privacy answers (STORE.md, "Privacy label,
    accounts build") and set the age rating override to 16+.
+
+#### Push v2 rollout (13 Oct 2026), all Clement's, from `Projects/SpotA`
+
+Plan: 7:15 the dare (local), 19:00 a digest "3 new spots for you" (server), a
+push for a slay and one for a comment on my spot, nothing for a plain reaction,
+at most three a day, and one event push (slay or comment) a day.
+
+1. `supabase db push`. Before the next build: the new `register_device` keeps
+   the old two argument call working.
+2. `supabase functions deploy notify --no-verify-jwt`, then
+   `supabase functions delete notify-friends`. The secrets are already set.
+3. Dashboard, Database, Webhooks: delete `notify_friends`. Create
+   `notify_reactions` on `public.reactions`, events INSERT and UPDATE, and
+   `notify_comments` on `public.comments`, event INSERT. Both: POST to
+   `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify`, header
+   `x-webhook-secret` with the same secret.
+4. Dashboard, Integrations, Cron: a job `0 * * * *`, HTTP POST to the same
+   URL, the same header, body `{"type":"digest"}`. It runs hourly, the function
+   sends only where it is 19:00 and only once a day.
+5. Try it: a comment from a second account on a spot of the first, then
+   `curl -X POST -H "x-webhook-secret: ..." -d '{"type":"digest"}'` at 19:00
+   local on a phone, and read `push_log`.
 
 Local stack, how it was tested, so it can be again: a throwaway folder with
 `supabase init`, `supabase/migrations` symlinked to this repo's, in its

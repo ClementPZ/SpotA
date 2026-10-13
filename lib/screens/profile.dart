@@ -220,8 +220,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l10n = AppLocalizations.of(context)!;
     final morning =
         '$kMorningHour:${kMorningMinute.toString().padLeft(2, '0')}';
-    final evening =
-        '$kEveningHour:${kEveningMinute.toString().padLeft(2, '0')}';
+    final evening = '$kDigestHour:00';
     return Scaffold(
       body: SafeArea(
         child: Padding(

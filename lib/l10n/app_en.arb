@@ -516,7 +516,7 @@
   },
   "profileNudgeLabel": "Daily nudge",
   "profileNudgeMorning": "Today's dare is in.",
-  "profileNudgeEvening": "A reminder, only if you have not spotted yet.",
+  "profileNudgeEvening": "The new spots of your friends.",
   "profileReadRules": "Read the rules again",
   "profileDoneCta": "Got it",
   "@profileDoneCta": {
@@ -524,15 +524,6 @@
   },
   "@_CREW_SWITCH": {},
   "@_NOTIFICATIONS": {},
-  "notificationEveningBody": "Still time. {dare}",
-  "@notificationEveningBody": {
-    "description": "The 19h second chance, sent only to a player who has not posted. It repeats the dare, like the 12h one, which carries the dare on its own and needs no string here.",
-    "placeholders": {
-      "dare": {
-        "type": "String"
-      }
-    }
-  },
   "notificationChannelName": "Daily reminder",
   "notificationChannelDescription": "The two nudges a day, when the spot opens and before the day closes.",
   "@_SHARE": {},
