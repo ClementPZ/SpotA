@@ -54,7 +54,11 @@ async function providerToken(): Promise<string> {
   return jwt;
 }
 
-export type Outcome = "sent" | "dead" | "retry-other-host" | "failed";
+// What APNs last answered, for a caller that wants to say why a push did not
+// go (host, status, reason). Read right after a send.
+export let lastRefusal = "";
+
+export type Outcome = "sent" | "dead" | "retry-other-host" | "wrong-env" | "failed";
 
 async function sendOnce(
   host: string,
@@ -77,18 +81,28 @@ async function sendOnce(
   try {
     reason = (await res.json()).reason ?? "";
   } catch (_) { /* no body */ }
+  lastRefusal += `${lastRefusal ? " | " : ""}${host} ${res.status} ${reason}`;
   // BadDeviceToken is what the wrong host answers for a token that is fine on
   // the other one, so it is not proof of death on its own.
+  // BadEnvironmentKeyInToken is the same story from the other side: the token
+  // belongs to the other environment, or the key is not enabled for this one.
+  // The answer of the second host tells which, and both are kept in lastRefusal.
   if (reason === "BadDeviceToken") return "retry-other-host";
+  if (reason === "BadEnvironmentKeyInToken") return "wrong-env";
   if (res.status === 410 || reason === "Unregistered") return "dead";
   console.error("apns refused", res.status, reason);
   return "failed";
 }
 
 export async function send(token: string, payload: unknown): Promise<Outcome> {
+  lastRefusal = "";
   const first = await sendOnce("api.push.apple.com", token, payload);
-  if (first !== "retry-other-host") return first;
+  if (first !== "retry-other-host" && first !== "wrong-env") return first;
   const second = await sendOnce("api.sandbox.push.apple.com", token, payload);
-  return second === "retry-other-host" ? "dead" : second;
+  // A token is proven dead only when BOTH hosts call it a bad device token.
+  // Anything involving a wrong environment key is a setup problem, never a
+  // reason to delete the token.
+  if (first === "retry-other-host" && second === "retry-other-host") return "dead";
+  return second === "retry-other-host" || second === "wrong-env" ? "failed" : second;
 }
 

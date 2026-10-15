@@ -20,7 +20,7 @@
 // Deploy with --no-verify-jwt, the secret is the check.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { send } from "../_shared/apns.ts";
+import { lastRefusal, send } from "../_shared/apns.ts";
 
 const SLAY = "💅🏼";
 const DIGEST_HOUR = 19;
@@ -71,6 +71,9 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+// Why the last pushes did not go, one line per phone.
+let lastWhy: string[] = [];
+
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -102,6 +105,7 @@ async function push(
 ): Promise<number> {
   let sent = 0;
   const dead: string[] = [];
+  lastWhy = [];
   for (const t of tokens) {
     const c = copy(t);
     const outcome = await send(t.token, {
@@ -109,6 +113,8 @@ async function push(
     });
     if (outcome === "sent") sent++;
     if (outcome === "dead") dead.push(t.token);
+    // Said back to the caller too, so a refusal can be read without the logs.
+    if (outcome !== "sent") lastWhy.push(`${outcome}: ${lastRefusal}`);
   }
   if (dead.length) await admin.from("device_tokens").delete().in("token", dead);
   if (sent > 0) await admin.from("push_log").insert({ player_id: tokens[0].player_id, kind });
@@ -230,7 +236,7 @@ async function event(
     kind,
     (t) => COPY[kind][lang(t.locale)](name),
   );
-  return json({ sent });
+  return json({ sent, why: lastWhy });
 }
 
 Deno.serve(async (req) => {
