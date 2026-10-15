@@ -190,7 +190,7 @@
   "rulesThreeTitle": "Post to see.",
   "rulesThreeBody": "The crew page stays shut until your own spot is in.",
   "rulesFourTitle": "Bonus spots.",
-  "rulesFourBody": "Off-dare, any time, {count} a day. They land on the crew page all the same.",
+  "rulesFourBody": "Off-dare, any time, {count} at a time. It comes back at 7pm and at midnight.",
   "@rulesFourBody": {
     "description": "count comes from kFreeSpotsPerDay, so the rule cannot drift from the cap the crew page enforces.",
     "placeholders": {
