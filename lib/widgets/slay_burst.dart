@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,10 +13,11 @@ import '../theme.dart';
 // sweep is made, and again on the phone of the player whose spot was slayed
 // the next time they open the app. It never takes a touch and removes itself.
 //
-// 108 copies of half the size: more than the 80 or so a phone was safe with at
-// full size, but they are small and the whole thing lasts a second.
-// Every copy is a plain Text moved by one clock, the fade is one Opacity for
-// the whole pile rather than one per copy.
+// 108 copies, all drawn by ONE painter in one call (drawAtlas) from a sprite
+// rasterised once. It used to be 108 Text widgets rebuilt, laid out and
+// re-rasterised at a new scale on every frame, under a full screen Opacity
+// layer, which is what made the spotted moment stutter. The fade is now the
+// paint's alpha, no offscreen layer.
 // Somebody slayed one of my spots since I last opened the app: the same
 // explosion, once, with who did it. Called by whichever screen the app lands
 // on, the crew page for a player who already spotted, Today for the rest.
@@ -70,6 +72,13 @@ class _Shard {
   final bool plusOne;
 }
 
+// The font size the sprite is drawn at, in logical pixels. The largest copy
+// is 55 and grows to 1.2 times that, so this keeps the scale near or under 1
+// for most of the flight and the sprite stays sharp.
+const double _spriteFont = 64;
+// One cell of the sprite, square, room for a glyph wider than its font size.
+const double _cellSide = _spriteFont * 1.5;
+
 class _SlayBurst extends StatefulWidget {
   const _SlayBurst({
     required this.emoji,
@@ -106,10 +115,33 @@ class _SlayBurstState extends State<_SlayBurst>
     );
   }();
 
+  // One sprite per emoji and pixel ratio, kept for the life of the app: a
+  // sweep fires the same burst again and again, and a sprite is a few hundred
+  // kilobytes.
+  static final Map<String, ui.Image> _sprites = {};
+
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
   )..forward().whenComplete(widget.onDone);
+
+  // Whole until 60 percent, then gone.
+  late final Animation<double> _fade = ReverseAnimation(
+    CurvedAnimation(parent: _clock, curve: const Interval(0.6, 1)),
+  );
+
+  ui.Image? _sprite;
+  double _ratio = 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ratio = MediaQuery.devicePixelRatioOf(context);
+    _sprite = _sprites.putIfAbsent(
+      '${widget.emoji}|$_ratio',
+      () => _drawSprite(widget.emoji, _ratio),
+    );
+  }
 
   @override
   void dispose() {
@@ -117,118 +149,191 @@ class _SlayBurstState extends State<_SlayBurst>
     super.dispose();
   }
 
+  // Two cells side by side, the emoji then the "+1", drawn once at the
+  // screen's pixel ratio so the painter only ever copies pixels.
+  static ui.Image _drawSprite(String emoji, double ratio) {
+    final cell = _cellSide * ratio;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    void centred(TextPainter tp, double cellIndex) {
+      tp.layout();
+      tp.paint(
+        canvas,
+        Offset(
+          cell * cellIndex + (cell - tp.width) / 2,
+          (cell - tp.height) / 2,
+        ),
+      );
+      tp.dispose();
+    }
+
+    centred(
+      TextPainter(
+        text: TextSpan(
+          text: emoji,
+          style: TextStyle(fontSize: _spriteFont * ratio),
+        ),
+        textDirection: TextDirection.ltr,
+      ),
+      0,
+    );
+    // The "+1": bold white with a black outline so it reads on any photo.
+    final plus = TextStyle(
+      fontSize: _spriteFont * 0.9 * ratio,
+      fontWeight: FontWeight.w900,
+      height: 1,
+    );
+    for (final style in [
+      plus.copyWith(
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _spriteFont * 0.16 * ratio
+          ..color = SpotColors.stickerBlack,
+      ),
+      plus.copyWith(color: SpotColors.pureWhite),
+    ]) {
+      centred(
+        TextPainter(
+          text: TextSpan(text: '+1', style: style),
+          textDirection: TextDirection.ltr,
+        ),
+        1,
+      );
+    }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync((cell * 2).ceil(), cell.ceil());
+    picture.dispose();
+    return image;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final diag = math.sqrt(size.width * size.width + size.height * size.height);
-    final centre = Offset(size.width / 2, size.height / 2);
+    final size = MediaQuery.sizeOf(context);
     final text = Theme.of(context).textTheme;
     // Material: an Overlay entry sits outside the Scaffold, so without one
-    // every emoji here wears the yellow double underline.
+    // the caption wears the yellow double underline.
     return Material(
       type: MaterialType.transparency,
       child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _clock,
-          builder: (context, _) {
-            final t = Curves.easeOutCubic.transform(_clock.value);
-            // Whole until 60 percent, then gone.
-            final fade = _clock.value < 0.6
-                ? 1.0
-                : (1 - (_clock.value - 0.6) / 0.4).clamp(0.0, 1.0);
-            return Opacity(
-              opacity: fade,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (final s in _shards)
-                    Positioned(
-                      left: centre.dx -
-                          s.size / 2 +
-                          math.cos(s.angle) * s.reach * diag * t,
-                      top: centre.dy -
-                          s.size / 2 +
-                          math.sin(s.angle) * s.reach * diag * t,
-                      child: Transform.rotate(
-                        angle: s.spin * t,
-                        child: Transform.scale(
-                          scale: 0.3 + 0.9 * t,
-                          child: s.plusOne && widget.plusOnes
-                              ? _PlusOne(size: s.size)
-                              : Text(
-                                  widget.emoji,
-                                  style: TextStyle(fontSize: s.size),
-                                ),
-                        ),
-                      ),
-                    ),
-                  if (widget.caption != null)
-                    Positioned(
-                      left: 24,
-                      right: 24,
-                      top: size.height * 0.62,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SpotColors.stickerBlack,
-                            borderRadius: BorderRadius.circular(26),
-                            border: Border.all(
-                              color: SpotColors.pureWhite,
-                              width: SpotSizes.stickerBorder,
-                            ),
-                          ),
-                          child: Text(
-                            widget.caption!,
-                            textAlign: TextAlign.center,
-                            style: text.bodyLarge?.copyWith(
-                              color: SpotColors.pureWhite,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  willChange: true,
+                  painter: _BurstPainter(
+                    clock: _clock,
+                    fade: _fade,
+                    shards: _shards,
+                    sprite: _sprite!,
+                    ratio: _ratio,
+                    plusOnes: widget.plusOnes,
+                  ),
+                ),
               ),
-            );
-          },
+            ),
+            if (widget.caption != null)
+              Positioned(
+                left: 24,
+                right: 24,
+                top: size.height * 0.62,
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SpotColors.stickerBlack,
+                        borderRadius: BorderRadius.circular(26),
+                        border: Border.all(
+                          color: SpotColors.pureWhite,
+                          width: SpotSizes.stickerBorder,
+                        ),
+                      ),
+                      child: Text(
+                        widget.caption!,
+                        textAlign: TextAlign.center,
+                        style: text.bodyLarge?.copyWith(
+                          color: SpotColors.pureWhite,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-// A "+1" thrown with the emoji: bold white with a black outline so it reads on
-// any photo.
-class _PlusOne extends StatelessWidget {
-  const _PlusOne({required this.size});
+// Every copy in one drawAtlas call. Repaints off the clock directly, so no
+// widget is rebuilt while the burst flies.
+class _BurstPainter extends CustomPainter {
+  _BurstPainter({
+    required this.clock,
+    required this.fade,
+    required this.shards,
+    required this.sprite,
+    required this.ratio,
+    required this.plusOnes,
+  }) : super(repaint: clock);
 
-  final double size;
+  final Animation<double> clock;
+  final Animation<double> fade;
+  final List<_Shard> shards;
+  final ui.Image sprite;
+  final double ratio;
+  final bool plusOnes;
 
   @override
-  Widget build(BuildContext context) {
-    final style = TextStyle(
-      fontSize: size * 0.9,
-      fontWeight: FontWeight.w900,
-      height: 1,
-    );
-    return Stack(
-      children: [
-        Text(
-          '+1',
-          style: style.copyWith(
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = size * 0.16
-              ..color = SpotColors.stickerBlack,
-          ),
+  void paint(Canvas canvas, Size size) {
+    final opacity = fade.value;
+    if (opacity <= 0) return;
+    final t = Curves.easeOutCubic.transform(clock.value);
+    final diag = size.longestSide == 0
+        ? 0.0
+        : math.sqrt(size.width * size.width + size.height * size.height);
+    final centre = size.center(Offset.zero);
+    final cell = _cellSide * ratio;
+    final grow = 0.3 + 0.9 * t;
+    final transforms = <RSTransform>[];
+    final rects = <Rect>[];
+    for (final s in shards) {
+      final plus = s.plusOne && plusOnes;
+      transforms.add(
+        RSTransform.fromComponents(
+          rotation: s.spin * t,
+          // The sprite is drawn at _spriteFont times the pixel ratio, the
+          // copy wants s.size logical pixels.
+          scale: s.size / (_spriteFont * ratio) * grow,
+          anchorX: cell / 2,
+          anchorY: cell / 2,
+          translateX: centre.dx + math.cos(s.angle) * s.reach * diag * t,
+          translateY: centre.dy + math.sin(s.angle) * s.reach * diag * t,
         ),
-        Text('+1', style: style.copyWith(color: SpotColors.pureWhite)),
-      ],
+      );
+      rects.add(Rect.fromLTWH(plus ? cell : 0, 0, cell, cell));
+    }
+    canvas.drawAtlas(
+      sprite,
+      transforms,
+      rects,
+      null,
+      null,
+      null,
+      Paint()
+        ..color = Color.fromRGBO(255, 255, 255, opacity)
+        ..filterQuality = FilterQuality.medium,
     );
   }
+
+  @override
+  bool shouldRepaint(_BurstPainter old) =>
+      old.sprite != sprite || old.plusOnes != plusOnes || old.ratio != ratio;
 }

@@ -21,13 +21,19 @@ void main() {
     );
     showSlayBurst(ctx, caption: 'Clem slayed your spot');
     await tester.pump(const Duration(milliseconds: 300));
-    // A fifth are "+1", each drawn twice for its outline.
-    expect(find.text('💅🏼'), findsNWidgets(86));
-    expect(find.text('+1'), findsNWidgets(44));
+    // The copies are painted, not widgets: one painter carries all of them.
+    expect(find.text('💅🏼'), findsNothing);
+    final burst = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_BurstPainter',
+    );
+    expect(burst, findsOneWidget);
     expect(find.text('Clem slayed your spot'), findsOneWidget);
     // A tap goes through to the page underneath.
     await tester.tap(find.text('page'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text('💅🏼'), findsNothing);
+    expect(find.text('Clem slayed your spot'), findsNothing);
+    expect(burst, findsNothing);
   });
 }
