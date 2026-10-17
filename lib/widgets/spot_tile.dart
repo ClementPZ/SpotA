@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
-import '../screens/member.dart';
+import '../member_spot.dart';
 import '../theme.dart';
 import 'slay_pile.dart';
 

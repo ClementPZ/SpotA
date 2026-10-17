@@ -16,6 +16,7 @@ import '../widgets/spot_tile.dart';
 import '../widgets/today_bar.dart';
 import 'capture.dart';
 import 'favorites.dart';
+import '../member_spot.dart';
 import 'member.dart';
 import 'profile.dart';
 import 'rules.dart';

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spota/l10n/app_localizations.dart';
-import 'package:spota/screens/member.dart';
+import 'package:spota/member_spot.dart';
 import 'package:spota/theme.dart';
 import 'package:spota/widgets/comment_overlay.dart';
 

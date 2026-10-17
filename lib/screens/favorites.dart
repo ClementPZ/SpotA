@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/spot_tile.dart';
+import '../member_spot.dart';
 import 'member.dart';
 
 // Favourites album, laid out like a photo album: every spot the player

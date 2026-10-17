@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../comment_filter.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
-import '../screens/member.dart';
+import '../member_spot.dart';
 import '../theme.dart';
 
 // The comments of a spot, Mix 3. They sit directly on the spot or selfie
