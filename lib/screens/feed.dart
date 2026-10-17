@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../invite.dart';
@@ -9,6 +8,7 @@ import '../notifications.dart';
 import '../prompt_text.dart';
 import '../rankings.dart';
 import '../l10n/app_localizations.dart';
+import '../signed_urls.dart';
 import '../theme.dart';
 import '../widgets/slay_burst.dart';
 import '../widgets/spot_tile.dart';
@@ -27,11 +27,16 @@ import 'rules.dart';
 // Free spotting.
 // You only land here once you have posted your own spot, gated app-side.
 class CommunityFeedScreen extends StatefulWidget {
-  const CommunityFeedScreen({super.key, this.prompt});
+  const CommunityFeedScreen({super.key, this.prompt, this.celebration});
 
   // Today's row from the prompts table (id, text), which the gate keys on.
   // Null when arriving from a free spot or the demo shortcut.
   final Map<String, dynamic>? prompt;
+
+  // The spotted moment playing on top of this page, done when it leaves. The
+  // page loads under it, and holds the slay burst and the invite sheet until
+  // it is gone, so neither lands on the celebration.
+  final Future<void>? celebration;
 
   @override
   State<CommunityFeedScreen> createState() => _CommunityFeedScreenState();
@@ -85,7 +90,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     firstPanelClosedToday().then((v) {
       if (mounted && v) setState(() => _panelClosed = true);
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await widget.celebration;
+      if (!mounted) return;
       playNewSlays(context);
       _offerHeldInvite();
     });
@@ -120,27 +127,27 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     try {
       final uid = supabase.auth.currentUser!.id;
       _uid = uid;
-      final player = await supabase
-          .from('players')
-          .select('display_name, invite_code')
-          .eq('id', uid)
-          .single();
-      _inviteCode = player['invite_code'] as String?;
-      _displayName = player['display_name'] as String?;
       _favorites = {};
-      // The three leave together instead of one after the other, two fewer
-      // round trips on every feed open. The ranking queries need nothing from
-      // the player row, RLS scopes them to the group on its own. Future.wait
-      // rather than three bare awaits: it attaches a handler to each, so a
-      // failure on the first does not leave the other two erroring into the
-      // void.
+      // All of them leave together instead of one after the other, the
+      // player row included: nothing here needs it, RLS scopes the rest to
+      // the group on its own. Future.wait rather than bare awaits: it
+      // attaches a handler to each, so a failure on the first does not leave
+      // the others erroring into the void.
       final results = await Future.wait<Object>([
         fetchFirstSpotIds(),
         fetchTopSpotIds(),
         _fetchPage(0),
         _fetchFreeSpotsUsed(),
         _fetchCrewSize(),
+        supabase
+            .from('players')
+            .select('display_name, invite_code')
+            .eq('id', uid)
+            .single(),
       ]);
+      final player = results[5] as Map<String, dynamic>;
+      _inviteCode = player['invite_code'] as String?;
+      _displayName = player['display_name'] as String?;
       _firstSpotIds = results[0] as Set<String>;
       _topSpotIds = results[1] as Set<String>;
       spots = results[2] as List<MemberSpot>;
@@ -204,12 +211,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   // The size of the crew, me included. RLS scopes players to me and my
-  // friends, so a bare select is the crew. -1 on failure rather than a throw:
-  // a missing count must not empty the whole page.
+  // friends, so a count over the table is the crew. -1 on failure rather
+  // than a throw: a missing count must not empty the whole page.
   Future<int> _fetchCrewSize() async {
     try {
-      final members = await supabase.from('players').select('id');
-      return members.length;
+      return await supabase.from('players').count();
     } catch (e) {
       debugPrint('[feed] crew size failed: $e');
       return -1;
@@ -316,29 +322,27 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       final selfie = r['selfie_url'] as String?;
       if (selfie != null) paths.add(selfie);
     }
-    final signedByPath = <String, String>{};
-    if (paths.isNotEmpty) {
-      final signed = await supabase.storage
-          .from('spots')
-          .createSignedUrlsResult(paths, 3600);
-      for (final s in signed.whereType<SignedUrlSuccess>()) {
-        signedByPath[s.path] = s.signedUrl;
-      }
-    }
-
-    // Which spots on this page I have favourited.
+    // Which spots on this page I have favourited, asked at the same time as
+    // the URLs: neither needs the other.
     final ids = [for (final r in rows) r['id'] as String];
-    if (ids.isNotEmpty) {
-      final favs = await supabase
-          .from('favorites')
-          .select('spot_id')
-          .eq('player_id', _uid!)
-          .inFilter('spot_id', ids);
-      _favorites = {
-        ..._favorites,
-        for (final f in favs) f['spot_id'] as String,
-      };
-    }
+    final results = await Future.wait<Object>([
+      paths.isEmpty
+          ? Future.value(const <String, String>{})
+          : signedUrls(paths),
+      ids.isEmpty
+          ? Future.value(const <Map<String, dynamic>>[])
+          : supabase
+              .from('favorites')
+              .select('spot_id')
+              .eq('player_id', _uid!)
+              .inFilter('spot_id', ids),
+    ]);
+    final signedByPath = results[0] as Map<String, String>;
+    _favorites = {
+      ..._favorites,
+      for (final f in results[1] as List<Map<String, dynamic>>)
+        f['spot_id'] as String,
+    };
 
     return [
       for (final r in rows)

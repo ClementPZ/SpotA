@@ -59,11 +59,22 @@ class SpotTile extends StatelessWidget {
           child: ClipRRect(
             borderRadius:
                 BorderRadius.circular(_radius - SpotSizes.stickerBorder),
-            child: Image.network(
-              spot.spotUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) =>
-                  const ColoredBox(color: SpotColors.surfaceDark),
+            // Decoded at the card's size, not the upload's 1440 pixels: forty
+            // full size decodes were what a scroll of the crew page paid. The
+            // longest side, so a portrait photo still covers any card shape.
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final side = box.biggest.longestSide;
+                return Image.network(
+                  spot.spotUrl,
+                  fit: BoxFit.cover,
+                  cacheWidth: side.isFinite
+                      ? (side * MediaQuery.devicePixelRatioOf(context)).round()
+                      : null,
+                  errorBuilder: (_, _, _) =>
+                      const ColoredBox(color: SpotColors.surfaceDark),
+                );
+              },
             ),
           ),
         ),
@@ -86,6 +97,8 @@ class SpotTile extends StatelessWidget {
                   child: Image.network(
                     selfieUrl,
                     fit: BoxFit.cover,
+                    cacheWidth:
+                        (58 * MediaQuery.devicePixelRatioOf(context)).round(),
                     errorBuilder: (_, _, _) =>
                         const ColoredBox(color: SpotColors.surfaceDark),
                   ),

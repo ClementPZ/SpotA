@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../main.dart';
 import '../rankings.dart';
+import '../signed_urls.dart';
 import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
@@ -71,15 +71,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         final selfie = r['selfie_url'] as String?;
         if (selfie != null) paths.add(selfie);
       }
-      final signedByPath = <String, String>{};
-      if (paths.isNotEmpty) {
-        final signed = await supabase.storage
-            .from('spots')
-            .createSignedUrlsResult(paths, 3600);
-        for (final s in signed.whereType<SignedUrlSuccess>()) {
-          signedByPath[s.path] = s.signedUrl;
-        }
-      }
+      final signedByPath =
+          paths.isEmpty ? <String, String>{} : await signedUrls(paths);
 
       spots = [
         for (final r in spotRows)

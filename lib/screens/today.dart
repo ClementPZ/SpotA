@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../invite_flow.dart';
 import '../main.dart';
 import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
+import '../signed_urls.dart';
 import '../theme.dart';
 import '../widgets/slay_burst.dart';
 import '../widgets/today_bar.dart';
@@ -72,6 +72,13 @@ class _TodayScreenState extends State<TodayScreen> {
     var crewPhotoUrls = <String>[];
     int? crewSize;
     String? pseudo;
+    // The player's row and the crew size need nothing from the prompt, so
+    // they leave WITH it instead of after it: three round trips in a row
+    // instead of six. Each catches its own failure, so none errors into the
+    // void while another one is being awaited.
+    final uid = supabase.auth.currentUser?.id;
+    final meFuture = uid == null ? null : _fetchMe(uid);
+    final crewSizeFuture = uid == null ? null : _fetchCrewSize();
     // Today's prompt AND the week behind it, in one round trip. The screen
     // reads the first day, the notifications read all seven: a dare has to
     // travel into the notification that carries it, and only a fetch that
@@ -102,53 +109,46 @@ class _TodayScreenState extends State<TodayScreen> {
         : null;
     // The player's group, and whether they already spotted today. Not fatal:
     // on failure we still show the prompt and capture stays available.
-    final uid = supabase.auth.currentUser?.id;
     if (prompt != null && uid != null) {
       try {
-        final me = await supabase
-            .from('players')
-            .select('display_name')
-            .eq('id', uid)
-            .maybeSingle();
+        final me = await meFuture!;
         playerReady = me != null;
         pseudo = me?['display_name'] as String?;
-        // The size of the crew, me included. RLS scopes players to me and my
-        // friends, so a bare select is the crew. Its own try: a failed count
-        // must not take the spotted check or the teaser down with it, the row
-        // then draws only who posted.
-        try {
-          final members = await supabase.from('players').select('id');
-          crewSize = members.length;
-        } catch (e) {
-          debugPrint('[today] crew size failed: $e');
-        }
-        // limit(1), not maybeSingle: a player holding two rows for one dare
-        // (a merged old account) made maybeSingle throw, which read as "not
-        // spotted" and sent a player who had posted back to the dare.
-        final spot = await supabase
-            .from('spots')
-            .select('id')
-            .eq('player_id', uid)
-            .eq('prompt_id', prompt['id'] as String)
-            .limit(1);
-        spotted = spot.isNotEmpty;
-        // One photo per OTHER player on today's prompt, me excluded. RLS
-        // scopes the read to my own crew, so there is no group filter to
-        // pass, and the gate on seeing them clearly stays app-side: today's
-        // shapes are the same files the feed shows once posted.
-        final crew = await supabase
-            .from('spots')
-            .select('player_id, photo_url')
-            .eq('prompt_id', prompt['id'] as String);
+        // A failed count must not take the spotted check or the teaser down
+        // with it, the row then draws only who posted.
+        crewSize = await crewSizeFuture!;
+        final promptId = prompt['id'] as String;
+        // Both need the prompt and nothing from each other.
+        final results = await Future.wait<List<Map<String, dynamic>>>([
+          // limit(1), not maybeSingle: a player holding two rows for one
+          // dare (a merged old account) made maybeSingle throw, which read
+          // as "not spotted" and sent a player who had posted back to the
+          // dare.
+          supabase
+              .from('spots')
+              .select('id')
+              .eq('player_id', uid)
+              .eq('prompt_id', promptId)
+              .limit(1),
+          // One photo per OTHER player on today's prompt, me excluded. RLS
+          // scopes the read to my own crew, so there is no group filter to
+          // pass, and the gate on seeing them clearly stays app-side: today's
+          // shapes are the same files the feed shows once posted.
+          supabase
+              .from('spots')
+              .select('player_id, photo_url')
+              .eq('prompt_id', promptId),
+        ]);
+        spotted = results[0].isNotEmpty;
         final pathByPlayer = <String, String>{
-          for (final r in crew) r['player_id'] as String: r['photo_url'] as String,
+          for (final r in results[1])
+            r['player_id'] as String: r['photo_url'] as String,
         }..remove(uid);
         if (pathByPlayer.isNotEmpty) {
-          final signed = await supabase.storage
-              .from('spots')
-              .createSignedUrlsResult(pathByPlayer.values.toList(), 3600);
+          final signed = await signedUrls(pathByPlayer.values.toList());
           crewPhotoUrls = [
-            for (final s in signed.whereType<SignedUrlSuccess>()) s.signedUrl,
+            for (final p in pathByPlayer.values)
+              if (signed[p] != null) signed[p]!,
           ];
         }
       } catch (e) {
@@ -195,26 +195,62 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
+  // My own row, null when I have none yet. A failure is rethrown where it is
+  // awaited, not here, so it lands in the same catch as before.
+  Future<Map<String, dynamic>?> _fetchMe(String uid) {
+    // A plain Future first: a query builder runs again on every listener.
+    Future<Map<String, dynamic>?> query() async => await supabase
+        .from('players')
+        .select('display_name')
+        .eq('id', uid)
+        .maybeSingle();
+    // ignore() marks the error as handled until it is awaited.
+    return query()..ignore();
+  }
+
+  // The size of the crew, me included. RLS scopes players to me and my
+  // friends, so a count over the table is the crew. Null on failure.
+  Future<int?> _fetchCrewSize() async {
+    try {
+      return await supabase.from('players').count();
+    } catch (e) {
+      debugPrint('[today] crew size failed: $e');
+      return null;
+    }
+  }
+
   // Replaces Today rather than stacking on it: the crew page is the home of
   // the app, so it has no Today to go back to. The slay explosion for a spot
   // slayed since the last visit plays there, see the crew page's initState.
   //
   // `instant` is the cold start: no slide, the spinner under the opening gives
   // way to the crew page in one frame, so nothing reads as a screen bouncing.
+  //
+  // `celebrate` is the spot just posted: the crew page goes in instantly and
+  // the spotted moment is pushed over it in the same frame, so the crew loads
+  // during the celebration rather than after it. Both are instant, the
+  // camera's own pop is still sliding away underneath and a second slide on
+  // top of it was half the stutter.
   void _openFeed({bool celebrate = false, bool instant = false}) {
     final prompt = _prompt;
     if (prompt == null) return;
-    Widget page() => celebrate
-        ? SpottedScreen(prompt: prompt)
-        : CommunityFeedScreen(prompt: prompt);
-    Navigator.of(context).pushReplacement(
-      instant
-          ? PageRouteBuilder(
-              transitionDuration: Duration.zero,
-              reverseTransitionDuration: Duration.zero,
-              pageBuilder: (_, _, _) => page(),
-            )
-          : MaterialPageRoute(builder: (_) => page()),
+    final navigator = Navigator.of(context);
+    PageRoute<void> now(Widget page) => PageRouteBuilder(
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => page,
+        );
+    if (celebrate) {
+      final spotted = now(const SpottedScreen());
+      navigator.pushReplacement(
+        now(CommunityFeedScreen(prompt: prompt, celebration: spotted.popped)),
+      );
+      navigator.push(spotted);
+      return;
+    }
+    final feed = CommunityFeedScreen(prompt: prompt);
+    navigator.pushReplacement(
+      instant ? now(feed) : MaterialPageRoute(builder: (_) => feed),
     );
   }
 
@@ -326,6 +362,11 @@ class _TodayScreenState extends State<TodayScreen> {
               child: Image.network(
                 url,
                 fit: BoxFit.cover,
+                // A blurred 36 point circle: decoding the full photo for it
+                // cost a 1440 pixel decode per crew member on every load.
+                cacheWidth:
+                    (_slot * 1.5 * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
                 errorBuilder: (_, _, _) =>
                     const ColoredBox(color: SpotColors.surfaceDark),
               ),
