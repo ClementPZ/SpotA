@@ -79,6 +79,9 @@ flutter:
 
   assets:
     - assets/brand/
+    # The five Google Fonts variants the app asks for, found here by
+    # google_fonts instead of being downloaded on the first launch.
+    - assets/fonts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

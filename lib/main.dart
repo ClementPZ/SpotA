@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
@@ -16,6 +19,12 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The fonts ship in assets/fonts. Fetching them was a download on the first
+  // launch and a text that swapped font under the player's eyes. Off, so a
+  // variant missing from the folder fails loudly instead of quietly
+  // reaching for the network.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(_fontLicenses);
   await Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
@@ -29,6 +38,16 @@ Future<void> main() async {
   await loadSavedLocale();
   runApp(const SpotAApp());
   unawaited(_listenForInviteLinks());
+}
+
+// The SIL Open Font License travels with the bundled fonts.
+Stream<LicenseEntry> _fontLicenses() async* {
+  for (final family in ['anton', 'spacegrotesk', 'worksans']) {
+    yield LicenseEntryWithLineBreaks(
+      ['google_fonts'],
+      await rootBundle.loadString('assets/fonts/$family-OFL.txt'),
+    );
+  }
 }
 
 // One key for the whole app, so a link that arrives while the player is on any
