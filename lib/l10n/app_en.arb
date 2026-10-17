@@ -9,7 +9,6 @@
   "commonProfile": "Profile",
   "commonRules": "Rules",
   "commonLanguage": "Language",
-  "commonShareInvite": "Share invite",
   "commonAMate": "A mate",
   "@commonAMate": {
     "description": "Stands in for a display name the database did not return."
@@ -337,11 +336,8 @@
   },
   "feedToday": "Today",
   "feedPanelFirstTitle": "First spot of the day.\nYours.",
-  "feedPanelTitle": "That is your crew,\nso far.",
   "feedPanelFirstBody": "Nobody else is in yet. Your crew shows up right here the second they post.",
-  "feedPanelBody": "The ones missing are not going to be reminded by the app. That part is yours.",
   "feedPanelFirstCta": "Go wake up your crew",
-  "feedPanelCta": "Ping your crew",
   "feedEnableNudge": "Turn on my daily nudge",
   "@_FAVORITES": {},
   "favoritesHeader": "*Favorites*",

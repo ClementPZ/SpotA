@@ -173,7 +173,7 @@ class LogoSticker extends StatelessWidget {
               'a',
               style: text.titleMedium?.copyWith(
                 fontSize: 19 * k,
-                color: SpotColors.white,
+                color: SpotColors.pureWhite,
               ),
             ),
             Positioned(

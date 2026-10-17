@@ -66,6 +66,6 @@ void main() {
               .first,
         )
         .style;
-    expect(style.color, SpotColors.white);
+    expect(style.color, SpotColors.pureWhite);
   });
 }

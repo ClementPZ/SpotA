@@ -42,11 +42,6 @@ abstract final class SpotColors {
   // FREE SPOT stamp, 11 Oct. Sticker black text on it, well over 10:1.
   static const Color bratYellow = Color(0xFFFFD60A);
 
-  // Legacy aliases, kept for existing call sites. `black` stays pure black:
-  // the camera stages and the photo scrims sit on it.
-  static const Color black = blackBrat;
-  static const Color white = pureWhite;
-
   // Grounds. The violet-tinted black replaces pure black behind screens.
   static const Color background = Color(0xFF121014);
   // Calm cards and input fields.
@@ -169,11 +164,11 @@ OutlineInputBorder _fieldBorder(double alpha) => OutlineInputBorder(
 ThemeData spotTheme() {
   const scheme = ColorScheme.dark(
     primary: SpotColors.electricViolet,
-    onPrimary: SpotColors.black,
+    onPrimary: SpotColors.blackBrat,
     secondary: SpotColors.bratLime,
-    onSecondary: SpotColors.black,
+    onSecondary: SpotColors.blackBrat,
     surface: SpotColors.background,
-    onSurface: SpotColors.white,
+    onSurface: SpotColors.pureWhite,
   );
 
   // Brand type, three families: Anton for the capital titles (it ships one
@@ -189,12 +184,12 @@ ThemeData spotTheme() {
     dialogTheme: DialogThemeData(
       titleTextStyle: GoogleFonts.anton(
         fontSize: 24,
-        color: SpotColors.white,
+        color: SpotColors.pureWhite,
       ),
     ),
     // The age gate switch on Register, and any switch added later.
     switchTheme: SwitchThemeData(
-      thumbColor: const WidgetStatePropertyAll(SpotColors.white),
+      thumbColor: const WidgetStatePropertyAll(SpotColors.pureWhite),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? SpotColors.electricViolet
@@ -214,19 +209,19 @@ ThemeData spotTheme() {
       displayMedium: GoogleFonts.anton(
         fontSize: 56,
         height: 1.05,
-        color: SpotColors.white,
+        color: SpotColors.pureWhite,
       ),
       // Mid-level title (Register age gate)
       displaySmall: GoogleFonts.anton(
         fontSize: 40,
         height: 1.05,
-        color: SpotColors.white,
+        color: SpotColors.pureWhite,
       ),
       // Prompt over the camera overlay
       headlineMedium: GoogleFonts.anton(
         fontSize: 34,
         height: 1.15,
-        color: SpotColors.white,
+        color: SpotColors.pureWhite,
       ),
       // Section label (Invitation, Spot ...)
       titleLarge: GoogleFonts.anton(
@@ -509,7 +504,7 @@ class MissionCard extends StatelessWidget {
     final style = GoogleFonts.anton(
       fontSize: fontSize,
       height: 1.02,
-      color: SpotColors.white,
+      color: SpotColors.pureWhite,
     );
     return Padding(
       // Room for the tilted card to poke out of the text box.

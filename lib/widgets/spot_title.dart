@@ -67,7 +67,7 @@ class SpotTitle extends StatelessWidget {
         children: marked != null
             ? spotSpans(
                 marked!,
-                base: base?.copyWith(color: SpotColors.white),
+                base: base?.copyWith(color: SpotColors.pureWhite),
                 accent: base?.copyWith(color: SpotColors.electricViolet),
               )
             : [

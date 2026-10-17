@@ -60,7 +60,7 @@ class ScreenHeader extends StatelessWidget {
                   style: titleStyle,
                   children: spotSpans(
                     label,
-                    base: titleStyle?.copyWith(color: SpotColors.white),
+                    base: titleStyle?.copyWith(color: SpotColors.pureWhite),
                     accent: titleStyle,
                   ),
                 ),

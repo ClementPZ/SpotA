@@ -240,7 +240,7 @@ class _SplashScreenState extends State<SplashScreen>
                     'Spot',
                     style: GoogleFonts.anton(
                       fontSize: 72,
-                      color: SpotColors.white,
+                      color: SpotColors.pureWhite,
                       height: 1,
                     ),
                   ),
