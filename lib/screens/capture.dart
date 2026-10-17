@@ -385,14 +385,18 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
       // Target and selfie upload as TWO files. The member page swaps them,
       // so they cannot be merged. The inset is drawn Flutter-side at
-      // display time.
-      final spotBytes = await compute(bakePhoto, _rear!);
-      final spotPath = await _upload('${base}_spot.jpg', spotBytes);
-      String? selfiePath;
-      if (_selfie != null) {
-        final selfieBytes = await compute(bakePhoto, _selfie!);
-        selfiePath = await _upload('${base}_selfie.jpg', selfieBytes);
-      }
+      // display time. Each is baked in its own isolate and sent as soon as it
+      // is ready, the two side by side: one after the other, the wait was
+      // two decodes and two uploads end to end.
+      Future<String> bakeAndUpload(Uint8List raw, String name) async =>
+          _upload('${base}_$name.jpg', await compute(bakePhoto, raw));
+      final selfie = _selfie;
+      final paths = await Future.wait<String>([
+        bakeAndUpload(_rear!, 'spot'),
+        if (selfie != null) bakeAndUpload(selfie, 'selfie'),
+      ]);
+      final spotPath = paths[0];
+      final selfiePath = paths.length > 1 ? paths[1] : null;
 
       await supabase.from('spots').insert({
         'player_id': uid,
