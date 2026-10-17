@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../free_spot.dart';
 import '../invite.dart';
 import '../invite_flow.dart';
 import '../main.dart';
@@ -137,7 +138,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         fetchFirstSpotIds(),
         fetchTopSpotIds(),
         _fetchPage(0),
-        _fetchFreeSpotsUsed(),
+        fetchFreeSpotsUsed(uid),
         _fetchCrewSize(),
         supabase
             .from('players')
@@ -236,61 +237,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     return _l10n.feedCrewCount(spotted, total);
   }
 
-  // Where the current free spot window opens: the latest of local midnight
-  // and kFreeSpotRechargeHour that is not in the future. A free spot posted
-  // before it no longer counts, which is the recharge.
-  DateTime get _freeSpotWindowStart {
-    final now = DateTime.now();
-    final evening =
-        DateTime(now.year, now.month, now.day, kFreeSpotRechargeHour);
-    return now.isBefore(evening)
-        ? DateTime(now.year, now.month, now.day)
-        : evening;
-  }
-
-  // The next recharge: the evening hour if it has not come yet, else the
-  // coming midnight.
-  DateTime get _freeSpotNextRecharge {
-    final now = DateTime.now();
-    final evening =
-        DateTime(now.year, now.month, now.day, kFreeSpotRechargeHour);
-    return now.isBefore(evening)
-        ? evening
-        : DateTime(now.year, now.month, now.day + 1);
-  }
-
-  // How many free spots I have taken in the current window. A free spot is
-  // one with no prompt. Asked as its own query rather than deduced from the
-  // loaded page: the page holds the whole crew's spots and a busy day could
-  // push mine past its end, which would hand out extra ones.
-  Future<int> _fetchFreeSpotsUsed() async {
-    final since = _freeSpotWindowStart.toUtc();
-    final rows = await supabase
-        .from('spots')
-        .select('id')
-        .eq('player_id', _uid!)
-        .isFilter('prompt_id', null)
-        .gte('created_at', since.toIso8601String());
-    return rows.length;
-  }
-
-  // The allowance while it lasts, then how long until it comes back. A real
-  // countdown rather than a flat "24 hours", to the next recharge.
   // Read through a getter rather than captured up front: several builders
   // below run after an await, and State.context stays valid while mounted.
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
-  String get _freeSpotLabel {
-    if (_freeSpotsUsed < kFreeSpotsPerDay) {
-      return _l10n.feedFreeSpot(_freeSpotsUsed, kFreeSpotsPerDay);
-    }
-    final left = _freeSpotNextRecharge.difference(DateTime.now());
-    // Two messages rather than one with a unit glued on: 'h' and 'min' are
-    // not the same abbreviations in every language.
-    return left.inHours >= 1
-        ? _l10n.feedFreeSpotHours(left.inHours)
-        : _l10n.feedFreeSpotMinutes(left.inMinutes);
-  }
+  String get _freeSpotLabel => freeSpotLabel(_l10n, _freeSpotsUsed);
 
   // One page of the group's spots, all days mixed and newest first, with
   // signed URLs, favourites and reactions attached.
@@ -640,7 +591,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               const SizedBox(height: 8),
               // The free spot, tertiary violet, under the invite. Capped at
               // kFreeSpotsPerDay, and it comes back at 19h or midnight, see
-              // _freeSpotWindowStart. Until the count has been read it offers
+              // free_spot.dart. Until the count has been read it offers
               // nothing: a failed load turns it into a retry, never a free
               // spot.
               SpotButton(
@@ -692,14 +643,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           // The dare card, since 10 Oct: a picture of today's dare and the
           // nudge line through the share sheet. Not the invite, the crew is
           // already here, it only needs waking.
-          // Secondary and outlined: the page keeps its one primary at the
-          // bottom, the lime version was tried on 21 Aug and read worse, and
-          // filled violet still made the card the loudest thing on screen.
+          // Primary since 17 Oct: it is the card's one ask. The invite
+          // button that used to sit under it is gone, the page already
+          // carries Invite a friend at the bottom.
           if (!_crewWoken)
             SpotButton(
               label: l10n.feedPanelFirstCta,
-              emphasis: SpotEmphasis.secondary,
-              variant: SpotButtonVariant.outlined,
               onPressed: () {
                 setState(() => _crewWoken = true);
                 markCrewWoken();
@@ -718,21 +667,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 );
               },
             ),
-          if (_inviteCode != null) ...[
-            const SizedBox(height: 12),
-            // The crew is the friends a player added, so an empty one is
-            // fixed by inviting, not by waking anybody.
-            SpotButton(
-              label: l10n.commonShareInvite,
-              emphasis: SpotEmphasis.secondary,
-              variant: SpotButtonVariant.outlined,
-              onPressed: () => shareInvite(
-                l10n: l10n,
-                groupName: l10n.crewWord,
-                inviteCode: _inviteCode!,
-              ),
-            ),
-          ],
           if (!_remindersOn) ...[
             const SizedBox(height: 12),
             // Deliberately not "tell me when they post": the only

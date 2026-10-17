@@ -5,6 +5,7 @@
 // local, one value, and cleared the moment it is used or refused.
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _kKey = 'pending_invite_code';
@@ -48,5 +49,28 @@ Future<void> clearPendingInvite() async {
     await prefs.remove(_kKey);
   } catch (e) {
     debugPrint('[invite] clear failed: $e');
+  }
+}
+
+// A friend's invite link, copied by the join page when a visitor without the
+// app taps its buttons. The store does not carry a link through an install, so
+// the page leaves it on the clipboard and the first launch picks it up. Asked
+// once per install, and only the exact invite link shape is taken, anything
+// else on the clipboard is left alone. iOS shows its own paste prompt.
+const String _kClipboardAskedKey = 'invite_clipboard_asked';
+final RegExp _inviteLinkShape =
+    RegExp(r'^https://clementpz\.com/spota/join/[A-Za-z0-9]{6,12}$');
+
+Future<void> adoptInviteFromClipboard() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_kClipboardAskedKey) == true) return;
+    await prefs.setBool(_kClipboardAskedKey, true);
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    if (text == null || !_inviteLinkShape.hasMatch(text)) return;
+    final code = inviteCodeFrom(text);
+    if (code != null) await savePendingInvite(code);
+  } catch (e) {
+    debugPrint('[invite] clipboard read failed: $e');
   }
 }

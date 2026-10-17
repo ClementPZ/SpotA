@@ -41,8 +41,9 @@ Future<void> shareNudge({
   );
 }
 
-// "Go wake up your crew": the day's dare as a picture, with the nudge line and
-// the page link beside it, through the share sheet. No server and no push: the
+// "Go wake up your crew": the day's dare as a picture, with "I am in, your
+// turn" and the page link beside it, through the share sheet. The picture
+// already says the dare, so the text does not. No server and no push: the
 // player sends it themselves, in the app they already use to talk to the crew.
 Future<void> shareDareCard({
   required AppLocalizations l10n,
@@ -51,7 +52,6 @@ Future<void> shareDareCard({
   required Rect origin,
 }) async {
   final hasDare = promptText != null && promptText.isNotEmpty;
-  final dare = hasDare ? l10n.nudgeDare(promptText) : l10n.nudgeDareFallback;
   final file = await renderDareCard(
     dare: hasDare ? promptText : l10n.nudgeDareFallback,
     kicker: l10n.shareCardKicker,
@@ -61,7 +61,7 @@ Future<void> shareDareCard({
   await SharePlus.instance.share(
     ShareParams(
       files: [XFile(file.path)],
-      text: '${l10n.nudgeMessage(dare, groupName)}\n$kShareLink',
+      text: l10n.wakeMessage(kShareLink),
       sharePositionOrigin: origin,
     ),
   );

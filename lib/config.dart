@@ -55,9 +55,10 @@ const String kCrewSwitchUnlockCode = 'GO';
 // fire, love eyes, slay: a thumb sweeping up ends on the nails.
 const List<String> kReactionEmoji = ['💅🏼', '😍', '🔥', '😂', '🫰🏼'];
 
-// The page a shared dare card points to. It is the public Spot a page, not a
-// link into the app: opening a given spot from outside needs universal links
-// on clementpz.com, which are not set up.
+// The link under "Go wake up your crew". A universal link since 17 Oct 2026:
+// the app opens from it when it is installed, the public Spot a page shows
+// otherwise. It opens the app and nothing more, a given spot is still not
+// reachable from outside.
 const String kShareLink = 'https://clementpz.com/spota';
 
 // Where a friend's invite link lives, `<base>/<code>`. A universal link when

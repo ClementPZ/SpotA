@@ -78,7 +78,16 @@ Future<void> _listenForInviteLinks() async {
   }
 
   try {
-    await handle(await links.getInitialLink());
+    final initial = await links.getInitialLink();
+    await handle(initial);
+    // A fresh install opened by hand, not through a link: the invite may be on
+    // the clipboard, left by the join page. Never for a player with an
+    // account, who would be prompted for nothing.
+    if (initial == null &&
+        supabase.auth.currentUser == null &&
+        await loadPendingInvite() == null) {
+      await adoptInviteFromClipboard();
+    }
     links.uriLinkStream.listen(handle);
   } catch (e) {
     debugPrint('[links] listener failed: $e');

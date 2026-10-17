@@ -60,7 +60,7 @@
   "linkedBody": "Your spots and your crew are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
-  "inviteMessage": "Spot with me on Spot a, one dare a day. Join my crew: {link}",
+  "inviteMessage": "One dare a day keeps the doctor away, join me on Spot.a\n{link}",
   "@inviteMessage": {
     "placeholders": {
       "link": {
@@ -534,6 +534,15 @@
         "type": "String"
       },
       "crew": {
+        "type": "String"
+      }
+    }
+  },
+  "wakeMessage": "I am in!! Your turn: {link}",
+  "@wakeMessage": {
+    "description": "Shared with the dare card from the first spot panel. The card already shows the dare, so the text does not.",
+    "placeholders": {
+      "link": {
         "type": "String"
       }
     }

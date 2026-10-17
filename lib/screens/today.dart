@@ -3,9 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../free_spot.dart';
 import '../invite_flow.dart';
 import '../main.dart';
 import '../notifications.dart';
+import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
 import '../signed_urls.dart';
@@ -53,6 +55,9 @@ class _TodayScreenState extends State<TodayScreen> {
   int? _crewSize;
   // My pseudo, for the first letter on the profile circle.
   String? _pseudo;
+  // Free spots taken in the current window, null when the count could not be
+  // read. The button offers nothing until it is known.
+  int? _freeSpotsUsed;
   // autoOpenFeed fires once and only once.
   bool _autoOpened = false;
   // The slay explosion plays once per visit, not once per reload.
@@ -72,6 +77,7 @@ class _TodayScreenState extends State<TodayScreen> {
     var crewPhotoUrls = <String>[];
     int? crewSize;
     String? pseudo;
+    int? freeSpotsUsed;
     // The player's row and the crew size need nothing from the prompt, so
     // they leave WITH it instead of after it: three round trips in a row
     // instead of six. Each catches its own failure, so none errors into the
@@ -79,6 +85,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final uid = supabase.auth.currentUser?.id;
     final meFuture = uid == null ? null : _fetchMe(uid);
     final crewSizeFuture = uid == null ? null : _fetchCrewSize();
+    final freeSpotsFuture = uid == null ? null : tryFetchFreeSpotsUsed(uid);
     // Today's prompt AND the week behind it, in one round trip. The screen
     // reads the first day, the notifications read all seven: a dare has to
     // travel into the notification that carries it, and only a fetch that
@@ -117,6 +124,7 @@ class _TodayScreenState extends State<TodayScreen> {
         // A failed count must not take the spotted check or the teaser down
         // with it, the row then draws only who posted.
         crewSize = await crewSizeFuture!;
+        freeSpotsUsed = await freeSpotsFuture;
         final promptId = prompt['id'] as String;
         // Both need the prompt and nothing from each other.
         final results = await Future.wait<List<Map<String, dynamic>>>([
@@ -174,6 +182,7 @@ class _TodayScreenState extends State<TodayScreen> {
       _crewPhotoUrls = crewPhotoUrls;
       _crewSize = crewSize;
       _pseudo = pseudo;
+      _freeSpotsUsed = freeSpotsUsed;
       _loading = false;
     });
     // Stage 2 of the notification ask, which only re-arms the ritual for a
@@ -302,6 +311,15 @@ class _TodayScreenState extends State<TodayScreen> {
       return;
     }
     await _load();
+  }
+
+  // A capture outside today's dare. Nothing to open afterwards, it does not
+  // unlock the crew, so Today just reloads the allowance.
+  Future<void> _freeSpot() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CaptureScreen()),
+    );
+    if (mounted) await _load();
   }
 
   // The crew as a row of circles, one per player. Before I post, each player
@@ -480,6 +498,21 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
             const Spacer(),
             SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
+            const SizedBox(height: 8),
+            // For a player who is not in the right place for the dare but
+            // wants to post anyway. Same allowance and same recharge as on
+            // the crew page, free_spot.dart. It does not answer the dare, so
+            // it does not unlock the crew.
+            SpotButton(
+              label: _freeSpotsUsed == null
+                  ? l10n.commonRetry
+                  : freeSpotLabel(l10n, _freeSpotsUsed!),
+              emphasis: SpotEmphasis.tertiary,
+              variant: SpotButtonVariant.text,
+              onPressed: _freeSpotsUsed == null
+                  ? _load
+                  : (_freeSpotsUsed! >= kFreeSpotsPerDay ? null : _freeSpot),
+            ),
           ],
         ),
       );
