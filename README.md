@@ -200,12 +200,9 @@ CLI traps, met in order:
 Seeds live in `supabase/seed/`. **Check the date range before every test run**,
 an empty Today screen reads like a feed bug.
 
-- `seed_crew.sql` is crew A, named **Crew A**, code **SPOTAHAPPYCLEMENT**.
-  `seed_crew_two.sql` is crew B, named **Crew B**, code **SPOTACLEMENTFELIZ**.
-  They read "Clement's crew" and "Clem's crew" until 22 Aug, which is one name
-  at a glance, and the switcher lists them side by side while the invite quotes
-  the crew by name. Re-pasting either seed renames the live row, spots and
-  players intact.
+- No crew seed any more. The `groups` table the two crew seeds filled was
+  dropped by the friend graph migration of 11 Oct, a crew is now the friends a
+  player accepted by link, nothing to paste.
 - The English dares are `seed_prompts_august.sql` and
   `seed_prompts_september.sql`, 62 rows covering 2026-08-15 to 2026-10-15 with
   no gap, plus the older July files.
@@ -240,8 +237,8 @@ included: those outlive their player row and would pile up as ghosts.
 **Clement runs it, not Claude**, the key lives only in his shell. Archives land
 in `~/Documents/SpotA-archive-<timestamp>`.
 
-**The purge takes the demo crew with it.** Re-paste `seed_crew.sql` straight
-after, or the home screen has no crew left to join.
+**The purge takes every account and friendship with it.** Testers come back
+on a new account and share their invite links again.
 
 ### Opening the test, clean and reseed
 
@@ -256,13 +253,11 @@ yet, and it is what sets the window, so nothing below can be prepared blind.
    in his shell.
 2. `delete from prompts` for everything outside the window. The purge does not
    touch `prompts` on purpose, so this is a separate hand-run statement.
-3. Re-paste `seed_crew.sql` and `seed_crew_two.sql`. Both, the purge dropped
-   them with the rest.
-4. Paste the 30 dares in three languages, starting on day one of the test.
+3. Paste the 30 dares in three languages, starting on day one of the test.
 
 **Dares are global, not per crew.** `prompts` has no `group_id`: one dare per
-date for everybody, which is the game. Seeding the crews and seeding the dares
-are unrelated steps, and there is nothing per-crew to do about dares.
+date for everybody, which is the game. There is nothing per-crew to do about
+dares.
 
 **Keep a reserve past day 30.** If the test runs long, an empty Today reads
 like a feed bug, and the fix cannot wait for someone to write dares that night.
@@ -334,7 +329,7 @@ Agent tooling, same lesson:
 | `supabase/migrations/` | Source of truth for the schema, applied with `supabase db push` |
 | `supabase/_archive/migrations/` | The twelve hand-pasted migrations the baseline replaced, kept for their reasoning |
 | `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |
-| `supabase/seed/` | Demo crew and the daily dares, hand-pasted, never through the CLI |
+| `supabase/seed/` | The daily dares and their hints, hand-pasted, never through the CLI |
 | `scripts/archive_and_purge.py` | Backs the base up and empties it, run by Clement only |
 
 `scripts/delete_player.py` deletes one player and their files, dry run by
