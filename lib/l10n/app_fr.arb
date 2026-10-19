@@ -61,6 +61,8 @@
   "commonTeam": "Team",
   "teamHeader": "*Ta* team",
   "teamInviteCta": "Inviter des amis",
+  "inviteFriendsTitle": "*Invite* tes amis",
+  "inviteFriendsBody": "Le jeu commence quand tes amis sont là. Envoie-leur ton lien, il les amène directement à toi.",
   "teamDoneCta": "C'est bon",
   "profileCrewEmpty": "Personne pour l'instant. Invite un ami ci-dessous.",
   "profileSignOut": "Se déconnecter",

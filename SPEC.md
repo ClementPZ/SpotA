@@ -73,6 +73,7 @@ a decision before the app reaches external testers.
   can answer it. A player whose link did not reach the app (the iOS paste
   prompt refused at the first launch, something else copied since) has "I have
   an invite link" on the name screen, which reads the clipboard on the tap.
+  After the rules, every new player meets the invite friends step (build 23): "Invite your friends", their own invite link through the share sheet, or "Not now". A share that goes through moves on to Today, a closed sheet keeps them there. It shares the join page link, never a TestFlight or store link, which has no inviter code.
 - **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the

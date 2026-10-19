@@ -163,6 +163,8 @@
   "commonTeam": "Team",
   "teamHeader": "*Your* team",
   "teamInviteCta": "Invite friends",
+  "inviteFriendsTitle": "*Invite* your friends",
+  "inviteFriendsBody": "The game starts when your friends are in. Send them your link, it brings them straight to you.",
   "teamDoneCta": "Got it",
   "profileCrewEmpty": "Nobody yet. Invite a friend below.",
   "profileSignOut": "Sign out",

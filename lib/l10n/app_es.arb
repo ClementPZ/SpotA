@@ -61,6 +61,8 @@
   "commonTeam": "Team",
   "teamHeader": "*Tu* team",
   "teamInviteCta": "Invitar amigos",
+  "inviteFriendsTitle": "*Invita* a tus amigos",
+  "inviteFriendsBody": "El juego empieza cuando tus amigos están dentro. Envíales tu enlace, los lleva directo a ti.",
   "teamDoneCta": "Entendido",
   "profileCrewEmpty": "Nadie todavía. Invita a un amigo aquí abajo.",
   "profileSignOut": "Cerrar sesión",

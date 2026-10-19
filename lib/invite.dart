@@ -21,7 +21,7 @@ import 'share_card.dart';
 // players only, on purpose. The app reads the code off the LAST segment, so the
 // name in front of it changes nothing for whoever opens the link. Old links,
 // `/<code>` alone, keep working and preview as "A friend invited you".
-Future<void> shareInvite({
+Future<ShareResult> shareInvite({
   required AppLocalizations l10n,
   required String groupName,
   required String inviteCode,

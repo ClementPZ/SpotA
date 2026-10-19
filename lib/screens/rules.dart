@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
-import 'today.dart';
+import 'invite_friends.dart';
 
 // The rules, shown once between Joined and Today, and reachable again from
 // the profile.
@@ -17,7 +17,8 @@ class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key, this.isOnboarding = true});
 
   // Straight after Joined this screen owns the way forward, so it replaces
-  // itself with Today. Opened from the profile it just pops.
+  // itself with the invite friends step, which goes on to Today. Opened from
+  // the profile it just pops.
   final bool isOnboarding;
 
   void _done(BuildContext context) {
@@ -26,7 +27,7 @@ class RulesScreen extends StatelessWidget {
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const TodayScreen()),
+      MaterialPageRoute(builder: (_) => const InviteFriendsScreen()),
     );
   }
 
