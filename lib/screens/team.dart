@@ -26,6 +26,7 @@ class _TeamScreenState extends State<TeamScreen> {
   // The friends in the team, me excluded.
   List<({String id, String name})> _team = const [];
   String? _inviteCode;
+  String? _myName;
 
   @override
   void initState() {
@@ -43,15 +44,20 @@ class _TeamScreenState extends State<TeamScreen> {
             .select('id, display_name')
             .neq('id', uid)
             .order('display_name'),
-        supabase.from('players').select('invite_code').eq('id', uid).single(),
+        supabase
+            .from('players')
+            .select('invite_code, display_name')
+            .eq('id', uid)
+            .single(),
       ]);
       final rows = results[0] as List<dynamic>;
       _team = [
         for (final r in rows)
           (id: r['id'] as String, name: r['display_name'] as String? ?? '?'),
       ];
-      _inviteCode = (results[1] as Map<String, dynamic>)['invite_code']
-          as String?;
+      final me = results[1] as Map<String, dynamic>;
+      _inviteCode = me['invite_code'] as String?;
+      _myName = me['display_name'] as String?;
     } catch (e) {
       debugPrint('[team] load failed: $e');
     }
@@ -197,6 +203,7 @@ class _TeamScreenState extends State<TeamScreen> {
                           l10n: l10n,
                           groupName: l10n.crewWord,
                           inviteCode: _inviteCode!,
+                          inviterName: _myName,
                         ),
                       ),
                       const SizedBox(height: 8),

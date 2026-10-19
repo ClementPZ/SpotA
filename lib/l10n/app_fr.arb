@@ -34,7 +34,7 @@
   "linkedBody": "Tes spots et ta team sont de retour.",
   "registerSubmit": "C'est parti",
   "registerSubmitting": "Enregistrement...",
-  "inviteMessage": "Un défi par jour éloigne le médecin, rejoins-moi sur Spot.a\n{link}",
+  "inviteMessage": "Un post par jour éloigne le médecin, rejoins-moi sur Spot a\n{link}",
   "inviteTitle": "*{name}* t'a invité",
   "inviteBody": "Vous verrez vos spots l'un de l'autre. Personne d'autre ne verra les tiens.",
   "inviteAccept": "Ajouter {name}",

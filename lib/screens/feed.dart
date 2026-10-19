@@ -548,6 +548,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     l10n: l10n,
                     groupName: l10n.crewWord,
                     inviteCode: _inviteCode!,
+                    inviterName: _displayName,
                   ),
                 ),
               const SizedBox(height: 4),

@@ -14,14 +14,33 @@ import 'share_card.dart';
 //
 // `groupName` is no longer part of the message, the crew has no name. The
 // parameter stays so the orphan community screen still compiles.
+//
+// `inviterName` rides in the link's path, `/from/<name>/<code>`, so the preview
+// a messaging app draws under it can say "<name> invited you" without the
+// portfolio ever reading the player list: the base answers a code to signed in
+// players only, on purpose. The app reads the code off the LAST segment, so the
+// name in front of it changes nothing for whoever opens the link. Old links,
+// `/<code>` alone, keep working and preview as "A friend invited you".
 Future<void> shareInvite({
   required AppLocalizations l10n,
   required String groupName,
   required String inviteCode,
+  String? inviterName,
 }) {
   return SharePlus.instance.share(
-    ShareParams(text: l10n.inviteMessage('$kInviteLinkBase/$inviteCode')),
+    ShareParams(
+      text: l10n.inviteMessage(inviteLink(inviteCode, inviterName)),
+    ),
   );
+}
+
+// The link a player sends, see shareInvite. The name is cut to 24 characters,
+// the length the preview image can draw.
+String inviteLink(String inviteCode, String? inviterName) {
+  var name = (inviterName ?? '').trim();
+  if (name.length > 24) name = name.substring(0, 24).trim();
+  if (name.isEmpty) return '$kInviteLinkBase/$inviteCode';
+  return '$kInviteLinkBase/from/${Uri.encodeComponent(name)}/$inviteCode';
 }
 
 // Nudge for a crew that already exists, sent from the crew page. NOT the

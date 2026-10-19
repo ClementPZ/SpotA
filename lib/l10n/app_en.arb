@@ -59,7 +59,7 @@
   "linkedBody": "Your spots and your team are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
-  "inviteMessage": "One dare a day keeps the doctor away, join me on Spot.a\n{link}",
+  "inviteMessage": "One post a day keeps the doctor away, join me on Spot a\n{link}",
   "@inviteMessage": {
     "placeholders": {
       "link": {
