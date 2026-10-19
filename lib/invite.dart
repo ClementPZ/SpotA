@@ -80,7 +80,9 @@ Future<void> shareDareCard({
   await SharePlus.instance.share(
     ShareParams(
       files: [XFile(file.path)],
-      text: l10n.wakeMessage(kShareLink),
+      // The picture and the link, nothing else, Clement's call 19 Oct 2026: the
+      // card already says the dare and "your turn", words around it were noise.
+      text: kShareLink,
       sharePositionOrigin: origin,
     ),
   );

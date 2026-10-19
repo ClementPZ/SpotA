@@ -59,7 +59,7 @@
   "linkedBody": "Your spots and your team are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
-  "inviteMessage": "One post a day keeps the doctor away, join me on Spot a\n{link}",
+  "inviteMessage": "One post a day, keep the doctor away.\nJoin me on Spot a\n{link}",
   "@inviteMessage": {
     "placeholders": {
       "link": {
@@ -343,7 +343,7 @@
   "feedPanelFirstTitle": "First spot of the day.\nYours.",
   "feedPanelFirstBody": "Nobody else is in yet. Your team shows up right here the second they post.",
   "feedPanelFirstCta": "Go wake up your team",
-  "feedEnableNudge": "Turn on my daily nudge",
+  "feedEnableNudge": "Turn on notifications",
   "@_FAVORITES": {},
   "favoritesHeader": "*Favorites*",
   "favoritesEmpty": "No favorites yet.\nTap the heart on a spot to keep it here.",
@@ -550,15 +550,6 @@
         "type": "String"
       },
       "crew": {
-        "type": "String"
-      }
-    }
-  },
-  "wakeMessage": "I am in!! Your turn: {link}",
-  "@wakeMessage": {
-    "description": "Shared with the dare card from the first spot panel. The card already shows the dare, so the text does not.",
-    "placeholders": {
-      "link": {
         "type": "String"
       }
     }
