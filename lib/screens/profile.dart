@@ -5,6 +5,7 @@ import '../account.dart';
 import '../crew.dart';
 import '../locale.dart';
 import '../main.dart';
+import '../notification_prefs.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../l10n/app_localizations.dart';
@@ -33,6 +34,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _savedPseudo = '';
   // Starts true so the switch never flashes off before the OS answers.
   bool _remindersOn = true;
+  // The five switches, null while unread or when the read failed.
+  Map<NotifPref, bool>? _prefs;
   // The friends in the crew, me excluded, and whether this session is still the
   // anonymous one of the closed test.
   List<({String id, String name})> _crew = const [];
@@ -80,11 +83,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       debugPrint('[profile] load failed: $e');
     }
     final on = await notificationsEnabled();
+    final prefs = await fetchNotifPrefs();
     if (!mounted) return;
     setState(() {
       _remindersOn = on;
+      _prefs = prefs;
       _loading = false;
     });
+  }
+
+  // Flips at once and flips back if the base refused, so a switch never
+  // shows a choice the server does not hold.
+  Future<void> _setPref(NotifPref pref, bool on) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    setState(() => _prefs = {...prefs, pref: on});
+    final saved = await saveNotifPref(pref, on);
+    if (saved || !mounted) return;
+    setState(() => _prefs = {..._prefs!, pref: !on});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.profileNotifSaveFailed)),
+    );
   }
 
   Future<void> _savePseudo() async {
@@ -329,6 +348,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                           ),
+                          if (_prefs != null) ...[
+                            const SizedBox(height: 24),
+                            _label(text, l10n.profileNotifLabel),
+                            _prefsCard(text, l10n),
+                          ],
                           const SizedBox(height: 24),
                           _label(text, l10n.profileCrewLabel),
                           if (_crew.isEmpty)
@@ -500,6 +524,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
             if (locale != null) setAppLocale(locale);
           },
         ),
+      ),
+    );
+  }
+
+  // What reaches the phone, five switches, Clement's call 19 Oct 2026. They
+  // are greyed while the OS holds notifications off: a switch that cannot
+  // deliver anything would lie, the master switch above is the way in.
+  Widget _prefsCard(TextTheme text, AppLocalizations l10n) {
+    final prefs = _prefs!;
+    final labels = {
+      NotifPref.crewPost: l10n.profileNotifCrewPost,
+      NotifPref.commentMine: l10n.profileNotifCommentMine,
+      NotifPref.reactionMine: l10n.profileNotifReactionMine,
+      NotifPref.commentAny: l10n.profileNotifCommentAny,
+      NotifPref.reactionAny: l10n.profileNotifReactionAny,
+    };
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: .start,
+        children: [
+          for (final pref in NotifPref.values)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    labels[pref]!,
+                    style: text.bodySmall?.copyWith(
+                      color: _remindersOn
+                          ? SpotColors.textPrimary
+                          : SpotColors.textMuted,
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: prefs[pref]!,
+                  onChanged: _remindersOn ? (v) => _setPref(pref, v) : null,
+                ),
+              ],
+            ),
+          if (!_remindersOn)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10, right: 8),
+              child: Text(l10n.profileNotifOff, style: text.bodySmall),
+            ),
+        ],
       ),
     );
   }
