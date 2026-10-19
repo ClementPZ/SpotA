@@ -55,6 +55,9 @@ The target stage shows the dare on a `MissionCard`, the selfie stage a lime
 **Kept although the canvas does not draw them**: the flash toggle, top right,
 lime when armed on both stages, and the retake label naming the photo it
 retakes ("Retake spot", "Retake selfy"), since the swap decides which one.
+**Button order, Clement 19 Oct 2026**: on every capture screen the primary is
+the bottom button and the retake sits above it, Retake then Validate selfy on
+the selfie review, Retake spot or Retake selfy then Share on the last review.
 **Drawn and not built**: the flip camera button on the selfie stage, the selfie
 is front camera only.
 

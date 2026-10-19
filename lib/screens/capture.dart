@@ -1022,14 +1022,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
             const SizedBox(height: 12),
             Text(_l10n.captureReviewNote, style: text.bodySmall),
             const SizedBox(height: 16),
-            // Guarded rather than assumed: the review is only reachable
-            // with a selfie in hand, and this keeps it true if a new
-            // path into it ever appears.
-            SpotButton(
-              label: _l10n.captureShare,
-              onPressed: selfie == null ? null : _finish,
-            ),
-            const SizedBox(height: 10),
+            // Retake above, Share at the bottom, the order of the selfie
+            // review (Retake, then Validate selfy): the primary sits where
+            // the thumb rests, on every capture screen. Clement, 19 Oct 2026.
             if (showSelfie)
               SpotButton(
                 label: _l10n.captureRetakeSelfie,
@@ -1044,6 +1039,14 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 variant: SpotButtonVariant.outlined,
                 onPressed: _retakeSpot,
               ),
+            const SizedBox(height: 10),
+            // Guarded rather than assumed: the review is only reachable
+            // with a selfie in hand, and this keeps it true if a new
+            // path into it ever appears.
+            SpotButton(
+              label: _l10n.captureShare,
+              onPressed: selfie == null ? null : _finish,
+            ),
           ],
         ),
       ),
