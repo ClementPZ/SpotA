@@ -18,6 +18,11 @@ import 'theme.dart';
 const double _w = 1080;
 const double _h = 1920;
 
+// The blur of a photo on the spot card is its short side over this: 1060 / 24,
+// about 44 points on the photo and 14 on the selfie. Enough to hide a face and
+// a text, not enough to lose the colours.
+const double _kBlurPerSide = 24;
+
 Future<File> renderDareCard({
   required String dare,
   required String kicker,
@@ -186,6 +191,13 @@ typedef ShareStamp = ({String label, Color color});
 //
 // The photos come in as bytes, already downloaded: this draws, it never goes
 // to the network. `dare` is empty for a free spot, which has none.
+//
+// BOTH PHOTOS ARE BLURRED, Clement's call 19 Oct 2026: the card is a teaser. It
+// shows that somebody spotted something, the colours and the shape of it, and
+// leaves the rest to whoever opens the app, which is the whole game: nobody
+// sees a spot before posting their own. The strength follows the size of the
+// photo (`_kBlurPerSide`), so the big photo and the small selfie hide the same
+// amount.
 Future<File> renderSpotCard({
   required Uint8List spotBytes,
   Uint8List? selfieBytes,
@@ -271,6 +283,23 @@ Future<File> renderSpotCard({
     );
   }
 
+  // The picture drawn through a blur sized to the rectangle it fills. Clamped at
+  // the edges, so the border of the photo does not fade into the ground.
+  void blurredImage(ui.Image img, Rect from, Rect dst) {
+    final sigma = math.min(dst.width, dst.height) / _kBlurPerSide;
+    canvas.saveLayer(
+      dst,
+      Paint()
+        ..imageFilter = ui.ImageFilter.blur(
+          sigmaX: sigma,
+          sigmaY: sigma,
+          tileMode: TileMode.clamp,
+        ),
+    );
+    canvas.drawImageRect(img, from, dst, Paint()..filterQuality = FilterQuality.high);
+    canvas.restore();
+  }
+
   void sticker(Rect r, Color fill, double radius) {
     final rr = RRect.fromRectAndRadius(r, Radius.circular(radius));
     shadowed(rr);
@@ -278,7 +307,7 @@ Future<File> renderSpotCard({
     outline(rr);
   }
 
-  // A photo, cropped to fill the rectangle, the way the app shows it.
+  // A photo, cropped to fill the rectangle, the way the app shows it, blurred.
   void photo(ui.Image img, RRect rr) {
     final src = Size(img.width.toDouble(), img.height.toDouble());
     final dst = rr.outerRect;
@@ -289,7 +318,7 @@ Future<File> renderSpotCard({
     shadowed(rr);
     canvas.save();
     canvas.clipRRect(rr);
-    canvas.drawImageRect(img, from, dst, Paint()..filterQuality = FilterQuality.high);
+    blurredImage(img, from, dst);
     canvas.restore();
     outline(rr);
   }
@@ -379,11 +408,10 @@ Future<File> renderSpotCard({
     final scale = math.max(d / selfie.width, d / selfie.height);
     final w = d / scale;
     final h = d / scale;
-    canvas.drawImageRect(
+    blurredImage(
       selfie,
       Rect.fromLTWH((selfie.width - w) / 2, (selfie.height - h) / 2, w, h),
       Rect.fromCircle(center: c, radius: d / 2),
-      Paint()..filterQuality = FilterQuality.high,
     );
     canvas.restore();
     canvas.drawCircle(
