@@ -1,5 +1,8 @@
 # SpotA, product spec
 
+**Naming, 19 Oct 2026**: the product says "team" in every language (CLAUDE.md,
+Words). Code names, tables and migrations keep `crew`.
+
 What the product is and the rules that do not move. Current state lives in
 [HANDOFF.md](HANDOFF.md), working rules in [CLAUDE.md](CLAUDE.md), the visual
 system in [DESIGN.md](DESIGN.md), the language plan in [I18N.md](I18N.md).
@@ -7,7 +10,7 @@ system in [DESIGN.md](DESIGN.md), the language plan in [I18N.md](I18N.md).
 ## 1. Concept
 
 A daily social game. Every day one dare, "spot a ___". Players find the
-target in the real world, photograph it, and post to their crew. Nobody sees
+target in the real world, photograph it, and post to their team. Nobody sees
 anyone else's spot until they have posted their own.
 
 Young adults, 16+. The guiding constraint is leanness.
@@ -15,7 +18,7 @@ Young adults, 16+. The guiding constraint is leanness.
 ## 2. The loop
 
 Open the app, read today's prompt, go find the thing, shoot it (rear camera
-on the target, front camera on yourself), post, and the crew feed unlocks.
+on the target, front camera on yourself), post, and the team feed unlocks.
 
 ## 3. The core mechanic: a gated feed
 
@@ -33,14 +36,14 @@ a decision before the app reaches external testers.
   block B), because a friend graph has to survive a reinstall. A closed test
   player's anonymous account is upgraded in place by linking an identity, which
   keeps its id and so its spots.
-- **A crew is the friends a player accepted**, one invite link per friend, one
+- **A team is the friends a player accepted**, one invite link per friend, one
   edge in `friendships`. `accept_invite` takes the link's code, adds exactly one
   edge and refuses past 15 friends on either side. Nobody is friends with the
   friends of a friend. Every policy reads `crew_ids()`, the caller plus their
   friends, and the audience of a spot is recomputed on read.
 - **No global community, no discovery.** No search, no directory, no public
   profile, no suggested people. It would put young players in front of
-  strangers and dilute the BeReal lever that makes the crew feed worth unlocking.
+  strangers and dilute the BeReal lever that makes the team feed worth unlocking.
 - **Safety is in the app**: remove a friend, block a player (one function, it
   also removes the edge and forbids the invite), report a spot (a row read by
   hand), delete the account (the `delete-account` function, which also removes
@@ -72,7 +75,7 @@ a decision before the app reaches external testers.
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the
   front camera flips to you, then review and share. Geotag optional.
-- **Crew page**: the feed, grouped by day, and the home of the app (13 Oct).
+- **Team page**: the feed, grouped by day, and the home of the app (13 Oct).
   A player who already spotted today lands on it straight after the opening,
   one who has not sees the dare first, spots, gets the SPOTTED moment (the
   word and a hundred of the day's emoji) and then lands on it. There is no
@@ -84,8 +87,15 @@ a decision before the app reaches external testers.
 - **Rules**, between Joined and Today, and again from the profile. The game
   used to be explained only in the invite message, which nobody re-reads once
   they are in.
-- **Profile**, off Today: pseudo, crew, daily nudge, rules. A mistyped pseudo
-  used to be carried for the whole test with no way to fix it.
+- **Profile**, off the team page: pseudo, language, six notification switches
+  ("Today's dare is in", a team member posts, comments and reactions on my post,
+  comments and reactions on a post), rules, sign out. A mistyped pseudo used to
+  be carried for the whole test with no way to fix it. When notifications are
+  off at the OS level a line on top turns them on, notification_ask.dart.
+- **Team page**, 19 Oct 2026: the friends of the player with a remove action, a
+  secondary "Invite friends" and a tertiary "Got it". Reached from the three dot
+  menu of the team page (Team, Profile, Rules) and from its title. It used to be
+  a section of the profile.
 
 ## 6. Game mechanics
 
@@ -93,7 +103,7 @@ Each one rewards a fact about play at community scale, never a private
 preference. That last one is what favourites are for.
 
 - **Peer validation** answers "is this really today's prompt?". One vote per
-  player per spot, never on your own. My vote and the crew's verdict are
+  player per spot, never on your own. My vote and the team's verdict are
   deliberately separate, a threshold turns the second one on. **The threshold
   is 2**: 10 testers at half participation leave 4 possible voters, so 2 is
   reachable without being automatic.
@@ -108,7 +118,7 @@ preference. That last one is what favourites are for.
   countdown once spent. It comes back at 19:00 and at local midnight
   (`kFreeSpotRechargeHour`), never more than one at a time: spent before 19:00
   it is back at 19:00, spent after it, back at midnight.
-- **The crew counter on Today**: how many crew members are already in on
+- **The team counter on Today**: how many team members are already in on
   today's prompt, hidden at zero. It reads BEFORE you post, which is the
   point, and it is the lever the whole test is meant to measure. It does make
   the client-side-only gate visible, which is accepted.
@@ -126,12 +136,15 @@ with real players.**
 `supabase/migrations/` is the source of truth, not this document. The
 invariants:
 
-- One spot per player per prompt, per crew.
+- One spot per player per prompt, live ones only (`archived` spots are the
+  doubled dares of the friend graph migration).
 - One upvote per player per prompt.
 - A **private** Storage bucket served through signed URLs. Never a public
   bucket, the audience includes minors.
-- A player reads only the spots of their own group (RLS), and only the photos
-  of their own group (Storage path scoping). Both, or two crews are not sealed.
+- A player reads only the spots of their friends (RLS, `crew_ids()`), and only
+  the photos of their friends (Storage path scoping, tightened by
+  `20261015120000_access_hardening.sql`, applied 19 Oct 2026). Both, or two
+  teams are not sealed.
 
 ## 8. Prompts
 
@@ -153,7 +166,7 @@ public release.
   mandatory before production access, minimum 12 opted-in testers for 14
   consecutive days. Start it early, it is the longest path.
 
-**Store-ready gate**, required before any public submission. A closed-crew
+**Store-ready gate**, required before any public submission. A closed-team
 model counts as light UGC, not public-feed moderation, but the floor is still
 block a user, report content or a user, published privacy policy, published
 terms, and the 16+ age gate.
@@ -174,39 +187,44 @@ Open technical work, none of it started:
 - **No image cache**, and `cached_network_image` is NOT the drop-in fix it
   looks like: the feed signs a fresh URL per photo per refresh, so a
   URL-keyed cache never hits. Keying on the storage path is real work.
-- **No in-app account deletion, and no leaving a crew.** Tolerated in
+- **No in-app account deletion, and no leaving a team.** Tolerated in
   TestFlight, refused at App Store submission for any app that creates
   accounts. Deletion is by email today and the privacy policy says so. The
   profile screen is the obvious home for both.
-- **Notification when a crew member posts**, asked for 19 Aug 2026 and not
-  built. It cannot be local: the device has no way to learn that somebody
-  else posted. It needs an APNs key, a device token stored per install, an
-  Edge Function on insert into `spots`, and an App Privacy label update, a
-  push token being an identifier. The crew counter on Today stands in for it.
+- **Notification when a team member posts**: built 19 Oct 2026 (Push v3), on by
+  default, one of six profile switches. The `notify` function sends it from a
+  database webhook on insert into `spots`, only for an answer to the dare. The
+  APNs token is in the App Store privacy label (STORE.md).
 
 ## 11. Out of MVP scope
 
-Remote push, sponsored prompts, a local feed, levels and progressive
-difficulty, a global community, matching, full public-feed moderation.
+Sponsored prompts, a local feed, levels and progressive difficulty, a global
+community, matching, full public-feed moderation.
 
 Reactions shipped 10 Sep 2026, HANDOFF.md. Comments moved to V2 planning
 16 Sep 2026, V2.md.
 
-One exception, decided 16 Aug 2026 for the closed test. A **local** daily
-reminder at 12:30 is in scope, scheduled on the device by
-`flutter_local_notifications`, see `lib/notifications.dart`. It exists so the
-ritual does not depend on someone sending a message every morning. The copy is
-generic because the device does not know the prompt text.
+**Notifications, what is in**, all behind the OS permission and the profile
+switches. The dare of the day is a LOCAL notification at 11:55, armed on the
+device for the next seven days with each day's own text. Everything else is
+sent by one Edge Function, `notify` (APNs): the 19:00 reminder to a player who
+has not posted, a slay on my spot (always on), a team member's answer to the
+dare, a comment and a reaction, on my post or on a friend's. "Today's dare is in"
+is one switch for the 11:55 and the 19:00. Reactions are held to one push an
+hour per spot, nothing else is capped. A tap opens the post, the comments
+shown for a comment, and a spot of today stays locked behind the dare for a
+player who has not posted. Decided over 15 Aug to 19 Oct 2026, it replaces the
+earlier line "remote push stays out", which was a cost argument that the
+test outgrew.
 
-Remote push stays out, and the reason is cost, not taste. It needs an APNs
-key, Firebase, a device token table and a scheduled Edge Function, and the
-token would add a device identifier to the App Store privacy label. The local
-route needs none of that. Revisit only once the test proves the ritual holds.
+**Getting the permission**: iOS shows its dialog once, so the app explains first
+(Today, after the rules), and after a refusal opens Settings once and watches
+the way back. At most once a week and three times in all, notification_ask.dart.
 
 ## 12. Known risks
 
 - **Retention.** Daily photo apps have a known failure mode: novelty burns
   off and the ritual becomes a chore. That gets validated, not coded.
-- **Cold start.** With no community on day one, the crew *is* the loop, so
+- **Cold start.** With no community on day one, the team *is* the loop, so
   everything rides on the invite.
 - Prompt design carries more value than the build itself.

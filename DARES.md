@@ -41,7 +41,7 @@ A dare ships only if it passes all six.
    thing you can find".
 4. **The face.** A post is two photos, not one: the spot with the rear camera,
    then the player's own face with the front one, in session. The spot may
-   come from the camera roll since 19 Oct 2026, the selfie never. The selfie is half of what the crew looks at, and the face on it
+   come from the camera roll since 19 Oct 2026, the selfie never. The selfie is half of what the team looks at, and the face on it
    comes from whatever the dare just put the player through.
 
    So the question is: by the time they turn the camera around, has anything
@@ -80,7 +80,7 @@ A dare ships only if it passes all six.
   imperative sentence. FIND dares open on "Spot", the others already open on
   their own verb (Ask, Draw, Stack, Make). The verb is what renders in violet.
 - **"Spot" is invariable in English and French, conjugated in Spanish.** A
-  French FIND dare reads "Spot un truc ...", the word treated like "crew",
+  French FIND dare reads "Spot un truc ...", the word treated like "team",
   product vocabulary rather than a verb to translate. A Spanish one reads
   "Spotea algo ...", the tu imperative of spotear. Decided 23 Aug 2026, and it
   reverses the earlier rule that held the word invariable in all three: the
@@ -149,9 +149,12 @@ sentence, and its first word is the verb that carries the whole screen.
 ## What already exists
 
 54 dares are seeded in three languages, 23 Aug to 15 Oct 2026: 20 FIND, 20
-DO, 7 SOCIAL, 7 CREATION. A second set of 61 is written for 12 Oct to 11 Dec
-2026, pasted or not see README.md: 36 FIND, 19 DO, 4 CREATION, 2 SOCIAL, in a
-random order, so the rotation below describes the first set only. Read the
+DO, 7 SOCIAL, 7 CREATION. A second set of 61 is live for 12 Oct to 11 Dec
+2026, in a random order, so the rotation below describes the first set only.
+38 of those 61 repeated a dare already played. On 19 Oct the seed
+supabase/seed/seed_prompts_2026-10-19_2026-11-24.sql rewrote 19 Oct to 1 Nov
+(14 days) and moved four non repeats onto 2, 4, 6 and 9 Nov, about 22 repeats
+still sit in November and December and wait for a new set. Read the
 sets before proposing anything, they are in supabase/seed/, and do not
 propose a line that is already in them.
 
@@ -289,3 +292,25 @@ the positive ones, joy, contentment, gratitude. Imaginative DO, CREATION and
 SOCIAL dares are paused. "Around you" keeps a FIND playable outside the flat.
 Jealousy was left out of the first five because it needs a place that is not
 home.
+
+## What the 19 Oct 2026 pass learned
+
+- **A set is checked against what was played before it ships.** 38 of the 61
+  dares of the 12 Oct set were word for word, or nearly, dares already played
+  between 23 Aug and 11 Oct. Compare every new row with the live `prompts` table
+  (`supabase db dump --linked --data-only --schema public`) before pasting.
+- **No dare asks for another person, for now.** A dare that needs somebody else
+  fails test 1, the flat, and cannot be shot alone. Today's, "Ask
+  someone to teach you something in 60 seconds", was replaced that morning by
+  "Spot something green". The solo hint of the SOCIAL dares is no longer shown
+  on Today (`promptHint` stays in the code, the `hint` columns stay in the base).
+- **A dare must be one frame.** "Teach", "put on everything in 60 seconds" and
+  "pick something up with your feet" are actions no single photo shows. Four rows
+  still fail this and wait for Clement: 17 Nov, 27 Nov, 29 Nov, 3 Dec.
+- **The camera roll changes what a dare can ask.** The spot may come from the
+  camera roll since 19 Oct, so a dare may ask for a song (a screenshot), the
+  weekend or yesterday, the selfie stays live. Clement wrote the week of 20 Oct
+  that way: a hidden finger, the weather, the socks, something that makes no
+  sense, something closed.
+- **"Team", not "crew".** In the prompt above and in the dares themselves.
+

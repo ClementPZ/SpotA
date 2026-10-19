@@ -62,7 +62,7 @@ Seen on the simulator: the sample screen, the selfie review, the review and
 its swap. **Not seen**: both camera stages, so the bar over a live preview, the
 brackets, the shutter and the selfie stage. Device only.
 
-## Mix 3 crew page and spot page, 9 Oct
+## Mix 3 team page and spot page, 9 Oct
 
 Brick 5, off the canvas boards "Feed", "Page membre" in both views, "Spot,
 réactions ouvertes" and "Spot, fil de commentaires". Files:
@@ -71,10 +71,10 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 [comment_overlay.dart](lib/widgets/comment_overlay.dart). Each point below
 **reverses** something written further down.
 
-**The crew page.**
+**The team page.**
 - **The top bar is Today's**, [today_bar.dart](lib/widgets/today_bar.dart),
-  with the crew's name over "4 of 12", who answered today's dare out of the
-  crew. Rules and profile ride it as round icons. **The language switcher is
+  with the team's name over "4 of 12", who answered today's dare out of the
+  team. Rules and profile ride it as round icons. **The language switcher is
   not on this page any more**, it does not fit beside a title, it lives on
   the profile. The long press on the logo and title is gone (13 Oct).
 - **A grid two cards wide**, Clement's call of 9 Oct night, **reversing** the
@@ -83,7 +83,7 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   sticker frame, 200 high, the selfie as a tilted thumbnail off its top left
   corner, TOP SPOT and 1ST SPOT as stickers off its top right. **No coloured
   frame round a distinguished spot any more**, the sticker says it.
-- Under a card, what the crew did with it: one chip with the emoji it took
+- Under a card, what the team did with it: one chip with the emoji it took
   and the number of reactions, then the comment count. Nothing when there is
   nothing.
 - A day opens on its label, pink for today and grey behind it, with the dare
@@ -114,7 +114,7 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   on a circle again**, Clement's call of 10 Oct, **reversing** the tray of the
   night before: the same flying-out animation, but a half circle on the left of
   the react button, 104 points out, from 120 to 240 degrees so no choice lands
-  on More or the thread button. White discs carrying the crew's count, lime
+  on More or the thread button. White discs carrying the team's count, lime
   edged when mine. **It stays open until the cross or the dim closes it**, so
   several reactions are one visit. **Why reactions never registered in builds 6
   and 7**: the arc was drawn but dead to touch, an IgnorePointer wrapped the
@@ -123,7 +123,7 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   is the outermost widget now, [member.dart](lib/screens/member.dart).
 - **Share is a rail button on my own spot**, Clement's call of 10 Oct: an
   iOS share icon between More and react that opens the **standard iOS share
-  sheet**. Own spots only, since a spot photo belongs to the crew and a player
+  sheet**. Own spots only, since a spot photo belongs to the team and a player
   sends out their own. **Since 13 Oct it sends the spot page drawn as a story
   picture**, `renderSpotCard` in [share_card.dart](lib/share_card.dart): the
   spot as a tilted sticker, the name on lime, the stamps on its other corner,
@@ -148,7 +148,7 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 **Built and not drawn**: the location chip above the title, the faded react
 button on my own spot.
 
-Seen on the simulator: the crew page, the spot page on my own spot and on
+Seen on the simulator: the team page, the spot page on my own spot and on
 somebody else's, the empty thread, the open reactions. **Not seen**: a spot
 wearing a distinction, a thread with comments in it, the selfie view, a drop.
 The frame is a plain rectangle, how it sits in a phone's round corners is to
@@ -166,7 +166,7 @@ in place unused.
   `MissionCard(marked: true)` in [theme.dart](lib/theme.dart). A dare never
   passes `marked`.
 - **Every text field** takes the Mix 3 shape through `spotInputDecoration`:
-  radius 16 and a soft violet hairline, the dialogs of the crew switcher
+  radius 16 and a soft violet hairline, the dialogs of the team switcher
   included.
 - **Rules**: each number on a small tilted violet sticker, the "on someone
   else's spot" block on one calm card, a line added for the comments, the
@@ -225,11 +225,11 @@ eight that do:
 | Page | Screen | Annotation | Outcome |
 |---|---|---|---|
 | 1 | Splash | animate the lime pin full screen | already built, `aad0327` and before |
-| 2 | Join the crew | "Inverser color token" | `a64cc37` |
-| 3 | Register, empty | "Yellow" on Join crew | `a64cc37` |
+| 2 | Join the team | "Inverser color token" | `a64cc37` |
+| 3 | Register, empty | "Yellow" on Join team | `a64cc37` |
 | 4 | Register, filled | "Inverser bloc", toggle violet, CTA yellow | `ac9f918` and `367ea53` |
 | 7 | Capture, rear | "Check Accessibility AA minimum" | frozen, see below |
-| 7 | Capture, rear | "Yellow" on Share with crew | `a64cc37` |
+| 7 | Capture, rear | "Yellow" on Share with team | `a64cc37` |
 | 8 | Capture, selfie | "Yellow" then "Violet" on the two CTAs | `a64cc37` |
 
 ### Four screens the PDF never annotated
@@ -242,11 +242,11 @@ stops at the annotated screens.
 - **Turn on my daily nudge** and **Invite a friend**: lime to violet, the
   card's old conditional tint (`_remindersOn ? self : spot`) gone with them.
 
-**The crew card CTA is violet, and that was tested both ways.** It went lime to
+**The team card CTA is violet, and that was tested both ways.** It went lime to
 violet on 20 Aug, back to lime on 21 Aug with Free spot stepped down to keep one
 primary per page, and **straight back to violet the same evening because the
 swap read worse on the device**. The argument for lime was sound on paper: a
-crew page nobody else posts to is the failure this whole test exists to measure,
+team page nobody else posts to is the failure this whole test exists to measure,
 and a player telling the others is the only cure the app has. On screen it lost
 anyway. Free spot is the one thing this page lets you MAKE, the card sends a
 message, and a lime button that opens a share sheet promises an action it does
@@ -254,10 +254,10 @@ not deliver. The mockup had the card lime (pages 9 to 11) and the mockup is
 overruled here.
 
 **The everyday card lasted from 21 to 23 Aug and is back to the first spotter
-alone.** It closed today's section every day, reading "Go wake up your crew"
-when you were alone and "Ping your crew" when you were not, behind two
+alone.** It closed today's section every day, reading "Go wake up your team"
+when you were alone and "Ping your team" when you were not, behind two
 different share messages. The second half is what killed it: it sat directly
-under a grid of the crew's spots and told the reader the app would not remind
+under a grid of the team's spots and told the reader the app would not remind
 them, which is an argument for going to fetch people who are demonstrably
 already there. Gated on `_firstToday` at the call site now, so it appears on
 the one day it was built for, when the grid above it holds a single tile.
@@ -434,7 +434,7 @@ The recording recipe is in [README.md](README.md).
 `a7c4d2e`. The brand badge left the title block:
 [screen_header.dart](lib/widgets/screen_header.dart) covers
 the seven screens on black, and the translucent panel in both capture (review,
-selfy) and member (a crew member's spot) places its badge itself. It used to be
+selfy) and member (a team member's spot) places its badge itself. It used to be
 `Positioned` in a Stack around the title, which pins it to the top of the TITLE
 and not of the screen, so it moved whenever the title wrapped. Now alone on a
 right aligned line above it, mockup position, and the 40 and 48 point right
@@ -443,14 +443,14 @@ or pseudo runs full width. Costs about 48 points of height everywhere. All five
 headers were validated on the phone, 20 Aug.
 
 **The header's trailing entry is gone, 23 Aug, and the three entries share one
-row.** `ScreenHeader` kept an optional `trailing` widget from 21 Aug: the crew
+row.** `ScreenHeader` kept an optional `trailing` widget from 21 Aug: the team
 page put Profile there, Today put Rules and Profile there once the header
 dropped its verb on 22 Aug, and both had to become **icons with no label**
 because the labels overflow beside "Aujourd'hui ..." at 28 points. The
-language switcher sat alone on the line below, and the crew page carried
+language switcher sat alone on the line below, and the team page carried
 neither it nor the rules at all.
 
-That left one feature in three places and a crew page missing two thirds of
+That left one feature in three places and a team page missing two thirds of
 it, on the two screens a player actually lives on. All three now ride a single
 right aligned row under the zigzag,
 [screen_nav.dart](lib/widgets/screen_nav.dart), same order everywhere:
@@ -464,27 +464,27 @@ later by shrinking rather than striping. **All three are white**, tried in lime
 and overruled on the device: at 13 points an accent up there fights the title
 it sits beside, and none of the three is what its screen is for.
 
-**The crew page header no longer answers a long press** (13 Oct). It opened
-the crew switcher, then the manual friend code, both gone.
+**The team page header no longer answers a long press** (13 Oct). It opened
+the team switcher, then the manual friend code, both gone.
 
 **What the unlock opens depends on what the phone holds**, 24 Aug. One field,
-one CTA, "Let's go". Then a phone that has joined **one crew** gets a second
+one CTA, "Let's go". Then a phone that has joined **one team** gets a second
 dialog in the first one's place, asking for an invite code under a **"Join"**
 CTA, and a phone that has joined **two or more** gets the list. The second
-dialog exists because the landing is the only way into a crew and it is
+dialog exists because the landing is the only way into a team and it is
 unreachable once a device has one, so a tester could never hold two.
 
 - **A secondary CTA in the first dialog was tried and dropped.** It put the
   join one tap from a tester who only wanted to switch, and it asked the
   first dialog to carry two intentions. Branching on what the phone holds
   says the same thing without a button.
-- **The list of one line is gone with it.** A dialog offering the crew you
+- **The list of one line is gone with it.** A dialog offering the team you
   are already in was a dead end wearing the shape of a choice.
-- **The cost is a third crew.** Once two are joined the list always wins and
+- **The cost is a third team.** Once two are joined the list always wins and
   there is no door left to add a fourth. Clement's call 24 Aug: the closed
-  test runs on two crews.
+  test runs on two teams.
 - **A wrong unlock code says so.** The old silence was there so the dialog
-  would not confirm there is a door, but a dialog titled "Switch crew"
+  would not confirm there is a door, but a dialog titled "Switch team"
   carrying a CTA has already confirmed it, and the silence only read as a
   button that does nothing.
 - **The join asks for the code and nothing else.** The player already has a
@@ -649,7 +649,7 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   explosion of the nail polish emoji from the react button. Missing one starts
   the sweep over. **The sweep is a hidden move that drops the slay reaction and
   stamps the spot**: a big violet SLAY sticker, under TOP SPOT and 1ST SPOT, for
-  the whole crew. **The explosion is big, one wave**: 108 nail emoji from the
+  the whole team. **The explosion is big, one wave**: 108 nail emoji from the
   middle of the screen, 15 to 55 big, over 1.1 seconds with three hard
   haptic hits ([slay_burst.dart](lib/widgets/slay_burst.dart)). **The slayed
   player gets the same explosion on opening the app**, on Today, once per
@@ -658,7 +658,7 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   **One stamp per player who made the move, piled**: each lands
   on the one before and leaves about a sixth of it showing. It lives on the reaction row (`swept`, migration
   `20261010130000_reactions_swept.sql`), so taking my slay back takes my stamp
-  with it. Also on the crew page card, small, in the top right column under TOP SPOT and
+  with it. Also on the team page card, small, in the top right column under TOP SPOT and
   1ST SPOT, same pile ([slay_pile.dart](lib/widgets/slay_pile.dart)). The add comment bubble is right aligned, like my own.
 - **The comment button shows and hides the comments on the spot page itself**,
   every sticker, the other photo and the rail stay where they are, the
@@ -669,7 +669,7 @@ Clement's calls of 10 Oct, branch `feature/spot-page-tweaks`, off build 8.
   my own bubble rewrites it, long press deletes it after a question.
 - **The pager does not swipe while the typing bar is open**, so the keyboard
   cannot end up over the next spot.
-- **Go wake up your crew** shares a drawn picture, 1080 by 1920, the day's dare
+- **Go wake up your team** shares a drawn picture, 1080 by 1920, the day's dare
   on the lime card, with the nudge line and clementpz.com/spota beside it,
   through the share sheet ([share_card.dart](lib/share_card.dart)). No push:
   a notification sent by the first spotter is parked for V3. The link opens
@@ -695,13 +695,13 @@ Clement's calls after the first device test, branch `feature/spot-polish`.
   call, spot page only: top LEFT, a third over the name sticker, **1ST SPOT at
   the bottom, TOP SPOT over it, SLAY on top**, and the spot's dare as plain
   white text between the selfy thumbnail and the rail (none on a free spot).
-  The crew page tile keeps the order below: SLAY at the bottom, TOP SPOT over
+  The team page tile keeps the order below: SLAY at the bottom, TOP SPOT over
   it, 1ST SPOT on top. **1ST SPOT is blue**,
   `SpotColors.bratBlue`, **a hex I picked** (3D8BFF, black text on it about 6:1),
   change it in one place.
 - **The sweep works on fire and love eyes too.** Climbing in order from the
   lowest choice and lifting on fire or on love eyes drops that reaction flagged,
-  and **it counts twice** in the crew total, slay included (touching slay, the
+  and **it counts twice** in the team total, slay included (touching slay, the
   top, fires at once). The flag is the `swept` column, no new migration. **The
   first tap on it takes the extra one off, a second removes the reaction.** The
   top spot still counts distinct people. One in five of the explosion's pieces
@@ -711,6 +711,49 @@ Clement's calls after the first device test, branch `feature/spot-polish`.
   AnimatedSize clipping the corner badge, gone.
 - **Comments arrive live**, 10 Oct. The spot on screen listens to the comments
   table (realtime, migration `20261010150000_comments_realtime.sql`): a new,
-  rewritten or deleted comment from the crew shows at once, the rail count
+  rewritten or deleted comment from the team shows at once, the rail count
   follows. My own are not taken from the wire, they already show at once. A
   build that runs before the migration is pushed just hears nothing.
+
+## 19 Oct 2026, the notification and invite pass
+
+Clement's calls of the day, on a phone, each one read off a screenshot. They
+**reverse** the earlier lines about the rules and profile circles on the team
+page and about the profile's team list.
+
+- **The team page's top bar** ([today_bar.dart](lib/widgets/today_bar.dart),
+  `onTeam`): the "?" and the avatar are gone, one right aligned three dot button
+  opens a dropdown, in this order, Team, Profile, Rules. The title block
+  ("Your team", "1 of X") opens the team page too. **Today keeps its own bar**,
+  the language pill, "?" and the avatar.
+- **The team page** ([team.dart](lib/screens/team.dart)): a violet header sticker
+  "Your team", the friends in one card, each with a remove action, then two
+  buttons, secondary "Invite friends" and tertiary "Got it". The empty state says
+  to invite below.
+- **The profile**: the "Daily nudge" card and its master switch are gone. "Notify
+  me when" is one card of six switches, "Today's dare is in" first. When the OS
+  holds notifications off, a sentence and a "Turn on" button sit on top of the
+  card and the switches are greyed. The team list left the profile. Its "Got it"
+  is **secondary**, outlined, not the lime primary: leaving a screen is not the
+  one action of that screen.
+- **Today**: 16 more above and below the date line. Nothing sits over the "Go
+  spot it" button, the "Same dare for everyone" line, the "Post your spot to see
+  your team's" line and the solo hint are gone, and the free spot button is
+  hidden (`kFreeSpotOnToday`). A player who already posted sees "See your team".
+- **The spotted exit**: the celebration fades out over 600 ms (`kSpottedFade`)
+  instead of cutting to the team page, which waits for the fade before it
+  replays slays.
+- **The share cards** ([share_card.dart](lib/share_card.dart)): every word is
+  centred on its capitals in its bubble, across and down (`_centredAt`). Flutter's
+  line box is not where Anton's capitals are, a `height: 1.05` line leaves them
+  7 points high, and the trailing letter space pulls them left. A pixel test with
+  the real font guards it. The **spot card blurs both photos**, a teaser, and
+  leaves the name, stamps and dare sharp.
+- **What is shared**: a picture and a bare link, never a sentence around them.
+  The invite is the bare link, the page it opens draws the picture.
+- **The invite preview** (portfolio, `src/app/spota/join`): "<NAME> INVITED YOU"
+  in violet, "ONE POST A DAY," over "KEEP THE DOCTOR AWAY" on the lime card,
+  "JOIN ME ON SPOT A" bottom right. The page says Spot a is an iPhone app on a
+  computer, shows "Open Spot a" on touch screens only and a "Get the beta"
+  button to the public TestFlight link.
+

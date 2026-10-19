@@ -72,10 +72,16 @@ the live base before this section was written.
 - `20261011160000_device_tokens.sql`: `device_tokens`, `register_device`.
 - `20261013120000_push_digest.sql`: `device_tokens.tz`, `register_device` with
   a zone, `push_log`, `new_spots_for`.
+- `20261015120000_access_hardening.sql`: the security review of 15 Oct, applied
+  19 Oct 2026.
+- `20261019120000_notification_prefs.sql` and `20261019180000_dare_reminder_pref.sql`:
+  `notification_prefs`, the six profile switches, and `push_log` learns the
+  `post` and `reaction` kinds and the spot it was about. Both applied 19 Oct.
 - `supabase/functions/delete-account`: deletes the caller's files, then the
   account, which cascades. `supabase/functions/notify` (replaces the deleted
-  `notify-friends`): the 19:00 digest, a slay and a comment, through APNs,
-  see "Push v2 rollout" below.
+  `notify-friends`): the 19:00 reminder to a player who has not posted, a slay,
+  a team member's post, a comment and a reaction, each behind a profile switch,
+  through APNs, see "Push rollout" below.
 
 **Builds up to 10 stop working the moment the first migration is applied**
 (`join_group` is gone). Apply it when build 11 is on the testers' phones, not
@@ -107,8 +113,8 @@ refused `db push`, the Apple portal and the dashboard are not reachable from it.
    PUSH_WEBHOOK_SECRET=<a long random string>` then
    `supabase functions deploy delete-account --no-verify-jwt` and the same for
    `notify`.
-6. **Database Webhooks**: see "Push v2 rollout", the `spots` webhook of the
-   first release is deleted.
+6. **Database Webhooks**: see "Push rollout", the `notify_friends` webhook of the
+   first release is deleted, `notify_spots` replaces it.
 7. **Build 11**: bump `pubspec.yaml`, build, upload as for build 10
    (TESTFLIGHT.md), attach to `Friends` with the What to test of that file,
    submit. Install it from TestFlight on a phone and walk the checks listed in
@@ -121,27 +127,31 @@ refused `db push`, the Apple portal and the dashboard are not reachable from it.
 9. **App Store Connect**: update the privacy answers (STORE.md, "Privacy label,
    accounts build") and set the age rating override to 16+.
 
-#### Push v2 rollout (13 Oct 2026), all Clement's, from `Projects/SpotA`
+#### Push rollout (v2 13 Oct, v3 19 Oct 2026), all Clement's, from `Projects/SpotA`
 
-Plan: 7:15 the dare (local), 19:00 a digest "3 new spots for you" (server), a
-push for a slay and one for a comment on my spot, nothing for a plain reaction,
-at most three a day, and one event push (slay or comment) a day.
+Plan, v3: the dare at 11:55 (local), a 19:00 reminder only to a player who has
+not posted (server), a team member's post, a comment and a reaction on my post
+or on a friend's, a slay on my spot always, each behind a switch on the profile.
+No daily cap, reactions held to one push an hour per spot. **All rolled out and
+read back from the live base on 19 Oct 2026.** To redo it on another project:
 
-1. `supabase db push`. Before the next build: the new `register_device` keeps
-   the old two argument call working.
-2. `supabase functions deploy notify --no-verify-jwt`, then
+1. `supabase db push`, always BEFORE the deploy: the function selects the
+   columns the migrations add (`dare_reminder`, `push_log.spot_id`).
+2. `supabase functions deploy notify --no-verify-jwt`, then, the first time only,
    `supabase functions delete notify-friends`. The secrets are already set.
-3. Dashboard, Database, Webhooks: delete `notify_friends`. Create
-   `notify_reactions` on `public.reactions`, events INSERT and UPDATE, and
-   `notify_comments` on `public.comments`, event INSERT. Both: POST to
-   `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify`, header
-   `x-webhook-secret` with the same secret.
+3. Dashboard, Database, Webhooks: delete `notify_friends`. Create three, all
+   POST to `https://drirmimfzehlmsgeryys.supabase.co/functions/v1/notify` with
+   the header `x-webhook-secret` (the same value as `PUSH_WEBHOOK_SECRET`):
+   `notify_spots` on `public.spots` INSERT, `notify_reactions` on
+   `public.reactions` INSERT and UPDATE, `notify_comments` on `public.comments`
+   INSERT. Read back with `supabase db dump --linked`, compare the secret by its
+   sha256 against `supabase secrets list`, never print it.
 4. Dashboard, Integrations, Cron: a job `0 * * * *`, HTTP POST to the same
-   URL, the same header, body `{"type":"digest"}`. It runs hourly, the function
-   sends only where it is 19:00 and only once a day.
-5. Try it: a comment from a second account on a spot of the first, then
-   `curl -X POST -H "x-webhook-secret: ..." -d '{"type":"digest"}'` at 19:00
-   local on a phone, and read `push_log`.
+   URL, the same header, body `{"type":"digest"}` (the type name is kept, it is
+   the 19:00 reminder now). It runs hourly, the function sends only where it is
+   19:00 and only once a day.
+5. Try it: a comment from a second account on a spot of the first, a post from
+   one account while a friend's phone is closed, and read `push_log`.
 
 Local stack, how it was tested, so it can be again: a throwaway folder with
 `supabase init`, `supabase/migrations` symlinked to this repo's, in its
@@ -222,6 +232,13 @@ an empty Today screen reads like a feed bug.
   `seed_prompt_hints_2026-10-12_2026-12-11.sql` for its two SOCIAL dares,
   pasted after it. The check is `select count(*) from prompts where date
   between '2026-10-12' and '2026-12-11';`, 61. Appended rather than edited, the rule below.
+- `seed_prompts_2026-10-19_2026-11-24.sql` is **live since 19 Oct**, pasted by
+  Clement and read back from the live base (21 dates, three languages, no
+  difference): it replaces 19 Oct, which needed a second person, writes 20 Oct to
+  1 Nov, moves four dares to 2, 4, 6 and 9 Nov and renames "crew" to "team" in the
+  dares of 14, 21 and 24 Nov. 38 of the 61 dares of the 12 Oct file repeated played
+  dares (DARES.md, "What the 19 Oct 2026 pass learned"). The solo hints are no
+  longer shown.
 - **These seeds upsert** (`on conflict (date) do update set text`). Re-pasting
   an edited seed rewrites that day's prompt even if testers played it. Spots
   survive, they key on prompt_id, but the dare they answered changes under
