@@ -23,6 +23,9 @@
   "registerAgeBody": "You must be at least 16 years old to use Spot a and join teams.",
   "registerPseudoHint": "Your pseudo",
   "registerPseudoHelp": "Your username, visible by your team. No personal info needed.",
+  "registerHaveInvite": "I have an invite link",
+  "registerInviteKept": "Invite kept. You will see it once you are in.",
+  "registerInviteMissing": "No invite link on your clipboard. Copy the link your friend sent, then tap again.",
   "registerGenericError": "Something went wrong, try again. ({error})",
   "@registerGenericError": {
     "placeholders": {

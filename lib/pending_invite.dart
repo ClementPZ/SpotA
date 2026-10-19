@@ -56,21 +56,49 @@ Future<void> clearPendingInvite() async {
 // app taps its buttons. The store does not carry a link through an install, so
 // the page leaves it on the clipboard and the first launch picks it up. Asked
 // once per install, and only the exact invite link shape is taken, anything
-// else on the clipboard is left alone. iOS shows its own paste prompt.
+// else on the clipboard is left alone. iOS shows its own paste prompt, and a
+// player who refuses it there is not asked again: the name screen has a button
+// for that, adoptInviteFromClipboardNow.
 const String _kClipboardAskedKey = 'invite_clipboard_asked';
-final RegExp _inviteLinkShape =
-    RegExp(r'^https://clementpz\.com/spota/join/[A-Za-z0-9]{6,12}$');
+
+// The page's own link, `/join/<code>`, or the one a player copied from a chat,
+// `/join/from/<name>/<code>`, the name being percent encoded.
+final RegExp _inviteLinkShape = RegExp(
+  r'^https://clementpz\.com/spota/join/(from/[^/\s]+/)?[A-Za-z0-9]{6,12}$',
+);
+
+// The code in a text that is exactly an invite link, null for anything else.
+String? inviteCodeFromLinkText(String? text) {
+  final link = text?.trim();
+  if (link == null || !_inviteLinkShape.hasMatch(link)) return null;
+  return inviteCodeFrom(link);
+}
 
 Future<void> adoptInviteFromClipboard() async {
   try {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_kClipboardAskedKey) == true) return;
     await prefs.setBool(_kClipboardAskedKey, true);
-    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
-    if (text == null || !_inviteLinkShape.hasMatch(text)) return;
-    final code = inviteCodeFrom(text);
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    final code = inviteCodeFromLinkText(text);
     if (code != null) await savePendingInvite(code);
   } catch (e) {
     debugPrint('[invite] clipboard read failed: $e');
+  }
+}
+
+// The same read, on a tap and as often as the player likes: "I have an invite
+// link" on the name screen. The iOS paste prompt then appears in context.
+// True when a code was kept.
+Future<bool> adoptInviteFromClipboardNow() async {
+  try {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    final code = inviteCodeFromLinkText(text);
+    if (code == null) return false;
+    await savePendingInvite(code);
+    return true;
+  } catch (e) {
+    debugPrint('[invite] clipboard read failed: $e');
+    return false;
   }
 }

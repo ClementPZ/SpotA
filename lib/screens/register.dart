@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 import '../l10n/app_localizations.dart';
+import '../pending_invite.dart';
 import '../theme.dart';
 import 'joined.dart';
 
@@ -12,6 +13,11 @@ import 'joined.dart';
 // The player row is written straight to the table: the id is the session's,
 // the invite code is the column default, and the policy only lets a player
 // write their own row. No function is needed since the crew went away.
+//
+// "I have an invite link" is the way back for a player whose invite did not
+// reach the app: they refused the iOS paste prompt at the first launch, or
+// copied something else meanwhile. It reads the clipboard on the tap, so the
+// prompt shows here, in context, and the invite is offered on Today as usual.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -22,6 +28,32 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _pseudoController = TextEditingController();
   bool _submitting = false;
+  bool _inviteKept = false;
+  bool _reading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadPendingInvite().then((code) {
+      if (mounted && code != null) setState(() => _inviteKept = true);
+    });
+  }
+
+  Future<void> _readInvite() async {
+    setState(() => _reading = true);
+    final kept = await adoptInviteFromClipboardNow();
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _inviteKept = kept;
+    });
+    if (!kept) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.registerInviteMissing)),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -92,6 +124,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 l10n.registerPseudoHelp,
                 style: text.bodySmall?.copyWith(height: 1.5),
               ),
+              const SizedBox(height: 12),
+              if (_inviteKept)
+                Text(
+                  l10n.registerInviteKept,
+                  style: text.bodySmall?.copyWith(height: 1.5),
+                )
+              else
+                SpotButton(
+                  label: l10n.registerHaveInvite,
+                  variant: SpotButtonVariant.text,
+                  onPressed: _reading ? null : _readInvite,
+                ),
               const Spacer(),
               SpotButton(
                 label: _submitting

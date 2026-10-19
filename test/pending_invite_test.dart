@@ -14,4 +14,41 @@ void main() {
     expect(inviteCodeFrom('https://clementpz.com/spota/join/'), isNull);
     expect(inviteCodeFrom('abc'), isNull);
   });
+
+  test('the clipboard link is taken from the page, or from a chat with a name', () {
+    expect(
+      inviteCodeFromLinkText('https://clementpz.com/spota/join/ab12cd34'),
+      'AB12CD34',
+    );
+    expect(
+      inviteCodeFromLinkText('https://clementpz.com/spota/join/from/Alice/ab12cd34'),
+      'AB12CD34',
+    );
+    expect(
+      inviteCodeFromLinkText('https://clementpz.com/spota/join/from/Jean%20Luc/ab12cd34'),
+      'AB12CD34',
+    );
+    expect(
+      inviteCodeFromLinkText('  https://clementpz.com/spota/join/ab12cd34\n'),
+      'AB12CD34',
+    );
+  });
+
+  test('anything else on the clipboard is left alone', () {
+    expect(inviteCodeFromLinkText(null), isNull);
+    expect(inviteCodeFromLinkText(''), isNull);
+    expect(inviteCodeFromLinkText('ab12cd34'), isNull);
+    expect(inviteCodeFromLinkText('https://example.com/spota/join/ab12cd34'), isNull);
+    expect(inviteCodeFromLinkText('http://clementpz.com/spota/join/ab12cd34'), isNull);
+    expect(inviteCodeFromLinkText('spota://join/ab12cd34'), isNull);
+    expect(inviteCodeFromLinkText('https://clementpz.com/spota/join/abc'), isNull);
+    expect(
+      inviteCodeFromLinkText('join me https://clementpz.com/spota/join/ab12cd34'),
+      isNull,
+    );
+    expect(
+      inviteCodeFromLinkText('https://clementpz.com/spota/join/from/a/b/ab12cd34'),
+      isNull,
+    );
+  });
 }

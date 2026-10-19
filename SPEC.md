@@ -70,7 +70,9 @@ a decision before the app reaches external testers.
 - **Onboarding**: the self-declared 16+ age gate, Sign in with Apple or an
   email code, a display name. An invite link opened on the way in is kept and
   offered once the player has a name, `accept_invite` being the one place that
-  can answer it.
+  can answer it. A player whose link did not reach the app (the iOS paste
+  prompt refused at the first launch, something else copied since) has "I have
+  an invite link" on the name screen, which reads the clipboard on the tap.
 - **Today**: the prompt, large. Either not done yet, with a "Go spot it" CTA,
   or done, which unlocks the feed.
 - **Capture**: rear camera on the target first and it is mandatory, then the
