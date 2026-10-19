@@ -179,7 +179,7 @@
   "profileSaveFailed": "No se ha podido guardar: {error}",
   "profileNudgeLabel": "Aviso diario",
   "profileNudgeMorning": "El reto del día ya está aquí.",
-  "profileNudgeEvening": "Los spots nuevos de tus amigos.",
+  "profileNudgeEvening": "Si aún no has posteado.",
   "profileReadRules": "Volver a leer las reglas",
   "profileDoneCta": "Entendido",
   "notificationChannelName": "Aviso diario",

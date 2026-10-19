@@ -512,7 +512,7 @@
   },
   "profileNudgeLabel": "Daily nudge",
   "profileNudgeMorning": "Today's dare is in.",
-  "profileNudgeEvening": "The new spots of your friends.",
+  "profileNudgeEvening": "If you have not posted yet.",
   "profileReadRules": "Read the rules again",
   "profileDoneCta": "Got it",
   "@profileDoneCta": {

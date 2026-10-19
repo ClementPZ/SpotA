@@ -1,7 +1,7 @@
-// Remote push: what a server sends, the 19:00 digest, a slay and a comment, see
-// supabase/functions/notify.
+// Remote push: what a server sends, the 19:00 reminder, a slay and a comment,
+// see supabase/functions/notify.
 //
-// The 7:15 dare stays local (notifications.dart) and needs nothing from here.
+// The 11:55 dare stays local (notifications.dart) and needs nothing from here.
 // This file only gets the phone's APNs token, language and time zone to the
 // base, so the notify function knows where and when to send. The native side is
 // ios/Runner/AppDelegate.swift: it asks iOS to register and hands the token back
@@ -55,7 +55,7 @@ Future<void> _store(String token) async {
     if (supabase.auth.currentUser == null) return;
     final code = appLocale.value?.languageCode ??
         PlatformDispatcher.instance.locale.languageCode;
-    // The zone is what lets the server send the 19:00 digest at 19:00 here.
+    // The zone is what lets the server send the 19:00 reminder at 19:00 here.
     String zone = 'UTC';
     try {
       zone = (await FlutterTimezone.getLocalTimezone()).identifier;

@@ -1,14 +1,15 @@
 // The daily ritual, SpotA.
 //
 // One local notification a day, fired by the device at a fixed wall-clock
-// hour: the dare of the day, at 7:15. The evening digest, the slay and the
-// comment are server pushes, see supabase/functions/notify and push.dart.
+// hour: the dare of the day, at 11:55. The 19:00 reminder for a player who has
+// not posted, the slay and the comment are server pushes, see
+// supabase/functions/notify and push.dart.
 //
 // The morning one CARRIES THE DARE. The dares are seeded ahead, so Today pulls
 // the next seven days on load and hands them over here: seven dated
 // notifications that each know their own text, instead of one repeating
 // notification that could only say something generic. A player who posts
-// before 7:15 has today's cancelled, and today's alone.
+// before 11:55 has today's cancelled, and today's alone.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -21,12 +22,14 @@ import 'locale.dart';
 import 'prompt_text.dart';
 import 'push.dart';
 
-// When the dare notification fires, local time.
-const int kMorningHour = 7;
-const int kMorningMinute = 15;
+// When the dare notification fires, local time. 11:55 since 19 Oct 2026,
+// Clement's call, it was 7:15.
+const int kMorningHour = 11;
+const int kMorningMinute = 55;
 
-// When the server sends the digest, local time. Display only, the schedule is
-// the notify function's (DIGEST_HOUR).
+// When the server sends the evening reminder, local time, to a player who has
+// not posted. Display only, the schedule is the notify function's
+// (DIGEST_HOUR).
 const int kDigestHour = 19;
 
 // How far ahead we arm. iOS keeps at most 64 pending notifications and this

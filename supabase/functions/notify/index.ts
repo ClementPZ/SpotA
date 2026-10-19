@@ -3,10 +3,9 @@
 // ate the daily budget.
 //
 // What a player can receive from here, three kinds, at most three pushes a day
-// counting the local 7:15 dare, so at most two from here:
-//   digest   19:00 local. "3 new spots for you", or, with nothing new and the
-//            day's dare still open, a nudge. Skipped when there is nothing to
-//            say. Once a day.
+// counting the local 11:55 dare, so at most two from here:
+//   digest   19:00 local, to a player who has not posted today's dare: a
+//            nudge. Nothing for a player who posted. Once a day.
 //   slay     somebody swept the slay on my spot.
 //   comment  somebody commented on my spot.
 // slay and comment share ONE slot a day: the second one is dropped, the digest
@@ -32,20 +31,6 @@ type Lang = "en" | "fr" | "es";
 type Copy = { title: string; body: string };
 
 const COPY = {
-  digest: {
-    en: (n: number): Copy => ({
-      title: "Spot a",
-      body: n === 1 ? "1 new spot for you" : `${n} new spots for you`,
-    }),
-    fr: (n: number): Copy => ({
-      title: "Spot a",
-      body: n === 1 ? "1 nouveau spot pour toi" : `${n} nouveaux spots pour toi`,
-    }),
-    es: (n: number): Copy => ({
-      title: "Spot a",
-      body: n === 1 ? "1 spot nuevo para ti" : `${n} spots nuevos para ti`,
-    }),
-  },
   open: {
     en: { title: "Spot a", body: "Today's dare is still open." },
     fr: { title: "Spot a", body: "Le défi du jour t'attend encore." },
@@ -149,16 +134,6 @@ async function digest(): Promise<Response> {
   ids = ids.filter((id) => !doneIds.has(id));
   if (ids.length === 0) return json({ players: 0, sent: 0 });
 
-  const since = new Date(now.getTime() - DAY_MS).toISOString();
-  const { data: counts, error: countError } = await admin.rpc("new_spots_for", {
-    p_players: ids,
-    p_since: since,
-  });
-  if (countError) return json({ error: "count failed" }, 500);
-  const news = new Map<string, number>(
-    (counts ?? []).map((r: { player_id: string; n: number }) => [r.player_id, r.n]),
-  );
-
   // Who already answered today's dare: a dare spot since local midnight, which
   // at 19:00 is the last 19 hours.
   const dayStart = new Date(now.getTime() - DIGEST_HOUR * 3600 * 1000).toISOString();
@@ -171,15 +146,13 @@ async function digest(): Promise<Response> {
     .gte("created_at", dayStart);
   const spotted = new Set((posted ?? []).map((r) => r.player_id));
 
+  // Only a player who has not posted hears from the evening, Clement's call
+  // 19 Oct 2026. The "3 new spots for you" count is gone: a player who wants
+  // to know when the crew posts turns on the crew post push instead.
   let sent = 0;
   for (const id of ids) {
-    const tokens = byPlayer.get(id)!;
-    const n = news.get(id) ?? 0;
-    if (n > 0) {
-      sent += await push(tokens, "digest", (t) => COPY.digest[lang(t.locale)](n));
-    } else if (!spotted.has(id)) {
-      sent += await push(tokens, "digest", (t) => COPY.open[lang(t.locale)]);
-    }
+    if (spotted.has(id)) continue;
+    sent += await push(byPlayer.get(id)!, "digest", (t) => COPY.open[lang(t.locale)]);
   }
   return json({ players: ids.length, sent });
 }

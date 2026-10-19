@@ -179,7 +179,7 @@
   "profileSaveFailed": "Impossible d'enregistrer : {error}",
   "profileNudgeLabel": "Rappel quotidien",
   "profileNudgeMorning": "Le défi du jour est là.",
-  "profileNudgeEvening": "Les nouveaux spots de tes amis.",
+  "profileNudgeEvening": "Si tu n'as pas encore posté.",
   "profileReadRules": "Relire les règles",
   "profileDoneCta": "C'est bon",
   "notificationChannelName": "Rappel quotidien",
