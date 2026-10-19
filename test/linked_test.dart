@@ -10,9 +10,9 @@ import 'package:spota/theme.dart';
 
 void main() {
   for (final entry in {
-    'en': ['YOU\'RE', 'Your spots and your crew are back.'],
-    'fr': ['TE VOILÀ', 'Tes spots et ton crew sont de retour.'],
-    'es': ['YA ESTÁS', 'Tus spots y tu crew han vuelto.'],
+    'en': ['YOU\'RE', 'Your spots and your team are back.'],
+    'fr': ['TE VOILÀ', 'Tes spots et ta team sont de retour.'],
+    'es': ['YA ESTÁS', 'Tus spots y tu team han vuelto.'],
   }.entries) {
     testWidgets('the linked screen speaks ${entry.key}',
         (WidgetTester tester) async {

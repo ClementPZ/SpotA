@@ -20,9 +20,9 @@
   "@_INVITATION": {},
   "@_REGISTER": {},
   "registerAgeTitle": "*I'm *older than\n16 yo",
-  "registerAgeBody": "You must be at least 16 years old to use Spot a and join crews.",
+  "registerAgeBody": "You must be at least 16 years old to use Spot a and join teams.",
   "registerPseudoHint": "Your pseudo",
-  "registerPseudoHelp": "Your username, visible by your crew. No personal info needed.",
+  "registerPseudoHelp": "Your username, visible by your team. No personal info needed.",
   "registerGenericError": "Something went wrong, try again. ({error})",
   "@registerGenericError": {
     "placeholders": {
@@ -53,10 +53,10 @@
   "authBadCode": "That code is not right or has expired.",
   "authRateLimit": "Too many tries. Wait a few seconds, then ask for a new code.",
   "linkHeader": "*Keep* your account",
-  "linkBody": "Link Apple or your email so you keep your spots and your crew when you change phone or reinstall.",
+  "linkBody": "Link Apple or your email so you keep your spots and your team when you change phone or reinstall.",
   "linkNotNow": "Not now",
   "linkedHeader": "*You're* in",
-  "linkedBody": "Your spots and your crew are back.",
+  "linkedBody": "Your spots and your team are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
   "inviteMessage": "One dare a day keeps the doctor away, join me on Spot.a\n{link}",
@@ -84,7 +84,7 @@
       }
     }
   },
-  "inviteDone": "{name} is in your crew now.",
+  "inviteDone": "{name} is in your team now.",
   "@inviteDone": {
     "placeholders": {
       "name": {
@@ -94,7 +94,7 @@
   },
   "inviteInvalid": "This invite link is not valid.",
   "inviteOwn": "That is your own invite link.",
-  "inviteYourFull": "Your crew is full, {count} friends is the limit.",
+  "inviteYourFull": "Your team is full, {count} friends is the limit.",
   "@inviteYourFull": {
     "placeholders": {
       "count": {
@@ -102,7 +102,7 @@
       }
     }
   },
-  "inviteTheirFull": "{name}'s crew is full.",
+  "inviteTheirFull": "{name}'s team is full.",
   "@inviteTheirFull": {
     "placeholders": {
       "name": {
@@ -110,7 +110,7 @@
       }
     }
   },
-  "crewWord": "crew",
+  "crewWord": "team",
   "memberActionReport": "Report",
   "memberReportTitle": "Report or block",
   "memberReportSpot": "Report this spot",
@@ -122,7 +122,7 @@
       }
     }
   },
-  "memberRemoveFriend": "Remove {name} from my crew",
+  "memberRemoveFriend": "Remove {name} from my team",
   "@memberRemoveFriend": {
     "placeholders": {
       "name": {
@@ -139,7 +139,7 @@
       }
     }
   },
-  "memberRemovedDone": "{name} left your crew.",
+  "memberRemovedDone": "{name} left your team.",
   "@memberRemovedDone": {
     "placeholders": {
       "name": {
@@ -165,13 +165,13 @@
       }
     }
   },
-  "profileCrewLabel": "Your crew",
-  "profileCrewEmpty": "Nobody yet. Share your invite from the crew page.",
+  "profileCrewLabel": "Your team",
+  "profileCrewEmpty": "Nobody yet. Share your invite from the team page.",
   "profileSignOut": "Sign out",
   "profileKeepAccount": "Keep your account",
   "profileDeleteAccount": "Delete my account",
   "profileDeleteTitle": "Delete your account?",
-  "profileDeleteBody": "Your spots, reactions and comments are erased for good, and you leave every crew. This cannot be undone.",
+  "profileDeleteBody": "Your spots, reactions and comments are erased for good, and you leave every team. This cannot be undone.",
   "profileDeleteFailed": "Could not delete the account, try again. ({error})",
   "@profileDeleteFailed": {
     "placeholders": {
@@ -183,11 +183,11 @@
   "@_RULES": {},
   "rulesHeader": "*How it* works",
   "rulesOneTitle": "One dare a day.",
-  "rulesOneBody": "The same one for your whole crew, every day.",
+  "rulesOneBody": "The same one for your whole team, every day.",
   "rulesTwoTitle": "Both cameras.",
   "rulesTwoBody": "What you spotted, then your face. Shot on the spot, never from your camera roll.",
   "rulesThreeTitle": "Post to see.",
-  "rulesThreeBody": "The crew page stays shut until your own spot is in.",
+  "rulesThreeBody": "The team page stays shut until your own spot is in.",
   "rulesFourTitle": "Bonus spots.",
   "rulesFourBody": "Off-dare, any time, {count} at a time. It comes back at 7pm and at midnight.",
   "@rulesFourBody": {
@@ -205,13 +205,13 @@
   "rulesLegendDelete": "Delete your post. Never anyone else's.",
   "rulesCta": "Got it",
   "@_TODAY": {},
-  "todayCrewError": "Could not reach your crew.",
+  "todayCrewError": "Could not reach your team.",
   "todayEmptyTitle": "Nothing to\nspot today",
   "todayEmptyBody": "Check back tomorrow.",
   "todayDateLine": "Today · {date}",
-  "todayProgressLocked": "{spotted} of {total} in your crew already spotted",
+  "todayProgressLocked": "{spotted} of {total} in your team already spotted",
   "todayProgressDone": "{spotted} of {total} spotted",
-  "todayLockedHint": "Same dare for everyone. Post your spot to see your crew's.",
+  "todayLockedHint": "Post your spot to see your team's.",
   "@todayDateLine": {
     "placeholders": {
       "date": {
@@ -240,7 +240,7 @@
     }
   },
   "todayGoSpotIt": "Go spot it",
-  "todaySeeCrew": "See your crew",
+  "todaySeeCrew": "See your team",
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
   "captureCameraFailed": "The camera could not start.\nTry again.",
@@ -276,7 +276,7 @@
   "captureSelfieNow": "Now, you.",
   "captureReviewLabel": "Your find of the day",
   "captureOptional": "Optional",
-  "captureReviewNote": "Your crew sees your spot as soon as you share it.",
+  "captureReviewNote": "Your team sees your spot as soon as you share it.",
   "captureRetakeSelfie": "Retake selfy",
   "captureRetakeSpot": "Retake spot",
   "captureRetake": "Retake",
@@ -293,7 +293,7 @@
   "captureFlashUnavailable": "This camera has no flash.",
   "captureFromRoll": "Pick from your photos",
   "@_FEED": {},
-  "feedHeader": "*Your crew*",
+  "feedHeader": "*Your team*",
   "feedCrewCount": "{spotted} of {total}",
   "@feedCrewCount": {
     "description": "Under the crew name on the crew page: how many of the crew have spotted today, out of how many.",
@@ -338,13 +338,13 @@
   },
   "feedToday": "Today",
   "feedPanelFirstTitle": "First spot of the day.\nYours.",
-  "feedPanelFirstBody": "Nobody else is in yet. Your crew shows up right here the second they post.",
-  "feedPanelFirstCta": "Go wake up your crew",
+  "feedPanelFirstBody": "Nobody else is in yet. Your team shows up right here the second they post.",
+  "feedPanelFirstCta": "Go wake up your team",
   "feedEnableNudge": "Turn on my daily nudge",
   "@_FAVORITES": {},
   "favoritesHeader": "*Favorites*",
   "favoritesEmpty": "No favorites yet.\nTap the heart on a spot to keep it here.",
-  "favoritesBack": "Back to crew",
+  "favoritesBack": "Back to team",
   "@_MEMBER": {},
   "memberSpotTitle": "{name}'s *spot*",
   "@memberSpotTitle": {
@@ -364,8 +364,8 @@
     }
   },
   "memberDeleteTitle": "Delete this spot?",
-  "memberDeleteBody": "Removes your spot and its photos for the crew.",
-  "memberDeleteTodayBody": "Removes your spot and its photos for the crew. Today's dare starts over, you can post again.",
+  "memberDeleteBody": "Removes your spot and its photos for the team.",
+  "memberDeleteTodayBody": "Removes your spot and its photos for the team. Today's dare starts over, you can post again.",
   "memberActionMore": "More actions",
   "@memberActionMore": {
     "description": "The button that reveals the labels on the spot page action rail"
@@ -390,7 +390,7 @@
   "@memberActionDelete": {
     "description": "Rail action: delete my own spot, row and photos"
   },
-  "memberActionBack": "Back to crew",
+  "memberActionBack": "Back to team",
   "@memberActionBack": {
     "description": "Rail action: leave the spot and return to the crew page"
   },
@@ -517,7 +517,7 @@
   "profileNudgeMorning": "Today's dare is in.",
   "profileNudgeEvening": "If you have not posted yet.",
   "profileNotifLabel": "Notify me when",
-  "profileNotifCrewPost": "Someone in your crew posts",
+  "profileNotifCrewPost": "Someone in your team posts",
   "profileNotifCommentMine": "Someone comments your post",
   "profileNotifReactionMine": "Someone reacts to your post",
   "profileNotifCommentAny": "Someone comments a post",
@@ -525,7 +525,7 @@
   "profileNotifOff": "Turn notifications on to choose.",
   "profileNotifSaveFailed": "Could not save, try again.",
   "notifAskTitle": "Turn on notifications?",
-  "notifAskBody": "Get the dare of the day and know when your crew posts.",
+  "notifAskBody": "Get the dare of the day and know when your team posts.",
   "notifAskYes": "Turn on",
   "notifAskLater": "Not now",
   "profileReadRules": "Read the rules again",
