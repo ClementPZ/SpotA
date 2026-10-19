@@ -120,6 +120,7 @@
   "captureFlashOn": "Flash activé",
   "captureFlashOff": "Flash désactivé",
   "captureFlashUnavailable": "Cette caméra n'a pas de flash.",
+  "captureFromRoll": "Choisir dans tes photos",
   "feedHeader": "*Ton crew*",
   "feedCrewCount": "{spotted} sur {total}",
   "feedFavorites": "Favoris",

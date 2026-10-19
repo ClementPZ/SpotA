@@ -40,8 +40,8 @@ A dare ships only if it passes all six.
    nothing else: "Spot the bluest thing you can find", never "The bluest
    thing you can find".
 4. **The face.** A post is two photos, not one: the spot with the rear camera,
-   then the player's own face with the front one, both in session, no camera
-   roll. The selfie is half of what the crew looks at, and the face on it
+   then the player's own face with the front one, in session. The spot may
+   come from the camera roll since 19 Oct 2026, the selfie never. The selfie is half of what the crew looks at, and the face on it
    comes from whatever the dare just put the player through.
 
    So the question is: by the time they turn the camera around, has anything

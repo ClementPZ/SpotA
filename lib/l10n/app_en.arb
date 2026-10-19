@@ -291,6 +291,7 @@
   "captureFlashOn": "Flash on",
   "captureFlashOff": "Flash off",
   "captureFlashUnavailable": "This camera has no flash.",
+  "captureFromRoll": "Pick from your photos",
   "@_FEED": {},
   "feedHeader": "*Your crew*",
   "feedCrewCount": "{spotted} of {total}",

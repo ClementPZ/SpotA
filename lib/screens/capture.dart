@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/app_localizations.dart';
@@ -294,7 +295,40 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
-  // Simulator: generate a sample photo. Never a gallery import.
+  // The camera roll, for the spot and never for the selfie, Clement's call
+  // 19 Oct 2026. It lifts the in-session rule of SPEC section 4 for the
+  // target alone: some dares cannot be shot on the spot (a song on repeat, a
+  // photo of yesterday). The face stays live, it is what the dare did to you.
+  // The system picker needs no photo permission, requestFullMetadata false
+  // keeps it that way, and the size cap makes iOS hand back a JPEG rather
+  // than a HEIC the image package cannot decode.
+  Future<void> _pickSpot() async {
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: kMaxUploadEdge.toDouble(),
+        maxHeight: kMaxUploadEdge.toDouble(),
+        imageQuality: kMirrorJpegQuality,
+        requestFullMetadata: false,
+      );
+    } catch (e) {
+      _snack(_l10n.captureFailed('$e'));
+      return;
+    }
+    // Cancelled: the rear camera is still up, nothing to undo.
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    await _stopCamera();
+    if (!mounted) return;
+    setState(() {
+      _rear = bytes;
+      _showSelfieBig = false;
+    });
+    await _openSelfieCam();
+  }
+
+  // Simulator: generate a sample photo.
   Future<void> _useSample() async {
     setState(() {
       _rear = _sampleImage();
@@ -862,13 +896,29 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   ),
                   const SizedBox(height: 20),
                 ],
-                Center(
-                  child: _Shutter(
-                    onTap: _shutter,
-                    semanticLabel: isRear
-                        ? _l10n.captureShutterSpot
-                        : _l10n.captureShutterSelfie,
-                  ),
+                // The shutter stays centred, the camera roll sits left of it
+                // on the target stage only.
+                Row(
+                  children: [
+                    Expanded(
+                      child: isRear
+                          ? Center(
+                              child: _roundButton(
+                                icon: Icons.photo_library_outlined,
+                                label: _l10n.captureFromRoll,
+                                onTap: _pickSpot,
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    _Shutter(
+                      onTap: _shutter,
+                      semanticLabel: isRear
+                          ? _l10n.captureShutterSpot
+                          : _l10n.captureShutterSelfie,
+                    ),
+                    const Expanded(child: SizedBox.shrink()),
+                  ],
                 ),
                 const SizedBox(height: 20),
               ],

@@ -45,7 +45,10 @@ a decision before the app reaches external testers.
   also removes the edge and forbids the invite), report a spot (a row read by
   hand), delete the account (the `delete-account` function, which also removes
   the files).
-- **In-session capture only.** No gallery import, the point is that you went.
+- **The selfie is captured in session, the spot may come from the camera
+  roll.** Until 19 Oct 2026 both were in session only, "the point is that you
+  went". Clement lifted it for the spot that day: some dares cannot be shot on
+  the spot (a song on repeat, a photo of yesterday). The face stays live.
 - **Two separate images, not a composite.** `spot_url` and `selfie_url`, and
   a tap swaps which one is full screen.
 - **The selfie is mandatory**, decided 19 Aug 2026. Two images is the concept,

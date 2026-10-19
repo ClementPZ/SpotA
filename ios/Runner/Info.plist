@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Spot a needs the camera to capture your spot of the day.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Spot a lets you pick your spot of the day from your photos.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleURLTypes</key>
