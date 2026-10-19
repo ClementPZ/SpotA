@@ -441,7 +441,6 @@ class _TodayScreenState extends State<TodayScreen> {
     // The dare in the language in force, English when the row has no
     // translation yet. Empty means there is nothing to show, same as null.
     final dare = promptText(_prompt);
-    final hint = promptHint(_prompt);
 
     Widget body;
     if (_loading) {
@@ -477,31 +476,27 @@ class _TodayScreenState extends State<TodayScreen> {
         child: Column(
           crossAxisAlignment: .start,
           children: [
-            Text(
-              l10n.todayDateLine(date).toUpperCase(),
-              style: text.labelLarge?.copyWith(
-                fontSize: 12,
-                letterSpacing: 1.68,
-                color: SpotColors.pink,
+            // 16 above and below, Clement's call 19 Oct 2026.
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                l10n.todayDateLine(date).toUpperCase(),
+                style: text.labelLarge?.copyWith(
+                  fontSize: 12,
+                  letterSpacing: 1.68,
+                  color: SpotColors.pink,
+                ),
               ),
             ),
             const SizedBox(height: 10),
             MissionCard(text: dare, fontSize: 36),
             const SizedBox(height: 22),
             _crewProgress(text, l10n),
-            const SizedBox(height: 16),
-            Text(
-              l10n.todayLockedHint,
-              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
             const Spacer(),
-            // The way in for a player with nobody around, right over the
-            // button since 19 Oct 2026. Only the SOCIAL rows carry one, any
-            // other day there is nothing here at all.
-            if (hint != null) ...[
-              Text(hint, style: text.bodySmall),
-              const SizedBox(height: 12),
-            ],
+            // No line over the button any more, Clement's call 19 Oct 2026:
+            // "Post your spot to see your team's" is gone, and so is the solo
+            // fallback of the SOCIAL dares (promptHint, prompt_text.dart,
+            // kept). No dare asks for another person for now, DARES.md.
             // A player who already answered lands here only through the
             // onboarding (a new phone, an account just linked). Capture would
             // shoot, upload both photos and only then hit the one spot per
