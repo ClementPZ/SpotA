@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spota/share_card.dart';
+import 'package:spota/theme.dart';
 
 void main() {
   testWidgets('the dare card is a 1080 by 1920 png', (tester) async {
@@ -131,6 +132,86 @@ void main() {
         expect(r, greaterThan(50), reason: 'pixel ${p.$1},${p.$2} is not black');
         expect(r, lessThan(205), reason: 'pixel ${p.$1},${p.$2} is not white');
       }
+      await file.delete();
+    });
+  });
+
+  // The words of the pills sit in the middle of their bubble, across and down,
+  // measured on the pixels with the real Anton file. The first spot card shown
+  // on a phone had every word high and some left, 19 Oct: Flutter's line box is
+  // not where the capitals are, see _inkMiddle in share_card.dart.
+  testWidgets('the words are centred in their pills', (tester) async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bytes = File('assets/fonts/Anton-Regular.ttf').readAsBytesSync();
+    final loader = FontLoader('AntonCentre')
+      ..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(bytes))));
+    await loader.load();
+    const anton = TextStyle(fontFamily: 'AntonCentre');
+
+    Future<Uint8List> scene(int w, int h) async {
+      final rec = ui.PictureRecorder();
+      Canvas(rec).drawRect(
+        Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+        Paint()..color = const Color(0xFF6EC1FF),
+      );
+      final img = await rec.endRecording().toImage(w, h);
+      return (await img.toByteData(format: ui.ImageByteFormat.png))!
+          .buffer
+          .asUint8List();
+    }
+
+    // The box that the pixels of one colour fill inside a region.
+    Rect inkBox(ByteData raw, int width, Rect region, Color ink) {
+      var l = 1 << 30, t = 1 << 30, r = -1, b = -1;
+      bool near(int a, int c) => (a - c).abs() < 40;
+      for (var y = region.top.toInt(); y < region.bottom.toInt(); y++) {
+        for (var x = region.left.toInt(); x < region.right.toInt(); x++) {
+          final i = (y * width + x) * 4;
+          if (near(raw.getUint8(i), (ink.r * 255).round()) &&
+              near(raw.getUint8(i + 1), (ink.g * 255).round()) &&
+              near(raw.getUint8(i + 2), (ink.b * 255).round())) {
+            if (x < l) l = x;
+            if (x > r) r = x;
+            if (y < t) t = y;
+            if (y > b) b = y;
+          }
+        }
+      }
+      expect(r, greaterThan(-1), reason: 'no ink found in $region');
+      return Rect.fromLTRB(l.toDouble(), t.toDouble(), r + 1, b + 1);
+    }
+
+    await tester.runAsync(() async {
+      final file = await renderSpotCard(
+        spotBytes: await scene(300, 400),
+        selfieBytes: await scene(200, 200),
+        name: 'Clément',
+        dare: 'Spot something green',
+        kicker: 'Spotted',
+        foot: 'One dare a day. Spot a',
+        stamps: const [
+          (label: '1ST SPOT', color: Color(0xFF3D8BFF)),
+          (label: 'SLAY x2', color: Color(0xFF9922FF)),
+        ],
+        font: anton,
+      );
+      final image = (await (await ui.instantiateImageCodec(
+                  await file.readAsBytes()))
+              .getNextFrame())
+          .image;
+      final raw = (await image.toByteData())!;
+      // The kicker pill, centred on (540, 140), and the foot pill on (540, 1790).
+      final kicker = inkBox(raw, image.width,
+          const Rect.fromLTWH(300, 90, 480, 100), SpotColors.pink);
+      final foot = inkBox(raw, image.width,
+          const Rect.fromLTWH(60, 1740, 960, 100), SpotColors.pureWhite);
+      expect((kicker.center.dx - 540).abs(), lessThan(4), reason: '$kicker');
+      expect((kicker.center.dy - 140).abs(), lessThan(4), reason: '$kicker');
+      expect((foot.center.dx - 540).abs(), lessThan(4), reason: '$foot');
+      expect((foot.center.dy - 1790).abs(), lessThan(4), reason: '$foot');
+      // SPOT_CARD_CENTRE_OUT writes this card, in the real font, to look at.
+      final out = Platform.environment['SPOT_CARD_CENTRE_OUT'];
+      if (out != null) await file.copy(out);
       await file.delete();
     });
   });

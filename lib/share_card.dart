@@ -23,6 +23,32 @@ const double _h = 1920;
 // a text, not enough to lose the colours.
 const double _kBlurPerSide = 24;
 
+// Anton's capital height over its em, read off the font file (OS/2 sCapHeight,
+// 1760 of 2048). Every word on these cards is capitals.
+const double _kAntonCap = 1760 / 2048;
+
+// Where the middle of the capitals sits, measured from the top of the painter.
+// The box of a line is not where its ink is: with `height: 1.05` the capitals
+// rise above the top of the box, so centring the BOX leaves the words high in
+// their bubble, which is what the first spot card showed on a phone, 19 Oct.
+double _inkMiddle(TextPainter t) {
+  final size = t.text!.style!.fontSize!;
+  final lines = t.computeLineMetrics();
+  final top = lines.first.baseline - _kAntonCap * size;
+  return (top + lines.last.baseline) / 2;
+}
+
+// Where to paint `t` so its ink is centred on `centre`, across and down. Flutter
+// puts a letter space after the LAST glyph as well, so the line is a half step
+// wider on the right than it looks, and the half step is taken back.
+Offset _centredAt(TextPainter t, Offset centre) {
+  final spacing = t.text!.style!.letterSpacing ?? 0;
+  return Offset(
+    centre.dx - t.width / 2 + spacing / 2,
+    centre.dy - _inkMiddle(t),
+  );
+}
+
 Future<File> renderDareCard({
   required String dare,
   required String kicker,
@@ -55,7 +81,10 @@ Future<File> renderDareCard({
   );
 
   // The mission card. The dare shrinks until it fits five lines.
-  TextPainter lay(String text, double size, double width, int lines) {
+  // `fill` makes the painter exactly `width` wide with its lines centred in it,
+  // for the dare in its card. Without it the painter hugs its text.
+  TextPainter lay(String text, double size, double width, int lines,
+      {bool fill = false}) {
     final p = TextPainter(
       text: TextSpan(
         text: text,
@@ -65,20 +94,21 @@ Future<File> renderDareCard({
           color: SpotColors.stickerBlack,
         ),
       ),
+      textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
       maxLines: lines,
       ellipsis: '…',
-    )..layout(maxWidth: width);
+    )..layout(minWidth: fill ? width : 0, maxWidth: width);
     return p;
   }
 
   const cardW = 880.0;
   const pad = 56.0;
   var size = 150.0;
-  var dareText = lay(dare.toUpperCase(), size, cardW - 2 * pad, 5);
+  var dareText = lay(dare.toUpperCase(), size, cardW - 2 * pad, 5, fill: true);
   while (dareText.height > 700 && size > 60) {
     size -= 8;
-    dareText = lay(dare.toUpperCase(), size, cardW - 2 * pad, 5);
+    dareText = lay(dare.toUpperCase(), size, cardW - 2 * pad, 5, fill: true);
   }
   final cardH = dareText.height + 2 * pad;
   final centre = Offset(_w / 2, _h / 2 - 20);
@@ -111,7 +141,7 @@ Future<File> renderDareCard({
   tilted(-0.05, centre, () {
     final r = Rect.fromCenter(center: Offset.zero, width: cardW, height: cardH);
     sticker(r, SpotColors.bratLime, 56);
-    dareText.paint(canvas, Offset(r.left + pad, r.top + pad));
+    dareText.paint(canvas, _centredAt(dareText, Offset.zero));
   });
 
   // A dark pill behind a line of small text, so it reads over the discs.
@@ -119,13 +149,13 @@ Future<File> renderDareCard({
     final r = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: centre,
-        width: t.width + 80,
+        width: t.width - (t.text!.style!.letterSpacing ?? 0) + 80,
         height: t.height + 36,
       ),
       const Radius.circular(60),
     );
     canvas.drawRRect(r, Paint()..color = SpotColors.stickerBlack);
-    t.paint(canvas, Offset(centre.dx - t.width / 2, centre.dy - t.height / 2));
+    t.paint(canvas, _centredAt(t, centre));
   }
 
   // The pink kicker above it.
@@ -151,7 +181,7 @@ Future<File> renderDareCard({
       height: t.height + 56,
     );
     sticker(r, SpotColors.pureWhite, 40);
-    t.paint(canvas, Offset(r.left + 48, r.top + 28));
+    t.paint(canvas, _centredAt(t, Offset.zero));
   });
 
   // The signature at the foot, the app's own word.
@@ -240,8 +270,12 @@ Future<File> renderSpotCard({
     Paint()..color = SpotColors.pink,
   );
 
+  // `fill` makes the painter exactly `width` wide with its lines centred in it,
+  // for the dare in its card. Without it the painter hugs its text.
   TextPainter lay(String text, double size, double width, int lines,
-      {Color color = SpotColors.stickerBlack, double spacing = 0}) {
+      {Color color = SpotColors.stickerBlack,
+      double spacing = 0,
+      bool fill = false}) {
     return TextPainter(
       text: TextSpan(
         text: text,
@@ -252,10 +286,11 @@ Future<File> renderSpotCard({
           color: color,
         ),
       ),
+      textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
       maxLines: lines,
       ellipsis: '…',
-    )..layout(maxWidth: width);
+    )..layout(minWidth: fill ? width : 0, maxWidth: width);
   }
 
   void tilted(double angle, Offset at, void Function() draw) {
@@ -327,13 +362,13 @@ Future<File> renderSpotCard({
     final r = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: centre,
-        width: t.width + 80,
+        width: t.width - (t.text!.style!.letterSpacing ?? 0) + 80,
         height: t.height + 36,
       ),
       const Radius.circular(60),
     );
     canvas.drawRRect(r, Paint()..color = fill);
-    t.paint(canvas, Offset(centre.dx - t.width / 2, centre.dy - t.height / 2));
+    t.paint(canvas, _centredAt(t, centre));
   }
 
   // The kicker, pink on a black pill, as on the dare card.
@@ -370,7 +405,7 @@ Future<File> renderSpotCard({
       SpotColors.bratLime,
       30,
     );
-    n.paint(canvas, Offset(-n.width / 2, -n.height / 2));
+    n.paint(canvas, _centredAt(n, Offset.zero));
   });
 
   // The stamps, down the top right corner, each a little over the last.
@@ -389,7 +424,7 @@ Future<File> renderSpotCard({
         s.color,
         24,
       );
-      t.paint(canvas, Offset(-t.width / 2, -t.height / 2));
+      t.paint(canvas, _centredAt(t, Offset.zero));
     });
     sy += 120;
     angle = -angle * 0.8;
@@ -437,10 +472,10 @@ Future<File> renderSpotCard({
     const cardW = 860.0;
     const pad = 44.0;
     var size = 76.0;
-    var d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3);
+    var d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3, fill: true);
     while (d.height > 260 && size > 40) {
       size -= 4;
-      d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3);
+      d = lay(dare.toUpperCase(), size, cardW - 2 * pad, 3, fill: true);
     }
     tilted(0.03, const Offset(_w / 2, 1560), () {
       final r = Rect.fromCenter(
@@ -449,7 +484,7 @@ Future<File> renderSpotCard({
         height: d.height + 2 * pad,
       );
       sticker(r, SpotColors.bratLime, 48);
-      d.paint(canvas, Offset(r.left + pad, r.top + pad));
+      d.paint(canvas, _centredAt(d, Offset.zero));
     });
   }
 
