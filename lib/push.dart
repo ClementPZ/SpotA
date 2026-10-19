@@ -59,6 +59,19 @@ Future<void> _takeOpen() async {
   }
 }
 
+// The notification permission as iOS holds it: "notDetermined" (never asked,
+// the system dialog is still available), "denied", "authorized", "provisional"
+// or "ephemeral". Null off iOS or when the native side did not answer.
+Future<String?> iosAuthStatus() async {
+  if (!_isIOS) return null;
+  try {
+    return await _channel.invokeMethod<String>('authStatus');
+  } catch (e) {
+    debugPrint('[push] reading the permission failed: $e');
+    return null;
+  }
+}
+
 // Asks iOS for a token. Does nothing the OS has not allowed: with notifications
 // off the call simply never produces one.
 Future<void> registerForPush() async {

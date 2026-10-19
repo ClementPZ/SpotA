@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -5,6 +7,7 @@ import '../account.dart';
 import '../crew.dart';
 import '../locale.dart';
 import '../main.dart';
+import '../notification_ask.dart';
 import '../notification_prefs.dart';
 import '../notifications.dart';
 import '../push.dart';
@@ -32,9 +35,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _saving = false;
   String _savedPseudo = '';
-  // Starts true so the switch never flashes off before the OS answers.
-  bool _remindersOn = true;
-  // The five switches, null while unread or when the read failed.
+  // Whether the OS delivers, notification_ask.dart keeps it current, also when
+  // the player comes back from Settings.
+  bool get _remindersOn => notificationsOn.value;
+  // The six switches, null while unread or when the read failed.
   Map<NotifPref, bool>? _prefs;
   // The friends in the crew, me excluded, and whether this session is still the
   // anonymous one of the closed test.
@@ -44,11 +48,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    notificationsOn.addListener(_onNotificationsChanged);
     _load();
+  }
+
+  void _onNotificationsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    notificationsOn.removeListener(_onNotificationsChanged);
     _pseudoController.dispose();
     super.dispose();
   }
@@ -82,11 +92,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       debugPrint('[profile] load failed: $e');
     }
-    final on = await notificationsEnabled();
+    await refreshNotificationState();
     final prefs = await fetchNotifPrefs();
     if (!mounted) return;
     setState(() {
-      _remindersOn = on;
       _prefs = prefs;
       _loading = false;
     });
@@ -99,6 +108,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (prefs == null) return;
     setState(() => _prefs = {...prefs, pref: on});
     final saved = await saveNotifPref(pref, on);
+    if (saved && pref == NotifPref.dareReminder) {
+      // One line for the 11:55 the phone arms and the 19:00 of the server: the
+      // server reads the switch by itself, the phone has to be told.
+      unawaited(on ? rearmReminders() : cancelDareReminders());
+    }
     if (saved || !mounted) return;
     setState(() => _prefs = {..._prefs!, pref: !on});
     ScaffoldMessenger.of(context).showSnackBar(
@@ -129,21 +143,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (!mounted) return;
     setState(() => _saving = false);
-  }
-
-  // The OS owns this setting both ways. Granting is only possible while iOS
-  // has not spent its one dialog, and revoking is never possible from here,
-  // so both roads lead to the settings page when the request does nothing.
-  Future<void> _toggleReminders() async {
-    if (_remindersOn) {
-      await openNotificationSettings();
-    } else {
-      final granted = await requestAndScheduleReminder();
-      if (!granted) await openNotificationSettings();
-    }
-    final on = await notificationsEnabled();
-    if (!mounted) return;
-    setState(() => _remindersOn = on);
   }
 
   Future<void> _removeFriend(({String id, String name}) friend) async {
@@ -237,9 +236,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
-    final morning =
-        '$kMorningHour:${kMorningMinute.toString().padLeft(2, '0')}';
-    final evening = '$kDigestHour:00';
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -310,44 +306,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _label(text, l10n.commonLanguage),
                           _languageRow(text),
                           const SizedBox(height: 24),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _label(
-                                  text,
-                                  l10n.profileNudgeLabel,
-                                  bottom: 0,
-                                ),
-                              ),
-                              Switch(
-                                value: _remindersOn,
-                                onChanged: (_) => _toggleReminders(),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          // The two hours, read off the constants that arm
-                          // them, so the card cannot drift from the clock.
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 4,
-                            ),
-                            decoration: _cardDecoration,
-                            child: Column(
-                              children: [
-                                _nudgeRow(
-                                    text, morning, l10n.profileNudgeMorning),
-                                Divider(
-                                  height: 1,
-                                  color: SpotColors.pureWhite
-                                      .withValues(alpha: 0.08),
-                                ),
-                                _nudgeRow(
-                                    text, evening, l10n.profileNudgeEvening),
-                              ],
-                            ),
-                          ),
                           if (_prefs != null) ...[
                             const SizedBox(height: 24),
                             _label(text, l10n.profileNotifLabel),
@@ -528,12 +486,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // What reaches the phone, five switches, Clement's call 19 Oct 2026. They
+  // What reaches the phone, six switches, Clement's call 19 Oct 2026. They
   // are greyed while the OS holds notifications off: a switch that cannot
-  // deliver anything would lie, the master switch above is the way in.
+  // deliver anything would lie. The line on top is the one way to turn the OS
+  // side on, and the only thing here that can send the player to Settings.
   Widget _prefsCard(TextTheme text, AppLocalizations l10n) {
     final prefs = _prefs!;
     final labels = {
+      NotifPref.dareReminder: l10n.profileNotifDare,
       NotifPref.crewPost: l10n.profileNotifCrewPost,
       NotifPref.commentMine: l10n.profileNotifCommentMine,
       NotifPref.reactionMine: l10n.profileNotifReactionMine,
@@ -546,6 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: .start,
         children: [
+          if (!_remindersOn) _gate(text, l10n),
           for (final pref in NotifPref.values)
             Row(
               children: [
@@ -565,40 +526,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
-          if (!_remindersOn)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10, right: 8),
-              child: Text(l10n.profileNotifOff, style: text.bodySmall),
-            ),
         ],
       ),
     );
   }
 
-  Widget _nudgeRow(TextTheme text, String hour, String body) {
+  // Notifications are off at the OS level: one sentence and one button, which
+  // takes the road that fits (the system dialog, or the Settings page after a
+  // refusal) and needs nothing more from the player once they are back.
+  Widget _gate(TextTheme text, AppLocalizations l10n) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(0, 12, 8, 12),
+      child: Column(
+        crossAxisAlignment: .stretch,
         children: [
-          SizedBox(
-            width: 64,
-            child: Text(
-              hour,
-              style: text.titleMedium?.copyWith(
-                fontSize: 22,
-                color: SpotColors.bratLime,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              body,
-              style: text.bodySmall?.copyWith(
-                height: 1.4,
-                color: SpotColors.textPrimary,
-              ),
-            ),
+          Text(l10n.profileNotifGateOff, style: text.bodySmall),
+          const SizedBox(height: 10),
+          SpotButton(
+            label: l10n.profileNotifGateCta,
+            onPressed: () => enableNotificationsFlow(context),
           ),
         ],
       ),

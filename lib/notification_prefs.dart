@@ -2,12 +2,15 @@ import 'package:flutter/foundation.dart';
 
 import 'main.dart';
 
-// The five notification switches of the profile, Clement's call 19 Oct 2026.
+// The six notification switches of the profile, Clement's call 19 Oct 2026.
+// "Today's dare is in" is one line for two notifications, the 11:55 the phone
+// arms and the 19:00 reminder for a player who has not posted.
 // They live server side, in notification_prefs, because the notify function
 // is the one that reads them. A player with no row gets the defaults below,
 // the column defaults of migration 20261019120000, so the first switch moved
 // is what writes the row.
 enum NotifPref {
+  dareReminder('dare_reminder', true),
   crewPost('crew_post', true),
   commentMine('comment_mine', true),
   reactionMine('reaction_mine', false),

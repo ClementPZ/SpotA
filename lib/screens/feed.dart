@@ -7,7 +7,6 @@ import '../invite_flow.dart';
 import '../main.dart';
 import '../notification_ask.dart';
 import '../notification_routes.dart';
-import '../notifications.dart';
 import '../prompt_text.dart';
 import '../rankings.dart';
 import '../l10n/app_localizations.dart';
@@ -65,9 +64,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // False until the count was actually read, and again after a failed load.
   // An unread count is not zero: it offered a free spot past the daily cap.
   bool _freeSpotsKnown = false;
-  // Drives the first-spotter panel's second CTA. Starts true so the offer
-  // never flashes at a player who already granted the reminder.
-  bool _remindersOn = true;
+  // Drives the first-spotter panel's second CTA, notification_ask.dart keeps it
+  // current, the way back from Settings included.
+  bool get _remindersOn => notificationsOn.value;
   bool _crewWoken = false; // the wake up button was tapped today
   bool _panelClosed = false; // the first spot card was closed today
   List<MemberSpot> _spots = const [];
@@ -87,6 +86,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    notificationsOn.addListener(_onNotificationsChanged);
     _refresh();
     crewWokenToday().then((v) {
       if (mounted && v) setState(() => _crewWoken = true);
@@ -112,8 +112,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     if (await offerPendingInvite(Navigator.of(context))) await _refresh();
   }
 
+  void _onNotificationsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    notificationsOn.removeListener(_onNotificationsChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -175,9 +180,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     });
     // The real OS state, not what we once asked for, so a player who turned
     // notifications off later is offered them again.
-    final on = await notificationsEnabled();
-    if (!mounted) return;
-    setState(() => _remindersOn = on);
+    await refreshNotificationState();
   }
 
   // Local date, formatted like the prompts.date column.
@@ -194,15 +197,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     return mine;
   }
 
-  // iOS spends its one permission dialog at sign-up, so a player who
-  // refused there can only be recovered through the settings page.
-  Future<void> _enableReminders() async {
-    final granted = await requestAndScheduleReminder();
-    if (!granted) await openNotificationSettings();
-    final on = await notificationsEnabled();
-    if (!mounted) return;
-    setState(() => _remindersOn = on);
-  }
+  // The road that fits where the permission stands, notification_ask.dart.
+  Future<void> _enableReminders() => enableNotificationsFlow(context);
 
   Future<void> _loadMore() async {
     setState(() => _loadingMore = true);

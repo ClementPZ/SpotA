@@ -38,6 +38,23 @@ import UIKit
       } else if call.method == "takeOpen" {
         result(self.pendingOpen)
         self.pendingOpen = nil
+      } else if call.method == "authStatus" {
+        // The notification permission as iOS holds it. flutter_local_notifications
+        // only says on or off, and "never asked" and "refused" must be told apart:
+        // the first can still show the system dialog, the second only leads to
+        // Settings.
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+          let status: String
+          switch settings.authorizationStatus {
+          case .notDetermined: status = "notDetermined"
+          case .denied: status = "denied"
+          case .authorized: status = "authorized"
+          case .provisional: status = "provisional"
+          case .ephemeral: status = "ephemeral"
+          @unknown default: status = "denied"
+          }
+          DispatchQueue.main.async { result(status) }
+        }
       } else {
         result(FlutterMethodNotImplemented)
       }

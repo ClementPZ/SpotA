@@ -20,6 +20,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'notification_ask.dart';
+import 'notification_prefs.dart';
 import 'notification_routes.dart';
 import 'prompt_text.dart';
 import 'push.dart';
@@ -132,9 +133,35 @@ Future<bool> notificationsEnabled() async {
   return false;
 }
 
-// Stage 1 of the ask, at sign-up. This is the one and only time iOS shows the
-// system dialog. Decline it and requesting again is a silent no-op forever,
-// which is why Today falls back to the settings page instead.
+// Where the permission stands, which is more than on or off. "Never asked" can
+// still show the system dialog, "denied" can only lead to Settings, and the
+// two need different screens, notification_ask.dart.
+enum NotifStatus { on, notAsked, denied }
+
+Future<NotifStatus> notificationStatus() async {
+  if (kIsWeb) return NotifStatus.denied;
+  await initNotifications();
+  if (_isIOS) {
+    switch (await iosAuthStatus()) {
+      case 'authorized' || 'provisional' || 'ephemeral':
+        return NotifStatus.on;
+      case 'notDetermined':
+        return NotifStatus.notAsked;
+      case 'denied':
+        return NotifStatus.denied;
+    }
+  }
+  // Android, or iOS that did not answer: on or off from the plugin, and "never
+  // asked" from our own stamp, the OS keeps no such state there.
+  if (await notificationsEnabled()) return NotifStatus.on;
+  return await notificationAskedBefore()
+      ? NotifStatus.denied
+      : NotifStatus.notAsked;
+}
+
+// Stage 1 of the ask. iOS shows its system dialog once, ever. Decline it and
+// requesting again is a silent no-op forever, which is why notification_ask.dart
+// explains first and falls back to the Settings page after a refusal.
 Future<bool> requestAndScheduleReminder() async {
   if (kIsWeb) return false;
   await initNotifications();
@@ -162,11 +189,35 @@ Future<bool> requestAndScheduleReminder() async {
   } catch (e) {
     debugPrint('[notifications] permission request failed: $e');
   }
+  notificationsOn.value = granted;
   if (granted) {
+    await resetNotificationAskCount();
     await _scheduleWeek();
     await registerForPush();
   }
   return granted;
+}
+
+// The "Today's dare is in" switch went off: whatever is armed goes.
+Future<void> cancelDareReminders() async {
+  if (kIsWeb) return;
+  await initNotifications();
+  try {
+    for (var i = 0; i < kScheduledDays; i++) {
+      await _plugin.cancel(id: _kMorningIdBase + i);
+    }
+  } catch (e) {
+    debugPrint('[notifications] cancelling the dare reminders failed: $e');
+  }
+}
+
+// Re-arms the week from the last prompts Today handed over, for a switch that
+// moved or a permission that just came back. Empty until Today has loaded once,
+// and then Today's own load does the arming, a rescheduling from nothing would
+// only cancel what is armed.
+Future<void> rearmReminders() async {
+  if (_cachedPrompts.isEmpty || !await notificationsEnabled()) return;
+  await _scheduleWeek();
 }
 
 // Stage 2, called on every Today load with the week it just read. Keeps the
@@ -233,6 +284,15 @@ Future<void> _scheduleWeek() async {
     for (var i = 0; i < kScheduledDays; i++) {
       await _plugin.cancel(id: _kMorningIdBase + i);
       await _plugin.cancel(id: _kLegacyEveningIdBase + i);
+    }
+    // The "Today's dare is in" switch, one line for this 11:55 and the 19:00
+    // push of the server. Off means nothing is armed. An unreadable switch
+    // (offline) arms, a reminder the player wanted must not vanish with the
+    // network.
+    final prefs = await fetchNotifPrefs();
+    if (prefs != null && prefs[NotifPref.dareReminder] == false) {
+      debugPrint('[notifications] dare reminder switched off, none armed');
+      return;
     }
     final now = tz.TZDateTime.now(tz.local);
     final today = tz.TZDateTime(tz.local, now.year, now.month, now.day);

@@ -4,7 +4,6 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../notifications.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/today_bar.dart';
@@ -37,11 +36,9 @@ class _JoinedScreenState extends State<JoinedScreen> {
     super.initState();
     _burst1.play();
     _burst2.play();
-    // Stage 1 of the notification ask. The crew is joined, so the daily
-    // reminder finally means something. iOS only ever shows this dialog once,
-    // hence asking here rather than at cold launch. Not awaited: the system
-    // dialog sits on top while the confetti runs and Today loads behind it.
-    unawaited(requestAndScheduleReminder());
+    // The notification ask no longer fires here, over the confetti and with no
+    // words: iOS shows its dialog once, so Today explains first and asks after
+    // the rules, notification_ask.dart.
     // The rules come between here and Today. A player only ever crosses
     // this screen once, so it is the one place the game can be explained
     // without nagging anybody twice.

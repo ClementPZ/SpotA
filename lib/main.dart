@@ -11,6 +11,7 @@ import 'config.dart';
 import 'invite_flow.dart';
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'notification_ask.dart';
 import 'notifications.dart';
 import 'pending_invite.dart';
 import 'push.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   // it swallows its own failures, so a broken reminder cannot block launch.
   await initNotifications();
   initPush();
+  startNotificationWatcher();
   // Before runApp on purpose: read after it and the first frame paints in the
   // phone's language, then swaps. The player sees the app change its mind.
   await loadSavedLocale();
