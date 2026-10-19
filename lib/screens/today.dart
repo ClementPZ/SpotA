@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../free_spot.dart';
 import '../invite_flow.dart';
 import '../main.dart';
+import '../notification_ask.dart';
 import '../notification_routes.dart';
 import '../notifications.dart';
 import '../config.dart';
@@ -205,6 +206,7 @@ class _TodayScreenState extends State<TodayScreen> {
       _slaysPlayed = true;
       await playNewSlays(context);
     }
+    if (mounted) await offerNotificationsWeekly(context);
   }
 
   // My own row, null when I have none yet. A failure is rethrown where it is

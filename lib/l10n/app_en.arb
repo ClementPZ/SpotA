@@ -524,6 +524,10 @@
   "profileNotifReactionAny": "Someone reacts to a post",
   "profileNotifOff": "Turn notifications on to choose.",
   "profileNotifSaveFailed": "Could not save, try again.",
+  "notifAskTitle": "Turn on notifications?",
+  "notifAskBody": "Get the dare of the day and know when your crew posts.",
+  "notifAskYes": "Turn on",
+  "notifAskLater": "Not now",
   "profileReadRules": "Read the rules again",
   "profileDoneCta": "Got it",
   "@profileDoneCta": {

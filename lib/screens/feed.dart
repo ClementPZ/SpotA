@@ -5,6 +5,7 @@ import '../free_spot.dart';
 import '../invite.dart';
 import '../invite_flow.dart';
 import '../main.dart';
+import '../notification_ask.dart';
 import '../notification_routes.dart';
 import '../notifications.dart';
 import '../prompt_text.dart';
@@ -99,7 +100,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       // A notification tapped while the app was closed opens over this page.
       markHomeReady();
       playNewSlays(context);
-      _offerHeldInvite();
+      await _offerHeldInvite();
+      if (mounted) await offerNotificationsWeekly(context);
     });
   }
 

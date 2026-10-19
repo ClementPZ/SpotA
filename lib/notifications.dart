@@ -19,6 +19,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'notification_ask.dart';
 import 'notification_routes.dart';
 import 'prompt_text.dart';
 import 'push.dart';
@@ -137,6 +138,8 @@ Future<bool> notificationsEnabled() async {
 Future<bool> requestAndScheduleReminder() async {
   if (kIsWeb) return false;
   await initNotifications();
+  // Any ask counts for the weekly one, notification_ask.dart.
+  await stampNotificationAsk();
   var granted = false;
   try {
     if (_isIOS) {
