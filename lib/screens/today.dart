@@ -255,7 +255,19 @@ class _TodayScreenState extends State<TodayScreen> {
           pageBuilder: (_, _, _) => page,
         );
     if (celebrate) {
-      final spotted = now(const SpottedScreen());
+      // The celebration comes in at once, the crew page is already loading
+      // under it, and goes out on a fade: the cut to the crew page was the
+      // jolt Clement saw on 19 Oct. The crew page waits for the fade to end
+      // before it replays anything, see feed.dart.
+      final spotted = PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: kSpottedFade,
+        pageBuilder: (_, _, _) => const SpottedScreen(),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
+      );
       navigator.pushReplacement(
         now(CommunityFeedScreen(prompt: prompt, celebration: spotted.popped)),
       );

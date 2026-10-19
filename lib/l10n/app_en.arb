@@ -165,8 +165,11 @@
       }
     }
   },
-  "profileCrewLabel": "Your team",
-  "profileCrewEmpty": "Nobody yet. Share your invite from the team page.",
+  "commonTeam": "Team",
+  "teamHeader": "*Your* team",
+  "teamInviteCta": "Invite friends",
+  "teamDoneCta": "Got it",
+  "profileCrewEmpty": "Nobody yet. Invite a friend below.",
   "profileSignOut": "Sign out",
   "profileKeepAccount": "Keep your account",
   "profileDeleteAccount": "Delete my account",

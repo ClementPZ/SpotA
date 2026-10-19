@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../account.dart';
-import '../crew.dart';
 import '../locale.dart';
 import '../main.dart';
 import '../notification_ask.dart';
@@ -40,9 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool get _remindersOn => notificationsOn.value;
   // The six switches, null while unread or when the read failed.
   Map<NotifPref, bool>? _prefs;
-  // The friends in the crew, me excluded, and whether this session is still the
-  // anonymous one of the closed test.
-  List<({String id, String name})> _crew = const [];
+  // Whether this session is still the anonymous one of the closed test.
   bool _anonymous = false;
 
   @override
@@ -79,16 +76,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _savedPseudo = row['display_name'] as String? ?? '';
       _pseudoController.text = _savedPseudo;
       _anonymous = holdsAnonymousSession;
-      // RLS scopes players to me and my friends.
-      final crew = await supabase
-          .from('players')
-          .select('id, display_name')
-          .neq('id', uid)
-          .order('display_name');
-      _crew = [
-        for (final r in crew)
-          (id: r['id'] as String, name: r['display_name'] as String? ?? '?'),
-      ];
     } catch (e) {
       debugPrint('[profile] load failed: $e');
     }
@@ -143,43 +130,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (!mounted) return;
     setState(() => _saving = false);
-  }
-
-  Future<void> _removeFriend(({String id, String name}) friend) async {
-    final l10n = AppLocalizations.of(context)!;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.memberRemoveFriend(friend.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.authConfirm),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      await removeFriend(friend.id);
-      if (!mounted) return;
-      setState(() => _crew = [
-            for (final f in _crew)
-              if (f.id != friend.id) f,
-          ]);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.memberRemovedDone(friend.name))),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.memberActionFailed('$e'))),
-      );
-    }
   }
 
   // Back to the landing with nothing behind it: the session is gone, so no
@@ -312,45 +262,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _prefsCard(text, l10n),
                           ],
                           const SizedBox(height: 24),
-                          _label(text, l10n.profileCrewLabel),
-                          if (_crew.isEmpty)
-                            Text(l10n.profileCrewEmpty, style: text.bodySmall)
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 4,
-                              ),
-                              decoration: _cardDecoration,
-                              child: Column(
-                                children: [
-                                  for (final friend in _crew)
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            '@${friend.name}',
-                                            style: text.bodyMedium?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          tooltip: l10n
-                                              .memberRemoveFriend(friend.name),
-                                          icon: const Icon(
-                                            Icons.person_remove_outlined,
-                                            size: 20,
-                                            color: SpotColors.violetSoft,
-                                          ),
-                                          onPressed: () => _removeFriend(friend),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 24),
                           _linkRow(
                             text,
                             l10n.profileReadRules,
@@ -389,8 +300,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    // Secondary since 19 Oct 2026, Clement's call: the lime
+                    // primary is for the one action of a screen, and leaving
+                    // the profile is not one.
                     SpotButton(
                       label: l10n.profileDoneCta,
+                      emphasis: SpotEmphasis.secondary,
+                      variant: SpotButtonVariant.outlined,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],

@@ -15,6 +15,9 @@ import '../widgets/slay_burst.dart';
 // It sits on top of the crew page, which is already loading underneath, and
 // takes itself off after a beat or on a tap. Today pushes the two together,
 // see _openFeed there, so the crew is on screen the moment this leaves.
+// How long the celebration takes to fade into the crew page.
+const Duration kSpottedFade = Duration(milliseconds: 600);
+
 class SpottedScreen extends StatefulWidget {
   const SpottedScreen({super.key});
 

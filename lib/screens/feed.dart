@@ -21,6 +21,8 @@ import '../member_spot.dart';
 import 'member.dart';
 import 'profile.dart';
 import 'rules.dart';
+import 'spotted.dart';
+import 'team.dart';
 
 // Crew page: the group's spots as an endless list cut into days, where a
 // section is one day plus that day's prompt, paged in batches as you scroll.
@@ -95,7 +97,11 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       if (mounted && v) setState(() => _panelClosed = true);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await widget.celebration;
+      if (widget.celebration != null) {
+        await widget.celebration;
+        // The celebration is still fading out when it reports it is gone.
+        await Future<void>.delayed(kSpottedFade);
+      }
       if (!mounted) return;
       // A notification tapped while the app was closed opens over this page.
       markHomeReady();
@@ -368,6 +374,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
+  // The team page, from the three dot menu and from the title. Reload on the
+  // way back: taking somebody out of the team changes the count and the list.
+  Future<void> _openTeam() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TeamScreen()),
+    );
+    await _refresh();
+  }
+
   Future<void> _openProfile() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
@@ -412,6 +427,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 initial: _displayName,
                 onRules: _openRules,
                 onProfile: _openProfile,
+                onTeam: _openTeam,
+                onTitleTap: _openTeam,
                 title: l10n.feedHeader.replaceAll('*', ''),
                 subtitle: _crewCount,
                 showLanguage: false,
