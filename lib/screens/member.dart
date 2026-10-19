@@ -20,6 +20,7 @@ import '../theme.dart';
 import '../widgets/comment_overlay.dart';
 import '../widgets/reaction_arc.dart';
 import '../widgets/slay_pile.dart';
+import 'today.dart';
 
 // The pager. Swipe left for the next spot, right for the previous one, in
 // the order the calling page lists them: newest first, days descending, so
@@ -693,7 +694,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.memberDeleteTitle),
-        content: Text(l10n.memberDeleteBody),
+        content: Text(
+          _reopensToday ? l10n.memberDeleteTodayBody : l10n.memberDeleteBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -792,11 +795,31 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       return;
     }
     if (!mounted) return;
+    // Deleting my answer to today's dare starts the day over, Clement's call
+    // 19 Oct 2026: back to the dare, the crew locked again, a new post open.
+    // The whole stack goes, the crew page under it was unlocked by a spot
+    // that no longer exists. Today reloads, finds no spot and re-arms the
+    // 11:55 notification if it is still ahead.
+    if (_reopensToday) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const TodayScreen(autoOpenFeed: true),
+        ),
+        (_) => false,
+      );
+      return;
+    }
     // Out of the pager rather than on to the next spot: the page under you
     // no longer exists. The caller reloads, the row and its files are gone.
     widget.onChanged();
     widget.onClose();
   }
+
+  // My own answer to today's dare, as opposed to a free spot or an older day.
+  bool get _reopensToday =>
+      widget.isMine &&
+      !widget.member.isFree &&
+      widget.member.promptDate == todayKey();
 
   // "Sammy's spot" or "Sammy's selfy", the accent markers of the old title
   // dropped: the sticker carries one colour.

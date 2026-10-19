@@ -240,6 +240,7 @@
     }
   },
   "todayGoSpotIt": "Go spot it",
+  "todaySeeCrew": "See your crew",
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
   "captureCameraFailed": "The camera could not start.\nTry again.",
@@ -363,6 +364,7 @@
   },
   "memberDeleteTitle": "Delete this spot?",
   "memberDeleteBody": "Removes your spot and its photos for the crew.",
+  "memberDeleteTodayBody": "Removes your spot and its photos for the crew. Today's dare starts over, you can post again.",
   "memberActionMore": "More actions",
   "@memberActionMore": {
     "description": "The button that reveals the labels on the spot page action rail"

@@ -497,7 +497,14 @@ class _TodayScreenState extends State<TodayScreen> {
               style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const Spacer(),
-            SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
+            // A player who already answered lands here only through the
+            // onboarding (a new phone, an account just linked). Capture would
+            // shoot, upload both photos and only then hit the one spot per
+            // dare rule, so the button opens the crew instead.
+            if (_spotted)
+              SpotButton(label: l10n.todaySeeCrew, onPressed: _openFeed)
+            else
+              SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
             const SizedBox(height: 8),
             // For a player who is not in the right place for the dare but
             // wants to post anyway. Same allowance and same recharge as on
