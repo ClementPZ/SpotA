@@ -487,13 +487,6 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
             const SizedBox(height: 10),
             MissionCard(text: dare, fontSize: 36),
-            // The way in for a player with nobody around. Only the SOCIAL
-            // rows carry one, and it stays quiet: it is read after the dare
-            // has already failed them, never instead of it.
-            if (hint != null) ...[
-              const SizedBox(height: 12),
-              Text(hint, style: text.bodySmall),
-            ],
             const SizedBox(height: 22),
             _crewProgress(text, l10n),
             const SizedBox(height: 16),
@@ -502,6 +495,13 @@ class _TodayScreenState extends State<TodayScreen> {
               style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const Spacer(),
+            // The way in for a player with nobody around, right over the
+            // button since 19 Oct 2026. Only the SOCIAL rows carry one, any
+            // other day there is nothing here at all.
+            if (hint != null) ...[
+              Text(hint, style: text.bodySmall),
+              const SizedBox(height: 12),
+            ],
             // A player who already answered lands here only through the
             // onboarding (a new phone, an account just linked). Capture would
             // shoot, upload both photos and only then hit the one spot per
@@ -510,21 +510,22 @@ class _TodayScreenState extends State<TodayScreen> {
               SpotButton(label: l10n.todaySeeCrew, onPressed: _openFeed)
             else
               SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
-            const SizedBox(height: 8),
             // For a player who is not in the right place for the dare but
             // wants to post anyway. Same allowance and same recharge as on
             // the crew page, free_spot.dart. It does not answer the dare, so
-            // it does not unlock the crew.
-            SpotButton(
-              label: _freeSpotsUsed == null
-                  ? l10n.commonRetry
-                  : freeSpotLabel(l10n, _freeSpotsUsed!),
-              emphasis: SpotEmphasis.tertiary,
-              variant: SpotButtonVariant.text,
-              onPressed: _freeSpotsUsed == null
-                  ? _load
-                  : (_freeSpotsUsed! >= kFreeSpotsPerDay ? null : _freeSpot),
-            ),
+            // it does not unlock the crew. Hidden behind kFreeSpotOnToday.
+            if (kFreeSpotOnToday) const SizedBox(height: 8),
+            if (kFreeSpotOnToday)
+              SpotButton(
+                label: _freeSpotsUsed == null
+                    ? l10n.commonRetry
+                    : freeSpotLabel(l10n, _freeSpotsUsed!),
+                emphasis: SpotEmphasis.tertiary,
+                variant: SpotButtonVariant.text,
+                onPressed: _freeSpotsUsed == null
+                    ? _load
+                    : (_freeSpotsUsed! >= kFreeSpotsPerDay ? null : _freeSpot),
+              ),
           ],
         ),
       );

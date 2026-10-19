@@ -34,6 +34,11 @@ const int kFreeSpotRechargeHour = 19;
 // to true is the whole job of bringing the feature back.
 const bool kFavoritesEnabled = false;
 
+// The free spot button on Today is hidden, Clement's call 19 Oct 2026: it let
+// a player skip the dare of the day. The crew page keeps its own. Flipping
+// this back to true is the whole job, the code under it is untouched.
+const bool kFreeSpotOnToday = false;
+
 // Unlocks the crew switcher behind the long press on the crew page header.
 // NOT a secret and not a credential: it masks an interface, nothing else. The
 // invite codes are what actually let a device into a crew, RLS is unchanged,
