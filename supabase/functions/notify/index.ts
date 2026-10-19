@@ -4,6 +4,7 @@
 // What a player can receive from here:
 //   digest    19:00 local, to a player who has not posted today's dare: a
 //             nudge. Nothing for a player who posted. Once a day.
+//                                                             switch dare_reminder
 //   slay      somebody swept the slay on my spot. Always on, it is rare.
 //   post      somebody in my crew posted today's dare.        switch crew_post
 //   comment   somebody commented my spot.                     switch comment_mine
@@ -11,7 +12,9 @@
 //   reaction  somebody reacted to my spot.                    switch reaction_mine
 //             somebody reacted to a spot of my crew.          switch reaction_any
 // The switches live in notification_prefs, a missing row reads as the
-// defaults (crew_post and comment_mine on, the rest off). No daily cap since
+// defaults (dare_reminder, crew_post and comment_mine on, the rest off).
+// dare_reminder is ONE line in the app for two notifications: this 19:00 one
+// and the 11:55 the phone arms by itself. No daily cap since
 // 19 Oct 2026, Clement's call: the player chose what they get. Reactions are
 // held to one push an hour per player and per spot, so a burst of five emoji
 // is one notification.
@@ -48,6 +51,7 @@ type Kind = "digest" | "slay" | "comment" | "post" | "reaction";
 type Route = "today" | "spot" | "comments";
 
 type Prefs = {
+  dare_reminder: boolean;
   crew_post: boolean;
   comment_mine: boolean;
   reaction_mine: boolean;
@@ -55,6 +59,7 @@ type Prefs = {
   reaction_any: boolean;
 };
 const DEFAULT_PREFS: Prefs = {
+  dare_reminder: true,
   crew_post: true,
   comment_mine: true,
   reaction_mine: false,
@@ -185,7 +190,7 @@ async function prefsOf(ids: string[]): Promise<Map<string, Prefs>> {
   if (ids.length === 0) return out;
   const { data } = await admin
     .from("notification_prefs")
-    .select("player_id, crew_post, comment_mine, reaction_mine, comment_any, reaction_any")
+    .select("player_id, dare_reminder, crew_post, comment_mine, reaction_mine, comment_any, reaction_any")
     .in("player_id", ids);
   for (const r of data ?? []) out.set(r.player_id as string, r as unknown as Prefs);
   return out;
@@ -299,9 +304,11 @@ async function digest(): Promise<Response> {
   // Only a player who has not posted hears from the evening, Clement's call
   // 19 Oct 2026. The "3 new spots for you" count is gone: a player who wants
   // to know when the crew posts keeps the crew post push on.
+  const prefs = await prefsOf(ids.filter((id) => !spotted.has(id)));
   let sent = 0;
   for (const id of ids) {
     if (spotted.has(id)) continue;
+    if (!prefs.get(id)!.dare_reminder) continue;
     sent += await push(byPlayer.get(id)!, "digest", (t) => COPY.open[lang(t.locale)], "today");
   }
   return json({ players: ids.length, sent });
