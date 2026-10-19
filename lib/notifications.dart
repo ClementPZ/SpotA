@@ -19,6 +19,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'notification_routes.dart';
 import 'prompt_text.dart';
 import 'push.dart';
 
@@ -91,6 +92,9 @@ Future<void> initNotifications() async {
           requestSoundPermission: false,
         ),
       ),
+      // The only local notification is the dare, a tap lands on the day.
+      onDidReceiveNotificationResponse: (_) =>
+          openFromNotification('today', null),
     );
     _ready = true;
   } catch (e) {

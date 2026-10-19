@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../free_spot.dart';
 import '../invite_flow.dart';
 import '../main.dart';
+import '../notification_routes.dart';
 import '../notifications.dart';
 import '../config.dart';
 import '../l10n/app_localizations.dart';
@@ -185,6 +186,8 @@ class _TodayScreenState extends State<TodayScreen> {
       _freeSpotsUsed = freeSpotsUsed;
       _loading = false;
     });
+    // Today stays, a notification tapped while the app was closed opens now.
+    markHomeReady();
     // Stage 2 of the notification ask, which only re-arms the ritual for a
     // player who already said yes. The banner that used to nag about it is
     // gone: Today is the dare, not a settings page. The switch lives in the

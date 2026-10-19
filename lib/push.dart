@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'locale.dart';
 import 'main.dart';
+import 'notification_routes.dart';
 
 const MethodChannel _channel = MethodChannel('com.spota/push');
 const String _kTokenKey = 'apns_token';
@@ -33,8 +34,29 @@ void initPush() {
         await _store(call.arguments as String);
       case 'error':
         debugPrint('[push] registration failed: ${call.arguments}');
+      case 'open':
+        await _takeOpen();
     }
   });
+  // A push tapped while the app was closed, held by the native side until
+  // now.
+  _takeOpen();
+}
+
+// Where a tapped server push wants to land, see AppDelegate.swift. The native
+// side holds the tap and only hands it over once, so the ping and the launch
+// read can never open it twice.
+Future<void> _takeOpen() async {
+  try {
+    final open = await _channel.invokeMethod<Map>('takeOpen');
+    if (open == null) return;
+    openFromNotification(
+      open['route'] as String? ?? 'today',
+      open['spot_id'] as String?,
+    );
+  } catch (e) {
+    debugPrint('[push] reading the tapped push failed: $e');
+  }
 }
 
 // Asks iOS for a token. Does nothing the OS has not allowed: with notifications

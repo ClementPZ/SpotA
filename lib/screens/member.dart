@@ -36,6 +36,7 @@ class MemberSpotScreen extends StatefulWidget {
     required this.uid,
     required this.favorites,
     this.onViewed,
+    this.openComments = false,
   });
 
   final List<MemberSpot> spots;
@@ -47,6 +48,9 @@ class MemberSpotScreen extends StatefulWidget {
   // Called with the id of each spot the pager lands on, so the crew page can
   // anchor on the last one seen when the player comes back.
   final ValueChanged<String>? onViewed;
+  // The spot the pager opens on shows its comments at once. A tap on a
+  // comment notification lands here, lib/notification_routes.dart.
+  final bool openComments;
 
   @override
   State<MemberSpotScreen> createState() => _MemberSpotScreenState();
@@ -158,6 +162,8 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
             isMine: p.spot.playerId == widget.uid,
             isFavorite: widget.favorites.contains(p.spot.id),
             showSelfie: _showSelfie,
+            showComments: widget.openComments &&
+                p.spot.id == widget.spots[widget.initialIndex].id,
             onSwap: () => setState(() => _showSelfie = !_showSelfie),
             onChanged: () => _changed = true,
             onLock: (v) {
@@ -184,6 +190,7 @@ class _MemberSpotView extends StatefulWidget {
     required this.isMine,
     required this.isFavorite,
     required this.showSelfie,
+    this.showComments = false,
     required this.onSwap,
     required this.onChanged,
     required this.onLock,
@@ -195,6 +202,8 @@ class _MemberSpotView extends StatefulWidget {
   final bool isFavorite;
   // Held by the pager so it survives a swipe, see _MemberSpotScreenState.
   final bool showSelfie;
+  // Arrive with the comments shown, see MemberSpotScreen.openComments.
+  final bool showComments;
   final VoidCallback onSwap;
   // Something worth a reload happened. Held by the pager rather than the
   // page, so the caller reloads once on the way out instead of per spot.
@@ -242,10 +251,10 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   int get _slayCount =>
       _othersSlay + (_mySwept.contains(kReactionEmoji.first) ? 1 : 0);
   bool _busy = false;
-  // The comments, hidden by default so they never cover the photo on arrival.
-  // The comment button on the rail shows and hides them, nothing else on the
-  // spot page moves.
-  bool _showComments = false;
+  // The comments, hidden by default so they never cover the photo on arrival,
+  // unless a comment notification brought the player here. The comment button
+  // on the rail shows and hides them, nothing else on the spot page moves.
+  late bool _showComments = widget.showComments;
   // The typing bar is open, the edit screen: the rail and the stickers step
   // aside and the pager stops swiping, so the keyboard cannot end up over the
   // next spot.

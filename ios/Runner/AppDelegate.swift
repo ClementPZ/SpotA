@@ -17,6 +17,12 @@ import UIKit
   // which arrives in the two callbacks below and goes back to Dart as `token`.
   private var pushChannel: FlutterMethodChannel?
 
+  // A tapped server push, where it wants to land (`spota` in the payload, see
+  // supabase/functions/notify). Held here until Dart takes it with `takeOpen`:
+  // on a cold start Dart is not listening yet, so `open` is only a ping, and
+  // the tap is handed over exactly once whichever of the two reads first.
+  private var pendingOpen: [String: Any]?
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let channel = FlutterMethodChannel(
@@ -29,6 +35,9 @@ import UIKit
           UIApplication.shared.registerForRemoteNotifications()
         }
         result(nil)
+      } else if call.method == "takeOpen" {
+        result(self.pendingOpen)
+        self.pendingOpen = nil
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -51,5 +60,26 @@ import UIKit
   ) {
     pushChannel?.invokeMethod("error", arguments: error.localizedDescription)
     super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+
+  // A tap on a notification. A server push carries `spota` and is ours, the
+  // local dare is flutter_local_notifications' and goes to super, which hands
+  // it to the plugin.
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    let info = response.notification.request.content.userInfo
+    guard let spota = info["spota"] as? [String: Any] else {
+      super.userNotificationCenter(
+        center, didReceive: response, withCompletionHandler: completionHandler)
+      return
+    }
+    var open: [String: Any] = ["route": spota["route"] as? String ?? "today"]
+    if let spotId = spota["spot_id"] as? String { open["spot_id"] = spotId }
+    pendingOpen = open
+    pushChannel?.invokeMethod("open", arguments: nil)
+    completionHandler()
   }
 }

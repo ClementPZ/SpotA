@@ -1,3 +1,6 @@
+import 'config.dart';
+import 'l10n/app_localizations.dart';
+import 'prompt_text.dart';
 import 'theme.dart';
 
 // One comment on a spot. A player can leave as many as they like since the
@@ -111,4 +114,83 @@ class MemberSpot {
   SpotDistinction get distinction => isTopSpot
       ? SpotDistinction.topSpot
       : (isFirstSpot ? SpotDistinction.firstSpot : SpotDistinction.none);
+}
+
+// The columns and embeds a spot is read with, by the crew page and by a tap on
+// a notification alike. players! with the FK spelled out: favourites,
+// reactions and comments all add more spots<->players join paths, and without
+// it PostgREST rejects the embed (PGRST201) and the feed comes back empty.
+// Same reason comments carries its own FK-qualified players embed, for the
+// author's name on everyone else's bubble. The three language columns, not
+// text alone: the feed labels each day with its dare, and it has to be the
+// dare the reader is playing in (prompt_text.dart).
+const String kSpotSelect = 'id, player_id, photo_url, selfie_url, location, '
+    'created_at, '
+    'prompts(date, text, text_fr, text_es), '
+    'players!spots_player_id_fkey(display_name), '
+    'reactions(voter_id, emoji, swept), '
+    'comments(id, author_id, text, created_at, '
+    'players!comments_author_id_fkey(display_name))';
+
+// One row read with kSpotSelect, its photos already signed, as a MemberSpot.
+// `uid` tells my reactions apart. The two distinctions are counted across a
+// whole day, so only a caller holding the day can pass them.
+MemberSpot memberSpotFromRow(
+  Map<String, dynamic> r,
+  Map<String, String> signed, {
+  required String? uid,
+  required AppLocalizations l10n,
+  Set<String> firstSpotIds = const {},
+  Set<String> topSpotIds = const {},
+}) {
+  final prompt = (r['prompts'] as Map?)?.cast<String, dynamic>();
+  final created = r['created_at'] as String? ?? '';
+  final reactionCounts = <String, int>{};
+  final myReactions = <String>{};
+  var slayCount = 0;
+  final mySwept = <String>{};
+  for (final row in (r['reactions'] as List? ?? const [])) {
+    final map = row as Map;
+    final emoji = map['emoji'] as String;
+    // A player who made the hidden sweep counts twice, see _sweepReact.
+    final swept = map['swept'] == true;
+    reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + (swept ? 2 : 1);
+    final mine = map['voter_id'] as String == uid;
+    if (mine) {
+      myReactions.add(emoji);
+      if (swept) mySwept.add(emoji);
+    }
+    if (swept && emoji == kReactionEmoji.first) slayCount++;
+  }
+  final comments = MemberComment.listFrom(
+    r['comments'] as List?,
+    fallbackName: l10n.commonAMate,
+  );
+  final id = r['id'] as String;
+  return MemberSpot(
+    slayCount: slayCount,
+    mySwept: mySwept,
+    id: id,
+    playerId: r['player_id'] as String,
+    displayName:
+        (r['players'] as Map?)?['display_name'] as String? ??
+            l10n.commonAMate,
+    spotUrl: signed[r['photo_url'] as String]!,
+    spotPath: r['photo_url'] as String,
+    selfieUrl:
+        r['selfie_url'] == null ? null : signed[r['selfie_url'] as String],
+    selfiePath: r['selfie_url'] as String?,
+    location: r['location'] as String?,
+    // Free spot: no prompt, so it files under the day it was created.
+    promptDate: (prompt?['date'] as String?) ??
+        (created.length >= 10 ? created.substring(0, 10) : ''),
+    // Free spot: no prompt row at all, so there is nothing to translate.
+    promptText: prompt == null ? l10n.commonFreestyle : promptText(prompt),
+    isFree: prompt == null,
+    isFirstSpot: firstSpotIds.contains(id),
+    isTopSpot: topSpotIds.contains(id),
+    reactionCounts: reactionCounts,
+    myReactions: myReactions,
+    comments: comments,
+  );
 }

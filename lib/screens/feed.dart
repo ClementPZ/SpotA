@@ -5,6 +5,7 @@ import '../free_spot.dart';
 import '../invite.dart';
 import '../invite_flow.dart';
 import '../main.dart';
+import '../notification_routes.dart';
 import '../notifications.dart';
 import '../prompt_text.dart';
 import '../rankings.dart';
@@ -95,6 +96,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await widget.celebration;
       if (!mounted) return;
+      // A notification tapped while the app was closed opens over this page.
+      markHomeReady();
       playNewSlays(context);
       _offerHeldInvite();
     });
@@ -247,22 +250,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   // One page of the group's spots, all days mixed and newest first, with
   // signed URLs, favourites and reactions attached.
   Future<List<MemberSpot>> _fetchPage(int offset) async {
-    // players! with the FK spelled out: favourites, reactions and comments
-    // all add more spots<->players join paths, and without it PostgREST
-    // rejects the embed (PGRST201) and the feed comes back empty. Same
-    // reason comments carries its own FK-qualified players embed, for the
-    // author's name on everyone else's bubble.
     final rows = await supabase
         .from('spots')
-        .select('id, player_id, photo_url, selfie_url, location, created_at, '
-            // The three language columns, not text alone: the feed labels each
-            // day with its dare, and it has to be the dare the reader is
-            // playing in (prompt_text.dart).
-            'prompts(date, text, text_fr, text_es), '
-            'players!spots_player_id_fkey(display_name), '
-            'reactions(voter_id, emoji, swept), '
-            'comments(id, author_id, text, created_at, '
-            'players!comments_author_id_fkey(display_name))')
+        .select(kSpotSelect)
         .order('created_at', ascending: false)
         .range(offset, offset + _pageSize - 1);
 
@@ -303,58 +293,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     ];
   }
 
-  MemberSpot _toSpot(Map<String, dynamic> r, Map<String, String> signed) {
-    final prompt = (r['prompts'] as Map?)?.cast<String, dynamic>();
-    final created = r['created_at'] as String? ?? '';
-    final reactionCounts = <String, int>{};
-    final myReactions = <String>{};
-    var slayCount = 0;
-    final mySwept = <String>{};
-    for (final row in (r['reactions'] as List? ?? const [])) {
-      final map = row as Map;
-      final emoji = map['emoji'] as String;
-      // A player who made the hidden sweep counts twice, see _sweepReact.
-      final swept = map['swept'] == true;
-      reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + (swept ? 2 : 1);
-      final mine = map['voter_id'] as String == _uid;
-      if (mine) {
-        myReactions.add(emoji);
-        if (swept) mySwept.add(emoji);
-      }
-      if (swept && emoji == kReactionEmoji.first) slayCount++;
-    }
-    final comments = MemberComment.listFrom(
-      r['comments'] as List?,
-      fallbackName: _l10n.commonAMate,
-    );
-    final id = r['id'] as String;
-    return MemberSpot(
-      slayCount: slayCount,
-      mySwept: mySwept,
-      id: id,
-      playerId: r['player_id'] as String,
-      displayName:
-          (r['players'] as Map?)?['display_name'] as String? ??
-              _l10n.commonAMate,
-      spotUrl: signed[r['photo_url'] as String]!,
-      spotPath: r['photo_url'] as String,
-      selfieUrl:
-          r['selfie_url'] == null ? null : signed[r['selfie_url'] as String],
-      selfiePath: r['selfie_url'] as String?,
-      location: r['location'] as String?,
-      // Free spot: no prompt, so it files under the day it was created.
-      promptDate: (prompt?['date'] as String?) ??
-          (created.length >= 10 ? created.substring(0, 10) : ''),
-      // Free spot: no prompt row at all, so there is nothing to translate.
-      promptText: prompt == null ? _l10n.commonFreestyle : promptText(prompt),
-      isFree: prompt == null,
-      isFirstSpot: _firstSpotIds.contains(id),
-      isTopSpot: _topSpotIds.contains(id),
-      reactionCounts: reactionCounts,
-      myReactions: myReactions,
-      comments: comments,
-    );
-  }
+  MemberSpot _toSpot(Map<String, dynamic> r, Map<String, String> signed) =>
+      memberSpotFromRow(
+        r,
+        signed,
+        uid: _uid,
+        l10n: _l10n,
+        firstSpotIds: _firstSpotIds,
+        topSpotIds: _topSpotIds,
+      );
 
   // Tapping a tile opens the member page on that spot, and the whole loaded
   // list travels with it so a swipe moves to the next one. Matched on id
