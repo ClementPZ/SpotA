@@ -187,10 +187,9 @@ Open technical work, none of it started:
 - **No image cache**, and `cached_network_image` is NOT the drop-in fix it
   looks like: the feed signs a fresh URL per photo per refresh, so a
   URL-keyed cache never hits. Keying on the storage path is real work.
-- **No in-app account deletion, and no leaving a team.** Tolerated in
-  TestFlight, refused at App Store submission for any app that creates
-  accounts. Deletion is by email today and the privacy policy says so. The
-  profile screen is the obvious home for both.
+- **No published terms.** The store-ready gate (section 9) asks for them, the
+  privacy policy is live and a terms page is not. Account deletion and leaving
+  a team (remove a friend) shipped on 11 Oct 2026, section 4.
 - **Notification when a team member posts**: built 19 Oct 2026 (Push v3), on by
   default, one of six profile switches. The `notify` function sends it from a
   database webhook on insert into `spots`, only for an answer to the dare. The
