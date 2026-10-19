@@ -27,10 +27,11 @@ Future<void> shareInvite({
   required String inviteCode,
   String? inviterName,
 }) {
+  // The link alone, Clement's call 19 Oct 2026: the picture under it, drawn by
+  // the page the link opens, already says the invite, so no sentence rides in
+  // the message.
   return SharePlus.instance.share(
-    ShareParams(
-      text: l10n.inviteMessage(inviteLink(inviteCode, inviterName)),
-    ),
+    ShareParams(text: inviteLink(inviteCode, inviterName)),
   );
 }
 

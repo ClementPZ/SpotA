@@ -27,11 +27,15 @@ void main() {
       style = const TextStyle(fontFamily: 'AntonTest');
     }
     await tester.runAsync(() async {
+      // SHARE_CARD_DARE, _KICKER, _TURN and _FOOT replace the sample copy, to
+      // see the card with a real dare or in another language.
+      final env = Platform.environment;
       final file = await renderDareCard(
-        dare: 'Ask someone to show you the last photo they took',
-        kicker: "Today's dare",
-        turn: 'I am in. Your turn.',
-        foot: 'One dare a day. Spot a',
+        dare: env['SHARE_CARD_DARE'] ??
+            'Ask someone to show you the last photo they took',
+        kicker: env['SHARE_CARD_KICKER'] ?? "Today's dare",
+        turn: env['SHARE_CARD_TURN'] ?? 'I am in. Your turn.',
+        foot: env['SHARE_CARD_FOOT'] ?? 'One dare a day. Spot a',
         font: style,
       );
       final bytes = await file.readAsBytes();

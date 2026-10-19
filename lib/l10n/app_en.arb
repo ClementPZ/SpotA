@@ -59,14 +59,6 @@
   "linkedBody": "Your spots and your team are back.",
   "registerSubmit": "Let's go",
   "registerSubmitting": "Saving...",
-  "inviteMessage": "One post a day, keep the doctor away.\nJoin me on Spot a\n{link}",
-  "@inviteMessage": {
-    "placeholders": {
-      "link": {
-        "type": "String"
-      }
-    }
-  },
   "inviteTitle": "*{name}* invited you",
   "@inviteTitle": {
     "placeholders": {
