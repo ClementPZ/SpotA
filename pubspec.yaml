@@ -49,6 +49,7 @@ dependencies:
   app_links: ^7.2.2
   crypto: ^3.0.7
   image_picker: ^1.2.4
+  emoji_picker_flutter: ^4.5.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

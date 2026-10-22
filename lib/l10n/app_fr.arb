@@ -187,6 +187,7 @@
   "memberCommentDeleteTitle": "Supprimer ce commentaire ?",
   "memberCommentDelete": "Supprimer le commentaire",
   "memberCommentPostFailed": "Commentaire raté : {error}",
+  "memberCommentReactFailed": "Réaction ratée : {error}",
   "memberCommentDeleteFailed": "Suppression ratée : {error}",
   "profileHeader": "*Ton* profil",
   "profilePseudoLabel": "Ton pseudo",

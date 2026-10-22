@@ -1,6 +1,7 @@
 // The comment thread. At rest the add bubble ends the thread,
 // a tap opens the typing bar, the close beside it cancels, a tap on one of my
-// own bubbles rewrites it, a long press deletes it after a question.
+// own bubbles rewrites it, a long press opens the reactions panel whose
+// delete asks first. The reactions under a bubble react with a tap.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +39,8 @@ void main() {
             onPost: (_) async {},
             onEdit: (_, _) async => edited++,
             onDelete: (_) async => deleted++,
+            reactions: const {},
+            onReact: (_, _) async {},
           ),
         ),
       ),
@@ -65,8 +68,11 @@ void main() {
     expect(find.text('Add a comment...'), findsOneWidget);
     expect(edited, 0);
 
-    // A long press on my own bubble asks, then deletes.
+    // A long press on my own bubble opens the reactions panel, its delete
+    // asks, then deletes.
     await tester.longPress(find.text('first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Delete this comment?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -76,6 +82,48 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
     expect(deleted, 1);
+  });
+
+  testWidgets('a reaction under a bubble reacts the same, mine comes off',
+      (WidgetTester tester) async {
+    final picks = <String?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: spotTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CommentOverlay(
+            comments: const [
+              MemberComment(
+                id: 'c1',
+                authorId: 'sam',
+                displayName: 'Sam',
+                text: 'nice',
+              ),
+            ],
+            myId: 'me',
+            ownerId: 'sam',
+            busy: false,
+            insets: EdgeInsets.zero,
+            onComposing: (_) {},
+            onPost: (_) async {},
+            onEdit: (_, _) async {},
+            onDelete: (_) async {},
+            reactions: const {
+              'c1': {'lea': '🔥', 'tom': '🔥', 'me': '😂'},
+            },
+            onReact: (_, emoji) async => picks.add(emoji),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('🔥 2', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('😂', findRichText: true));
+    await tester.tap(find.text('🔥 2', findRichText: true));
+    expect(picks, [null, '🔥']);
   });
 }

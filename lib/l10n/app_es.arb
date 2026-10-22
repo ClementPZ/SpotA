@@ -187,6 +187,7 @@
   "memberCommentDeleteTitle": "¿Borrar este comentario?",
   "memberCommentDelete": "Eliminar comentario",
   "memberCommentPostFailed": "Comentario fallido: {error}",
+  "memberCommentReactFailed": "Reacción fallida: {error}",
   "memberCommentDeleteFailed": "Eliminación fallida: {error}",
   "profileHeader": "*Tu* perfil",
   "profilePseudoLabel": "Tu alias",

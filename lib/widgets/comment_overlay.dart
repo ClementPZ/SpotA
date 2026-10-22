@@ -1,3 +1,4 @@
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,7 +18,13 @@ import '../theme.dart';
 // send icon. A tap on it
 // opens the edit screen, the typing bar on a dark band at the bottom edge with
 // the keyboard; a send or a cancel puts the spot page back. A tap on one of my
-// own bubbles rewrites it, a long press deletes it, after a question.
+// own bubbles rewrites it.
+//
+// Reactions on comments since build 24, Clement's call 21 Oct 2026: a long
+// press on any bubble opens a panel with every emoji, one reaction per player
+// per comment, and on my own bubbles the panel also carries the delete that
+// the long press used to be. The reactions sit under the bubble, a tap on
+// one of them reacts the same, a tap on mine takes it off.
 //
 // A real thread since 9 Oct 2026: a player can post as often as they like,
 // so consecutive bubbles from one author are grouped under one name and one
@@ -34,6 +41,8 @@ class CommentOverlay extends StatefulWidget {
     required this.onPost,
     required this.onEdit,
     required this.onDelete,
+    required this.reactions,
+    required this.onReact,
   });
 
   // Oldest first.
@@ -56,6 +65,10 @@ class CommentOverlay extends StatefulWidget {
   final Future<void> Function(String text) onPost;
   final Future<void> Function(MemberComment comment, String text) onEdit;
   final Future<void> Function(MemberComment comment) onDelete;
+  // Comment id to voter to emoji, the live copy the spot page keeps.
+  final Map<String, Map<String, String>> reactions;
+  // An emoji sets my reaction on the comment, null takes it off.
+  final Future<void> Function(MemberComment comment, String? emoji) onReact;
 
   @override
   State<CommentOverlay> createState() => _CommentOverlayState();
@@ -132,6 +145,70 @@ class _CommentOverlayState extends State<CommentOverlay> {
     if (ok == true) await widget.onDelete(c);
   }
 
+  // The long press: every emoji in a panel that rises like a keyboard, and on
+  // my own bubble the delete above it.
+  Future<void> _openReactions(MemberComment c, {required bool mine}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    HapticFeedback.mediumImpact();
+    const delete = '\u0000delete';
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: SpotColors.surfaceDark,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: .min,
+          children: [
+            if (mine)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: SpotColors.pureWhite,
+                ),
+                title: Text(l10n.commonDelete, style: text.bodyMedium),
+                onTap: () => Navigator.of(ctx).pop(delete),
+              ),
+            EmojiPicker(
+              onEmojiSelected: (_, emoji) => Navigator.of(ctx).pop(emoji.emoji),
+              config: Config(
+                height: 300,
+                checkPlatformCompatibility: true,
+                emojiViewConfig: EmojiViewConfig(
+                  backgroundColor: SpotColors.surfaceDark,
+                  columns: 8,
+                  emojiSizeMax: 30,
+                ),
+                categoryViewConfig: const CategoryViewConfig(
+                  backgroundColor: SpotColors.surfaceDark,
+                  indicatorColor: SpotColors.bratLime,
+                  iconColor: SpotColors.textSecondary,
+                  iconColorSelected: SpotColors.bratLime,
+                ),
+                bottomActionBarConfig: const BottomActionBarConfig(
+                  enabled: false,
+                ),
+                skinToneConfig: const SkinToneConfig(
+                  dialogBackgroundColor: SpotColors.pureWhite,
+                  indicatorColor: SpotColors.textSecondary,
+                ),
+                searchViewConfig: const SearchViewConfig(
+                  backgroundColor: SpotColors.surfaceDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    if (picked == delete) {
+      await _askDelete(c);
+      return;
+    }
+    await widget.onReact(c, picked);
+  }
+
   Future<void> _submit() async {
     final text = _controller.text.trim();
     final editing = _editing;
@@ -203,7 +280,12 @@ class _CommentOverlayState extends State<CommentOverlay> {
             editing: _editing,
             // A bubble still waiting for its id cannot be edited yet.
             onEdit: mine && !widget.busy ? _edit : null,
-            onDelete: mine && !widget.busy ? _askDelete : null,
+            onLongPress: widget.busy
+                ? null
+                : (c) => _openReactions(c, mine: mine),
+            myId: widget.myId,
+            reactions: widget.reactions,
+            onReact: widget.busy ? null : widget.onReact,
           ),
         ),
       );
@@ -505,8 +587,11 @@ class _Group extends StatelessWidget {
     required this.isOwner,
     required this.authorTag,
     required this.editing,
+    required this.myId,
+    required this.reactions,
     this.onEdit,
-    this.onDelete,
+    this.onLongPress,
+    this.onReact,
   });
 
   final List<MemberComment> comments;
@@ -514,10 +599,14 @@ class _Group extends StatelessWidget {
   final bool isOwner;
   final String authorTag;
   final MemberComment? editing;
+  final String? myId;
+  final Map<String, Map<String, String>> reactions;
   // Tap one of my own bubbles to rewrite it. Null on everyone else's.
   final ValueChanged<MemberComment>? onEdit;
-  // Long press one of my own bubbles to delete it. Null on everyone else's.
-  final ValueChanged<MemberComment>? onDelete;
+  // Long press any bubble to react, and on my own to delete.
+  final ValueChanged<MemberComment>? onLongPress;
+  // A tap on a reaction under a bubble.
+  final Future<void> Function(MemberComment comment, String? emoji)? onReact;
 
   static const double _maxWidth = 262;
 
@@ -534,11 +623,12 @@ class _Group extends StatelessWidget {
               onTap: comments[i].id == null || onEdit == null
                   ? null
                   : () => onEdit!(comments[i]),
-              onLongPress: comments[i].id == null || onDelete == null
+              onLongPress: comments[i].id == null || onLongPress == null
                   ? null
-                  : () => onDelete!(comments[i]),
+                  : () => onLongPress!(comments[i]),
               child: _bubble(text, comments[i], first: false),
             ),
+            _reactionRow(text, comments[i]),
           ],
         ],
       );
@@ -614,12 +704,78 @@ class _Group extends StatelessWidget {
               ),
               for (var i = 0; i < comments.length; i++) ...[
                 const SizedBox(height: 4),
-                _bubble(text, comments[i], first: i == 0),
+                GestureDetector(
+                  onLongPress: comments[i].id == null || onLongPress == null
+                      ? null
+                      : () => onLongPress!(comments[i]),
+                  child: _bubble(text, comments[i], first: i == 0),
+                ),
+                _reactionRow(text, comments[i]),
               ],
             ],
           ),
         ),
       ],
+    );
+  }
+
+  // The reactions under a bubble, one chip per emoji with its count, mine
+  // ringed in lime. A tap on mine takes it off, a tap on another sets mine
+  // to the same. Nothing when the comment has none.
+  Widget _reactionRow(TextTheme text, MemberComment c) {
+    final id = c.id;
+    final byVoter = id == null ? null : reactions[id];
+    if (byVoter == null || byVoter.isEmpty) return const SizedBox.shrink();
+    final counts = <String, int>{};
+    for (final e in byVoter.values) {
+      counts[e] = (counts[e] ?? 0) + 1;
+    }
+    final myEmoji = myId == null ? null : byVoter[myId];
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final e in counts.entries)
+            GestureDetector(
+              onTap: onReact == null
+                  ? null
+                  : () => onReact!(c, e.key == myEmoji ? null : e.key),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: SpotColors.stickerBlack,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: e.key == myEmoji
+                        ? SpotColors.bratLime
+                        : SpotColors.pureWhite,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    text: e.key,
+                    style: const TextStyle(fontSize: 13),
+                    children: [
+                      if (e.value > 1)
+                        TextSpan(
+                          text: ' ${e.value}',
+                          style: text.labelLarge?.copyWith(
+                            fontSize: 11,
+                            color: e.key == myEmoji
+                                ? SpotColors.bratLime
+                                : SpotColors.pureWhite,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

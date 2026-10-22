@@ -268,6 +268,13 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // shows beside the dots. Closed by default, a photo first.
   bool _expanded = false;
   late final List<MemberComment> _comments = [...widget.member.comments];
+  // Reactions on the comments, comment id to voter to emoji, one each. Read
+  // with the spot, then kept live here: my picks at once, the team's off the
+  // wire.
+  late final Map<String, Map<String, String>> _commentReactions = {
+    for (final c in widget.member.comments)
+      if (c.id != null) c.id!: {...c.reactions},
+  };
 
   void _toggleComments() => setState(() => _showComments = !_showComments);
 
@@ -320,6 +327,30 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
           table: 'comments',
           callback: (payload) => _heardDelete(payload.oldRecord['id']),
         )
+        // Reactions on comments carry no spot, so the whole crew's arrive and
+        // only those on a comment of this thread are kept. A delete carries
+        // the key, the comment and the voter.
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'comment_reactions',
+          callback: (payload) => _heardCommentReaction(payload.newRecord),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'comment_reactions',
+          callback: (payload) => _heardCommentReaction(payload.newRecord),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.delete,
+          schema: 'public',
+          table: 'comment_reactions',
+          callback: (payload) => _heardCommentReaction(
+            payload.oldRecord,
+            removed: true,
+          ),
+        )
         .subscribe();
   }
 
@@ -370,6 +401,26 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         text: row['text'] as String? ?? old.text,
         createdAt: old.createdAt,
       );
+    });
+  }
+
+  void _heardCommentReaction(
+    Map<String, dynamic> row, {
+    bool removed = false,
+  }) {
+    final commentId = row['comment_id'] as String?;
+    final voter = row['voter_id'] as String?;
+    if (commentId == null || voter == null) return;
+    if (voter == supabase.auth.currentUser?.id) return;
+    if (!_comments.any((c) => c.id == commentId)) return;
+    final emoji = row['emoji'] as String?;
+    setState(() {
+      final map = _commentReactions.putIfAbsent(commentId, () => {});
+      if (removed || emoji == null) {
+        map.remove(voter);
+      } else {
+        map[voter] = emoji;
+      }
     });
   }
 
@@ -599,6 +650,49 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         if (now >= 0) _comments[now] = comment;
       });
       _snack(_l10n.memberCommentPostFailed('$e'));
+    }
+  }
+
+  // My reaction on a comment: an emoji sets it, replacing the one before,
+  // null takes it off. Shown at once, put back if the write fails.
+  Future<void> _reactToComment(MemberComment comment, String? emoji) async {
+    final id = comment.id;
+    final uid = supabase.auth.currentUser?.id;
+    if (id == null || uid == null) return;
+    final map = _commentReactions.putIfAbsent(id, () => {});
+    final before = map[uid];
+    if (before == emoji) return;
+    setState(() {
+      if (emoji == null) {
+        map.remove(uid);
+      } else {
+        map[uid] = emoji;
+      }
+    });
+    HapticFeedback.lightImpact();
+    try {
+      if (emoji == null) {
+        await supabase
+            .from('comment_reactions')
+            .delete()
+            .eq('comment_id', id)
+            .eq('voter_id', uid);
+      } else {
+        await supabase.from('comment_reactions').upsert(
+          {'comment_id': id, 'voter_id': uid, 'emoji': emoji},
+          onConflict: 'comment_id,voter_id',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (before == null) {
+          map.remove(uid);
+        } else {
+          map[uid] = before;
+        }
+      });
+      _snack(_l10n.memberCommentReactFailed('$e'));
     }
   }
 
@@ -1387,6 +1481,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
       onPost: _postComment,
       onEdit: _editComment,
       onDelete: _deleteComment,
+      reactions: _commentReactions,
+      onReact: _reactToComment,
     );
   }
 

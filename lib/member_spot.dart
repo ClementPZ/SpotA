@@ -14,6 +14,7 @@ class MemberComment {
     required this.displayName,
     required this.text,
     this.createdAt,
+    this.reactions = const {},
   });
 
   // One row of the comments embed, as the crew page and the Favourites
@@ -27,6 +28,10 @@ class MemberComment {
           (row['players'] as Map?)?['display_name'] as String? ?? fallbackName,
       text: row['text'] as String,
       createdAt: created == null ? null : DateTime.tryParse(created)?.toLocal(),
+      reactions: {
+        for (final r in (row['comment_reactions'] as List? ?? const []))
+          (r as Map)['voter_id'] as String: r['emoji'] as String,
+      },
     );
   }
 
@@ -55,6 +60,9 @@ class MemberComment {
   final String text;
   // Local time, null when the row carried none.
   final DateTime? createdAt;
+  // Who reacted to this comment and with which emoji, one each, as the spot
+  // was read. The spot page keeps the live copy, see _commentReactions.
+  final Map<String, String> reactions;
 }
 
 // One crew spot: signed photos from the private bucket, plus what the feed
@@ -136,7 +144,8 @@ const String kSpotSelect = 'id, player_id, photo_url, selfie_url, location, '
     'reactions(voter_id, emoji, swept, '
     'players!reactions_voter_id_fkey(display_name)), '
     'comments(id, author_id, text, created_at, '
-    'players!comments_author_id_fkey(display_name))';
+    'players!comments_author_id_fkey(display_name), '
+    'comment_reactions(voter_id, emoji))';
 
 // One row read with kSpotSelect, its photos already signed, as a MemberSpot.
 // `uid` tells my reactions apart. The two distinctions are counted across a

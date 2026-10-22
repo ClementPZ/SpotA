@@ -528,6 +528,14 @@
       }
     }
   },
+  "memberCommentReactFailed": "Reaction failed: {error}",
+  "@memberCommentReactFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "memberCommentDeleteFailed": "Delete failed: {error}",
   "@memberCommentDeleteFailed": {
     "placeholders": {
