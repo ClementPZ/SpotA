@@ -60,6 +60,10 @@ class MemberSpotScreen extends StatefulWidget {
 // What the pager holds. A day card opens every group of spots sharing a
 // promptDate, so scrolling into a day announces its dare before showing
 // anybody's answer to it.
+// Bumped when a spot page closes after a reaction, a comment, a reaction on a
+// comment or a deletion. The crew page listens and reloads.
+final ValueNotifier<int> spotsChanged = ValueNotifier(0);
+
 sealed class _Page {
   const _Page();
 }
@@ -131,6 +135,11 @@ class _MemberSpotScreenState extends State<MemberSpotScreen> {
 
   @override
   void dispose() {
+    // However the page went, the close button, the iOS back swipe or a
+    // notification replacing the stack: a change made here tells the crew
+    // page to read again. The pop result alone missed the swipe, and the
+    // crew page reopened spots from its old copy (build 24 feedback).
+    if (_changed) spotsChanged.value++;
     _pages.dispose();
     _locked.dispose();
     super.dispose();
@@ -217,7 +226,15 @@ class _MemberSpotView extends StatefulWidget {
   State<_MemberSpotView> createState() => _MemberSpotViewState();
 }
 
-class _MemberSpotViewState extends State<_MemberSpotView> {
+// Kept alive across the pager, build 26: a PageView drops the pages it leaves,
+// and a spot swiped back to was rebuilt from the copy it opened with, so the
+// reactions, comments and comment reactions made a moment before were gone
+// from the screen while the base held them (build 24 feedback, 22 Oct 2026).
+class _MemberSpotViewState extends State<_MemberSpotView>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   // The rail is one right-aligned column, bottom right. Comments and react
   // are 15% bigger than the other buttons, 60 against 52. Every row is padded
   // so its icon sits on the centre line of the widest, otherwise right edges
@@ -956,6 +973,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final m = widget.member;
     // The large photo and the thumbnail, swappable.
     final bigUrl = _showSelfie ? m.selfieUrl! : m.spotUrl;

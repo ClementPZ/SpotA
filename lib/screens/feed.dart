@@ -92,6 +92,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     // Back from the background, the page reads again: the top spot and the
     // counts were only as fresh as the last pull (build 23 feedback).
     appResumed.addListener(_refresh);
+    // A spot page closed after a change, however it closed, see member.dart.
+    spotsChanged.addListener(_refresh);
     _refresh();
     crewWokenToday().then((v) {
       if (mounted && v) setState(() => _crewWoken = true);
@@ -135,6 +137,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   void dispose() {
     notificationsOn.removeListener(_onNotificationsChanged);
     appResumed.removeListener(_refresh);
+    spotsChanged.removeListener(_refresh);
     _scroll.dispose();
     super.dispose();
   }
@@ -325,7 +328,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   Future<void> _openMember(MemberSpot spot) async {
     final index = _spots.indexWhere((s) => s.id == spot.id);
     if (index < 0) return;
-    final changed = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MemberSpotScreen(
           spots: _spots,
@@ -336,7 +339,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         ),
       ),
     );
-    if (changed == true) await _refresh();
+    // The reload after a change rides spotsChanged, which also hears a back
+    // swipe, the pop result did not.
     _scrollToLastViewed();
   }
 
