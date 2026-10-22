@@ -105,6 +105,16 @@ void markHomeReady() {
   }
 }
 
+// A bare Spot a link (the "wake up your team" card) opened while the app is
+// already running: back to the day, the dare for a player who has not posted,
+// the team page for one who has. On a cold start the splash lands there by
+// itself, so nothing is queued before a home exists.
+void openTodayFromLink() {
+  if (!_homeReady) return;
+  _pending = const NotificationTap(route: 'today');
+  _drain();
+}
+
 // The spot is posted: the tap held back by the gate opens now. Called by the
 // crew page once the celebration is gone.
 Future<void> openHeldNotification() async {

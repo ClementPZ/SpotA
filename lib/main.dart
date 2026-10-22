@@ -12,6 +12,7 @@ import 'invite_flow.dart';
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
 import 'notification_ask.dart';
+import 'notification_routes.dart';
 import 'notifications.dart';
 import 'pending_invite.dart';
 import 'push.dart';
@@ -67,7 +68,11 @@ Future<void> _listenForInviteLinks() async {
     if (uri == null) return;
     final isJoin = uri.pathSegments.contains('join') || uri.host == 'join';
     final code = isJoin ? inviteCodeFrom(uri.toString()) : null;
-    if (code == null) return;
+    if (code == null) {
+      // Not an invite: the bare Spot a link of the dare card lands on the day.
+      if (!isJoin && supabase.auth.currentUser != null) openTodayFromLink();
+      return;
+    }
     await savePendingInvite(code);
     // Only a player who already has a row can be shown the sheet now, anyone
     // else meets it after the name step, on Today.

@@ -638,7 +638,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     1,
                     1,
                   ),
-                  link: shareLinkFor(_inviteCode, _displayName),
+                  // The dare, not the invite, Clement's call 22 Oct 2026:
+                  // the team is already here, the link opens the app on
+                  // today's dare.
+                  link: kShareLink,
                 );
               },
             ),

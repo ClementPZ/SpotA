@@ -44,10 +44,11 @@ String inviteLink(String inviteCode, String? inviterName) {
   return '$kInviteLinkBase/from/${Uri.encodeComponent(name)}/$inviteCode';
 }
 
-// The link under every shared picture, the dare card and the spot card: the
-// player's own invite, so whoever taps it lands on the join page that names
-// them and becomes their friend, Clement's call 21 Oct 2026. The bare page
-// link is the fallback when the code could not be read.
+// The link under a shared spot card: the player's own invite, so whoever
+// taps it lands on the join page that names them and becomes their friend,
+// Clement's call 21 Oct 2026. The bare page link is the fallback when the code
+// could not be read. The dare card ("wake up your team") keeps the bare link,
+// it speaks to the team already there and opens the app on the dare.
 String shareLinkFor(String? inviteCode, String? inviterName) =>
     inviteCode == null || inviteCode.isEmpty
         ? kShareLink
