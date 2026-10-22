@@ -721,12 +721,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(_l10n.captureLocationDialogTitle),
+        // The shared field style, white text on the dark field. Left to the
+        // default, the typed text took the theme's dark ink and vanished on
+        // the dark dialog (build 23 feedback, 21 Oct 2026).
         content: TextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            hintText: _l10n.captureLocationHint,
+          style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+          decoration: spotInputDecoration(
+            ctx,
+            hint: _l10n.captureLocationHint,
           ),
         ),
         actions: [
