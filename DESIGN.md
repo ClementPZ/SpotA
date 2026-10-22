@@ -101,7 +101,11 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
 - **The page is rearranged**, Clement's call of 9 Oct night, **reversing** the
   first Mix 3 layout. Top left, the owner's name on its sticker, with the
   TOP SPOT and 1ST SPOT stickers under it. Top right, the reactions pill, only
-  once somebody has reacted. Bottom left, the last two comments, then the other
+  once somebody has reacted; a tap grows it downwards into the list of who
+  reacted with what, me first, scrollable, a second tap folds it (build 24).
+  A long press on any comment bubble opens the emoji panel, on my own it also
+  carries the delete; the reactions sit under the bubble as small black chips,
+  mine ringed in lime. Bottom left, the last two comments, then the other
   photo as a tilted thumbnail with its lime swap badge. **Bottom right, one
   column, bottom to top: close, the thread, react, More** (three dots). The
   close is a rail disc like the others, no longer a button top right. **More is

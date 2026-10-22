@@ -111,8 +111,10 @@ preference. That last one is what favourites are for.
   is 2**: 10 testers at half participation leave 4 possible voters, so 2 is
   reachable without being automatic.
 - **`1ST SPOT`**: first in the community to spot a given prompt.
-- **`TOP SPOT`**: most upvoted on a prompt. One upvote per player per prompt,
-  and casting it elsewhere moves it rather than adding a second.
+- **`TOP SPOT`**: most reactions on a prompt, a slay counting two, the number
+  the reactions pill shows. Comments and reactions on comments do not count.
+  Clement's call 21 Oct 2026, it counted distinct people before, and the
+  upvote before that (reactions replaced it on 10 Sep).
 - A spot can earn both badges but wears a single frame, `TOP SPOT` winning.
 - **Favourite**: a private bookmark, invisible to everyone else.
 - **Free spot**: a capture outside today's prompt. Excluded from every
@@ -204,7 +206,9 @@ Sponsored prompts, a local feed, levels and progressive difficulty, a global
 community, matching, full public-feed moderation.
 
 Reactions shipped 10 Sep 2026, HANDOFF.md. Comments moved to V2 planning
-16 Sep 2026, V2.md.
+16 Sep 2026, V2.md. Reactions on comments come with build 24, Clement's call
+21 Oct 2026: any emoji from a panel, one per player per comment, no push, and
+they count for nothing else.
 
 **Notifications, what is in**, all behind the OS permission and the profile
 switches. The dare of the day is a LOCAL notification at 11:55, armed on the
@@ -213,9 +217,14 @@ sent by one Edge Function, `notify` (APNs): the 19:00 reminder to a player who
 has not posted, a slay on my spot (always on), a team member's answer to the
 dare, a comment and a reaction, on my post or on a friend's. "Today's dare is in"
 is one switch for the 11:55 and the 19:00. Reactions are held to one push an
-hour per spot, nothing else is capped. A tap opens the post, the comments
-shown for a comment, and a spot of today stays locked behind the dare for a
-player who has not posted. Decided over 15 Aug to 19 Oct 2026, it replaces the
+hour per spot, nothing else is capped. A tap opens the post inside its day,
+the team's other answers one swipe away, the comments shown for a comment.
+From build 24, a player who has not posted today sees nothing through a tap,
+yesterday's spots included: the tap opens the dare, a white line under its
+button names what is waiting (who did what on whose spot), and posting opens
+it, Clement's call 21 Oct 2026. The seven dare notifications are armed again
+each time the app comes back to the foreground, a dare changed in the base
+used to keep its old text on a phone left in the background. Decided over 15 Aug to 19 Oct 2026, it replaces the
 earlier line "remote push stays out", which was a cost argument that the
 test outgrew.
 
