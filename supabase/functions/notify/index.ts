@@ -21,9 +21,9 @@
 //
 // Nothing here says WHAT is on a photo, nobody sees a spot before posting
 // their own. Every push carries `spota: {route, spot_id}` so a tap opens the
-// right screen (lib/notification_routes.dart), and the app keeps the gate:
-// a spot of today stays locked behind the dare for a player who has not
-// posted.
+// right screen (lib/notification_routes.dart), plus `kind`, `actor` and
+// `emoji` since build 24, and the app keeps the gate: from build 24 every
+// spot stays locked behind the dare for a player who has not posted today.
 //
 // "Of my crew" means a spot of a friend, told only to a player who is a friend
 // of both the spot's owner and the one who acted: the app would not even show
@@ -146,6 +146,10 @@ async function push(
   copy: (t: Token) => Copy,
   route: Route,
   spotId: string | null = null,
+  // Who did it and with what, for the line the app shows under the dare when
+  // it holds a tap back until the player posts (build 24). Older builds
+  // ignore them.
+  extra: { actor?: string; emoji?: string } = {},
 ): Promise<number> {
   let sent = 0;
   const dead: string[] = [];
@@ -153,7 +157,7 @@ async function push(
     const c = copy(t);
     const outcome = await send(t.token, {
       aps: { alert: { title: c.title, body: c.body }, sound: "default" },
-      spota: { route, spot_id: spotId },
+      spota: { route, spot_id: spotId, kind, ...extra },
     });
     if (outcome === "sent") sent++;
     if (outcome === "dead") dead.push(t.token);
@@ -331,7 +335,9 @@ async function onSpot(record: Record<string, unknown>): Promise<Response> {
   for (const id of ids) {
     const phones = tokens.get(id);
     if (!phones) continue;
-    sent += await push(phones, "post", (t) => COPY.post[lang(t.locale)](name), "spot", spotId);
+    sent += await push(phones, "post", (t) => COPY.post[lang(t.locale)](name), "spot", spotId, {
+      actor: name,
+    });
   }
   return json({ sent, why: lastWhy });
 }
@@ -364,6 +370,7 @@ async function onComment(spotId: string, actorId: string): Promise<Response> {
           : COPY.commentAny[lang(t.locale)](actor, owner),
       "comments",
       spotId,
+      { actor },
     );
   }
   return json({ sent, why: lastWhy });
@@ -399,7 +406,9 @@ async function onReaction(
   if (ownerReachable) {
     const phones = (await tokensOf([ownerId])).get(ownerId);
     if (phones && slayNow) {
-      sent += await push(phones, "slay", (t) => COPY.slay[lang(t.locale)](actor), "spot", spotId);
+      sent += await push(phones, "slay", (t) => COPY.slay[lang(t.locale)](actor), "spot", spotId, {
+        actor,
+      });
     } else if (
       phones && type === "INSERT" && prefs.get(ownerId)!.reaction_mine &&
       !(await reactionHeld(ownerId, spotId))
@@ -410,6 +419,7 @@ async function onReaction(
         (t) => COPY.reaction[lang(t.locale)](actor, emoji),
         "spot",
         spotId,
+        { actor, emoji },
       );
     }
   }
@@ -424,6 +434,7 @@ async function onReaction(
       (t) => COPY.reactionAny[lang(t.locale)](actor, emoji, owner),
       "spot",
       spotId,
+      { actor, emoji },
     );
   }
   return json({ sent, why: lastWhy });
