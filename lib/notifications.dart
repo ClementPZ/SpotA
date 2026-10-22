@@ -97,7 +97,7 @@ Future<void> initNotifications() async {
       ),
       // The only local notification is the dare, a tap lands on the day.
       onDidReceiveNotificationResponse: (_) =>
-          openFromNotification('today', null),
+          openFromNotification(const NotificationTap(route: 'today')),
     );
     _ready = true;
   } catch (e) {

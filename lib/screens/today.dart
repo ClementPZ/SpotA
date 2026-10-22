@@ -517,6 +517,28 @@ class _TodayScreenState extends State<TodayScreen> {
               SpotButton(label: l10n.todaySeeCrew, onPressed: _openFeed)
             else
               SpotButton(label: l10n.todayGoSpotIt, onPressed: _spotIt),
+            // A notification tapped before posting: the gate held it back,
+            // and this says what posting will show, Clement's call 21 Oct
+            // 2026. White, at the bottom of the page, under the button.
+            if (!_spotted)
+              ValueListenableBuilder<HeldNotification?>(
+                valueListenable: heldNotification,
+                builder: (context, held, _) => held == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            held.line(l10n),
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium?.copyWith(
+                              color: SpotColors.pureWhite,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
             // For a player who is not in the right place for the dare but
             // wants to post anyway. Same allowance and same recharge as on
             // the crew page, free_spot.dart. It does not answer the dare, so

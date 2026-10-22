@@ -241,6 +241,40 @@
   },
   "todayGoSpotIt": "Go spot it",
   "todaySeeCrew": "See your team",
+  "todayHeldPost": "Post your spot to see {owner}'s spot",
+  "@todayHeldPost": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"owner": {"type": "String"}}
+  },
+  "todayHeldMine": "Post your spot to see what's new on your spot",
+  "@todayHeldMine": {
+    "description": "Line under the dare when a notification tapped before posting was held back"
+  },
+  "todayHeldCommentMine": "Post your spot to see {actor}'s comment on your spot",
+  "@todayHeldCommentMine": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"actor": {"type": "String"}}
+  },
+  "todayHeldCommentAny": "Post your spot to see {actor}'s comment on {owner}'s spot",
+  "@todayHeldCommentAny": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"actor": {"type": "String"}, "owner": {"type": "String"}}
+  },
+  "todayHeldReactionMine": "Post your spot to see {actor}'s {emoji} on your spot",
+  "@todayHeldReactionMine": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"actor": {"type": "String"}, "emoji": {"type": "String"}}
+  },
+  "todayHeldReactionAny": "Post your spot to see {actor}'s {emoji} on {owner}'s spot",
+  "@todayHeldReactionAny": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"actor": {"type": "String"}, "emoji": {"type": "String"}, "owner": {"type": "String"}}
+  },
+  "todayHeldSlay": "Post your spot to see {actor}'s slay on your spot",
+  "@todayHeldSlay": {
+    "description": "Line under the dare when a notification tapped before posting was held back",
+    "placeholders": {"actor": {"type": "String"}}
+  },
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
   "captureCameraFailed": "The camera could not start.\nTry again.",

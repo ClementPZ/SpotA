@@ -108,6 +108,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       if (!mounted) return;
       // A notification tapped while the app was closed opens over this page.
       markHomeReady();
+      // A tap the gate held back before the spot was posted opens now, over
+      // this page, and the rest waits until the player comes back to it.
+      if (heldNotification.value != null) {
+        await openHeldNotification();
+        if (!mounted) return;
+      }
       playNewSlays(context);
       await _offerHeldInvite();
       if (mounted) await offerNotificationsWeekly(context);

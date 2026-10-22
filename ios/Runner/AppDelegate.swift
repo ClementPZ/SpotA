@@ -94,7 +94,11 @@ import UIKit
       return
     }
     var open: [String: Any] = ["route": spota["route"] as? String ?? "today"]
-    if let spotId = spota["spot_id"] as? String { open["spot_id"] = spotId }
+    // What happened and who did it ride along since build 24, for the line
+    // the dare shows when the gate holds the tap back.
+    for key in ["spot_id", "kind", "actor", "emoji"] {
+      if let value = spota[key] as? String { open[key] = value }
+    }
     pendingOpen = open
     pushChannel?.invokeMethod("open", arguments: nil)
     completionHandler()

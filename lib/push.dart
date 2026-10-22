@@ -51,8 +51,13 @@ Future<void> _takeOpen() async {
     final open = await _channel.invokeMethod<Map>('takeOpen');
     if (open == null) return;
     openFromNotification(
-      open['route'] as String? ?? 'today',
-      open['spot_id'] as String?,
+      NotificationTap(
+        route: open['route'] as String? ?? 'today',
+        spotId: open['spot_id'] as String?,
+        kind: open['kind'] as String?,
+        actor: open['actor'] as String?,
+        emoji: open['emoji'] as String?,
+      ),
     );
   } catch (e) {
     debugPrint('[push] reading the tapped push failed: $e');
