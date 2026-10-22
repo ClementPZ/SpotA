@@ -79,6 +79,7 @@ class MemberSpot {
     this.mySwept = const {},
     this.reactionCounts = const {},
     this.myReactions = const {},
+    this.reactors = const [],
     this.comments = const [],
   });
 
@@ -106,6 +107,10 @@ class MemberSpot {
   final Map<String, int> reactionCounts;
   // Which emoji I personally dropped here, a player can drop more than one.
   final Set<String> myReactions;
+  // Who reacted and with what, me excluded, for the list the reactions pill
+  // opens, Clement's call 21 Oct 2026. My own row is drawn from myReactions,
+  // which moves as I react.
+  final List<SpotReactor> reactors;
   // The crew's thread on this spot, oldest first.
   final List<MemberComment> comments;
 
@@ -128,7 +133,8 @@ const String kSpotSelect = 'id, player_id, photo_url, selfie_url, location, '
     'created_at, '
     'prompts(date, text, text_fr, text_es), '
     'players!spots_player_id_fkey(display_name), '
-    'reactions(voter_id, emoji, swept), '
+    'reactions(voter_id, emoji, swept, '
+    'players!reactions_voter_id_fkey(display_name)), '
     'comments(id, author_id, text, created_at, '
     'players!comments_author_id_fkey(display_name))';
 
@@ -149,9 +155,18 @@ MemberSpot memberSpotFromRow(
   final myReactions = <String>{};
   var slayCount = 0;
   final mySwept = <String>{};
+  final reactorNames = <String, String>{};
+  final reactorEmoji = <String, Set<String>>{};
   for (final row in (r['reactions'] as List? ?? const [])) {
     final map = row as Map;
     final emoji = map['emoji'] as String;
+    final voter = map['voter_id'] as String;
+    if (voter != uid) {
+      reactorNames[voter] =
+          (map['players'] as Map?)?['display_name'] as String? ??
+              l10n.commonAMate;
+      reactorEmoji.putIfAbsent(voter, () => {}).add(emoji);
+    }
     // A player who made the hidden sweep counts twice, see _sweepReact.
     final swept = map['swept'] == true;
     reactionCounts[emoji] = (reactionCounts[emoji] ?? 0) + (swept ? 2 : 1);
@@ -191,6 +206,25 @@ MemberSpot memberSpotFromRow(
     isTopSpot: topSpotIds.contains(id),
     reactionCounts: reactionCounts,
     myReactions: myReactions,
+    reactors: [
+      for (final e in reactorNames.entries)
+        SpotReactor(
+          name: e.value,
+          emoji: [
+            for (final emoji in kReactionEmoji)
+              if (reactorEmoji[e.key]!.contains(emoji)) emoji,
+          ],
+        ),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
     comments: comments,
   );
+}
+
+// One line of the reactors list: a player and the emoji they dropped, in the
+// order of the reaction menu.
+class SpotReactor {
+  const SpotReactor({required this.name, required this.emoji});
+
+  final String name;
+  final List<String> emoji;
 }

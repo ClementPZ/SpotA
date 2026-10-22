@@ -408,6 +408,10 @@
   "@memberActionReact": {
     "description": "Semantic label for the trigger that bursts open the reaction arc on the spot page rail. Never read aloud as a visible label, the button carries no text of its own."
   },
+  "memberReactorsYou": "You",
+  "@memberReactorsYou": {
+    "description": "My own line in the list of who reacted to a spot"
+  },
   "memberActionReactFire": "Slay slay slay",
   "@memberActionReactFire": {
     "description": "Rail action label for the fire emoji reaction, not a literal translation of the English"

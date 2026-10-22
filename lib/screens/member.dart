@@ -256,6 +256,8 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   // unless a comment notification brought the player here. The comment button
   // on the rail shows and hides them, nothing else on the spot page moves.
   late bool _showComments = widget.showComments;
+  // The reactions pill grown into the list of who reacted.
+  bool _reactorsOpen = false;
   // The typing bar is open, the edit screen: the rail and the stickers step
   // aside and the pager stops swiping, so the keyboard cannot end up over the
   // next spot.
@@ -1102,23 +1104,15 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
   }
 
   // The crew total per emoji, on one black pill. A count turns lime when I
-  // am one of the people in it.
+  // am one of the people in it. A tap grows the pill downwards into the list
+  // of who reacted with what, scrollable when long, Clement's call 21 Oct
+  // 2026. A second tap folds it back.
   Widget _reactionBar() {
     final text = Theme.of(context).textTheme;
-    return FittedBox(
+    final counts = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerRight,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: SpotColors.stickerBlack,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: SpotColors.pureWhite,
-            width: SpotSizes.stickerBorder,
-          ),
-        ),
-        child: Row(
+      child: Row(
           mainAxisSize: .min,
           children: [
             for (final emoji in kReactionEmoji)
@@ -1143,6 +1137,80 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
                   ),
                 ),
           ],
+        ),
+    );
+    // Me first, from the reactions as they stand now, then the team.
+    final rows = [
+      if (_myReactions.isNotEmpty)
+        SpotReactor(
+          name: _l10n.memberReactorsYou,
+          emoji: [
+            for (final emoji in kReactionEmoji)
+              if (_myReactions.contains(emoji)) emoji,
+          ],
+        ),
+      ...widget.member.reactors,
+    ];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _reactorsOpen = !_reactorsOpen),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: SpotColors.stickerBlack,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: SpotColors.pureWhite,
+            width: SpotSizes.stickerBorder,
+          ),
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: Alignment.topRight,
+          child: !_reactorsOpen || rows.isEmpty
+              ? counts
+              : Column(
+                  mainAxisSize: .min,
+                  crossAxisAlignment: .end,
+                  children: [
+                    counts,
+                    const SizedBox(height: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (final r in rows)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      r.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.labelLarge?.copyWith(
+                                        fontSize: 13,
+                                        color: SpotColors.pureWhite,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    r.emoji.join(' '),
+                                    style: const TextStyle(fontSize: 15),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
