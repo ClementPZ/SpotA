@@ -422,6 +422,7 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         map[voter] = emoji;
       }
     });
+    widget.onChanged();
   }
 
   void _heardDelete(Object? id) {
@@ -669,6 +670,9 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
         map[uid] = emoji;
       }
     });
+    // The crew page reloads on the way back, like after a comment. Without it
+    // the spot reopened from its old copy, reaction gone (build 24 feedback).
+    widget.onChanged();
     HapticFeedback.lightImpact();
     try {
       if (emoji == null) {
