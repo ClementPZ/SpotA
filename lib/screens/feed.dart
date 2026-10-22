@@ -89,6 +89,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     super.initState();
     _scroll.addListener(_onScroll);
     notificationsOn.addListener(_onNotificationsChanged);
+    // Back from the background, the page reads again: the top spot and the
+    // counts were only as fresh as the last pull (build 23 feedback).
+    appResumed.addListener(_refresh);
     _refresh();
     crewWokenToday().then((v) {
       if (mounted && v) setState(() => _crewWoken = true);
@@ -125,6 +128,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   @override
   void dispose() {
     notificationsOn.removeListener(_onNotificationsChanged);
+    appResumed.removeListener(_refresh);
     _scroll.dispose();
     super.dispose();
   }

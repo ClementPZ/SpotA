@@ -19,6 +19,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'l10n/app_localizations.dart';
 import 'locale.dart';
+import 'main.dart';
 import 'notification_ask.dart';
 import 'notification_prefs.dart';
 import 'notification_routes.dart';
@@ -218,6 +219,46 @@ Future<void> cancelDareReminders() async {
 Future<void> rearmReminders() async {
   if (_cachedPrompts.isEmpty || !await notificationsEnabled()) return;
   await _scheduleWeek();
+}
+
+// The week read again from the base, each time the app comes back to the
+// foreground. Today arms only on its own load, and a phone left in the
+// background for days kept a dare that had been changed since: on 20 Oct 2026
+// the notification said "3 objects" while the app said "index finger". Quiet
+// on any failure, the week already armed stays.
+Future<void> rearmFromBase() async {
+  if (kIsWeb) return;
+  final uid = supabase.auth.currentUser?.id;
+  if (uid == null || !await notificationsEnabled()) return;
+  try {
+    final rows = await supabase
+        .from('prompts')
+        .select()
+        .gte('date', todayKey())
+        .lte(
+          'date',
+          dateKey(
+            DateTime.now().add(const Duration(days: kScheduledDays - 1)),
+          ),
+        )
+        .order('date', ascending: true);
+    final week = List<Map<String, dynamic>>.from(rows);
+    var spotted = false;
+    if (week.isNotEmpty && week.first['date'] == todayKey()) {
+      final mine = await supabase
+          .from('spots')
+          .select('id')
+          .eq('player_id', uid)
+          .eq('prompt_id', week.first['id'] as String)
+          .limit(1);
+      spotted = mine.isNotEmpty;
+    }
+    _cachedPrompts = week;
+    _cachedSpottedToday = spotted;
+    await _scheduleWeek();
+  } catch (e) {
+    debugPrint('[notifications] re-arming from the base failed: $e');
+  }
 }
 
 // Stage 2, called on every Today load with the week it just read. Keeps the

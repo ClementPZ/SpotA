@@ -191,9 +191,16 @@ class _ResumeWatcher with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(refreshNotificationState());
+      // The dares may have changed while the app slept, see rearmFromBase.
+      unawaited(rearmFromBase());
+      appResumed.value++;
     }
   }
 }
+
+// Bumped each time the app comes back to the foreground. The crew page listens
+// and reloads, its badges and counts were only as fresh as the last pull.
+final ValueNotifier<int> appResumed = ValueNotifier(0);
 
 // Once at launch, after the binding exists.
 void startNotificationWatcher() {
