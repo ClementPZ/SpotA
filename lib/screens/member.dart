@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
 import '../crew.dart';
+import '../invite.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart';
 import '../member_spot.dart';
@@ -773,10 +774,23 @@ class _MemberSpotViewState extends State<_MemberSpotView> {
             ),
         ],
       );
+      // My own invite under my own spot, see shareLinkFor. A failed read
+      // falls back to the bare page, the share itself must not fail on it.
+      String? code;
+      try {
+        final me = await supabase
+            .from('players')
+            .select('invite_code')
+            .eq('id', m.playerId)
+            .single();
+        code = me['invite_code'] as String?;
+      } catch (e) {
+        debugPrint('[member] invite code read failed: $e');
+      }
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path)],
-          text: kShareLink,
+          text: shareLinkFor(code, m.displayName),
           // Required on iPad, ignored on iPhone.
           sharePositionOrigin: Rect.fromLTWH(size.width / 2, size.height / 2, 1, 1),
         ),

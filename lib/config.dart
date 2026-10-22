@@ -60,7 +60,9 @@ const String kCrewSwitchUnlockCode = 'GO';
 // fire, love eyes, slay: a thumb sweeping up ends on the nails.
 const List<String> kReactionEmoji = ['💅🏼', '😍', '🔥', '😂', '🫰🏼'];
 
-// The link under "Go wake up your crew". A universal link since 17 Oct 2026:
+// The public Spot a page, now only the fallback under a shared picture when
+// the player's invite code could not be read (invite.dart shareLinkFor). A
+// universal link since 17 Oct 2026:
 // the app opens from it when it is installed, the public Spot a page shows
 // otherwise. It opens the app and nothing more, a given spot is still not
 // reachable from outside.

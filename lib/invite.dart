@@ -44,6 +44,15 @@ String inviteLink(String inviteCode, String? inviterName) {
   return '$kInviteLinkBase/from/${Uri.encodeComponent(name)}/$inviteCode';
 }
 
+// The link under every shared picture, the dare card and the spot card: the
+// player's own invite, so whoever taps it lands on the join page that names
+// them and becomes their friend, Clement's call 21 Oct 2026. The bare page
+// link is the fallback when the code could not be read.
+String shareLinkFor(String? inviteCode, String? inviterName) =>
+    inviteCode == null || inviteCode.isEmpty
+        ? kShareLink
+        : inviteLink(inviteCode, inviterName);
+
 // Nudge for a crew that already exists, sent from the crew page. NOT the
 // invite: telling somebody already in the crew to "join" it sends them looking
 // for a screen they went through weeks ago. This one carries the dare instead,
@@ -70,6 +79,7 @@ Future<void> shareDareCard({
   required String groupName,
   required String? promptText,
   required Rect origin,
+  required String link,
 }) async {
   final hasDare = promptText != null && promptText.isNotEmpty;
   final file = await renderDareCard(
@@ -83,7 +93,7 @@ Future<void> shareDareCard({
       files: [XFile(file.path)],
       // The picture and the link, nothing else, Clement's call 19 Oct 2026: the
       // card already says the dare and "your turn", words around it were noise.
-      text: kShareLink,
+      text: link,
       sharePositionOrigin: origin,
     ),
   );

@@ -632,6 +632,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     1,
                     1,
                   ),
+                  link: shareLinkFor(_inviteCode, _displayName),
                 );
               },
             ),
