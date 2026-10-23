@@ -1505,6 +1505,7 @@ class _MemberSpotViewState extends State<_MemberSpotView>
       onDelete: _deleteComment,
       reactions: _commentReactions,
       onReact: _reactToComment,
+      labelFor: (emoji) => _reactionLabel(_l10n, emoji),
     );
   }
 

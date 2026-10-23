@@ -76,7 +76,7 @@ class CountBadge extends StatelessWidget {
 // Facebook/Messenger reaction-picker pattern. Only the spot page uses it:
 // nowhere else in the app puts an interactive rail over a full-screen photo,
 // the crew page only ever shows reaction COUNTS under a card (read-only, no
-// tap).
+// tap). A comment opens the same discs through showCommentReactionArc below.
 //
 // Mix 3: the trigger is a lime disc, the choices are white discs carrying
 // the crew's count on their corner, lime edged when the choice is mine, and
@@ -287,74 +287,14 @@ class _ReactionArcState extends State<ReactionArc>
     if (reached >= 1 && reached <= 2) _fireSweep(reached);
   }
 
-  // One or two small copies drifting outward and fading, the physical
-  // confirmation a drop landed. Two rather than one so it reads as a burst
-  // and not a single glitch; more would crowd the button.
-  static List<Widget> _ghosts(String emoji, AnimationController landing) {
-    const offsets = [Offset(-14, -30), Offset(18, -26)];
-    return [
-      for (final o in offsets)
-        Opacity(
-          opacity: (1 - landing.value).clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: o * landing.value,
-            child: Text(emoji, style: const TextStyle(fontSize: 14)),
-          ),
-        ),
-    ];
-  }
-
-  // One choice: a white disc, the emoji, the crew's count on its corner. A
-  // small fixed tilt per slot, so the burst reads as thrown rather than
-  // ruled. Lime ringed when I already dropped it.
-  Widget _disc(int index, String emoji) {
-    const tilts = [-0.105, 0.087, -0.07, 0.122, -0.087];
-    final mine = widget.activeReactions.contains(emoji);
-    final count = widget.counts[emoji] ?? 0;
-    return Semantics(
-      button: true,
-      label: widget.labelFor(emoji),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _drop(index, emoji),
-        child: Transform.rotate(
-          angle: tilts[index % tilts.length],
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: _item,
-                height: _item,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: SpotColors.pureWhite,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: mine ? SpotColors.bratLime : SpotColors.stickerBlack,
-                    width: SpotSizes.stickerBorder,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x73000000),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Text(emoji, style: const TextStyle(fontSize: 32)),
-              ),
-              if (count > 0)
-                Positioned(
-                  top: -8,
-                  right: -8,
-                  child: CountBadge('$count', lime: false),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _disc(int index, String emoji) => ReactionDisc(
+    index: index,
+    emoji: emoji,
+    mine: widget.activeReactions.contains(emoji),
+    count: widget.counts[emoji] ?? 0,
+    label: widget.labelFor(emoji),
+    onTap: () => _drop(index, emoji),
+  );
 
   // One slot of the arc. It flies out from the trigger on the open clock,
   // staggered, and a drop makes it swell and shed two small ghosts.
@@ -395,7 +335,7 @@ class _ReactionArcState extends State<ReactionArc>
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                if (landing != null) ..._ghosts(emoji, landing),
+                if (landing != null) ...reactionGhosts(emoji, landing),
                 Transform.scale(scale: raw * bump, child: child),
               ],
             ),
@@ -572,6 +512,329 @@ class _ReactionArcState extends State<ReactionArc>
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+// One or two small copies drifting outward and fading, the physical
+// confirmation a drop landed. Two rather than one so it reads as a burst
+// and not a single glitch; more would crowd the button.
+List<Widget> reactionGhosts(String emoji, Animation<double> landing) {
+  const offsets = [Offset(-14, -30), Offset(18, -26)];
+  return [
+    for (final o in offsets)
+      Opacity(
+        opacity: (1 - landing.value).clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: o * landing.value,
+          child: Text(emoji, style: const TextStyle(fontSize: 14)),
+        ),
+      ),
+  ];
+}
+
+// One choice of a reaction arc: a white disc, the emoji, the count on its
+// corner. A small fixed tilt per slot, so the burst reads as thrown rather
+// than ruled. Lime ringed when it is mine. The spot's arc and the comment's
+// arc share it, so both wheels look the same.
+class ReactionDisc extends StatelessWidget {
+  const ReactionDisc({
+    super.key,
+    required this.index,
+    required this.emoji,
+    required this.mine,
+    required this.count,
+    required this.label,
+    required this.onTap,
+  });
+
+  static const double size = 58;
+
+  final int index;
+  final String emoji;
+  final bool mine;
+  final int count;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const tilts = [-0.105, 0.087, -0.07, 0.122, -0.087];
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Transform.rotate(
+          angle: tilts[index % tilts.length],
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: SpotColors.pureWhite,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: mine ? SpotColors.bratLime : SpotColors.stickerBlack,
+                    width: SpotSizes.stickerBorder,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x73000000),
+                      blurRadius: 16,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Text(emoji, style: const TextStyle(fontSize: 32)),
+              ),
+              if (count > 0)
+                Positioned(
+                  top: -8,
+                  right: -8,
+                  child: CountBadge('$count', lime: false),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// The reaction on a comment, Clement's call 23 Oct 2026: a tap on the bubble
+// opens the spot's wheel, the same discs, the same dim and the same staggered
+// burst, laid out as a flat arc across the screen above the bubble (under it
+// when the bubble sits too high to leave room). The tapped bubble stays lit
+// over the dim. Resolves to the emoji tapped, null when closed by a tap
+// anywhere else. One reaction per player per comment, so it closes on the
+// first pick, the caller decides whether that pick sets or takes off.
+Future<String?> showCommentReactionArc(
+  BuildContext context, {
+  required Rect anchor,
+  required Widget bubble,
+  required List<String> emojis,
+  required String? myEmoji,
+  required Map<String, int> counts,
+  required String Function(String emoji) labelFor,
+}) {
+  return Navigator.of(context, rootNavigator: true).push<String>(
+    PageRouteBuilder<String>(
+      opaque: false,
+      // Leaves the focus where it is: taking it dropped the keyboard of an
+      // open typing bar, the thread slid down and the wheel was left
+      // floating over where the bubble used to be.
+      requestFocus: false,
+      // The same clock both ways, like the spot's arc.
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 320),
+      pageBuilder: (context, animation, _) => _CommentArc(
+        open: animation,
+        anchor: anchor,
+        bubble: bubble,
+        emojis: emojis,
+        myEmoji: myEmoji,
+        counts: counts,
+        labelFor: labelFor,
+      ),
+    ),
+  );
+}
+
+class _CommentArc extends StatefulWidget {
+  const _CommentArc({
+    required this.open,
+    required this.anchor,
+    required this.bubble,
+    required this.emojis,
+    required this.myEmoji,
+    required this.counts,
+    required this.labelFor,
+  });
+
+  final Animation<double> open;
+  final Rect anchor;
+  final Widget bubble;
+  final List<String> emojis;
+  final String? myEmoji;
+  final Map<String, int> counts;
+  final String Function(String emoji) labelFor;
+
+  @override
+  State<_CommentArc> createState() => _CommentArcState();
+}
+
+class _CommentArcState extends State<_CommentArc>
+    with SingleTickerProviderStateMixin {
+  // The circle the discs sit on and the angle between two neighbours: 69
+  // points apart centre to centre, 11 clear between two 58 discs, the five
+  // spanning 310 points, inside the narrowest supported phone.
+  static const double _radius = 175;
+  static const double _step = 23 * math.pi / 180;
+  static const double _gap = 10;
+  static const double _margin = 8;
+  static const double _staggerStep = 0.1;
+  static const double _item = ReactionDisc.size;
+
+  AnimationController? _landing;
+  int _landedIndex = -1;
+  bool _picked = false;
+
+  @override
+  void dispose() {
+    _landing?.dispose();
+    super.dispose();
+  }
+
+  void _close([String? emoji]) {
+    if (_picked) return;
+    _picked = true;
+    Navigator.of(context).pop(emoji);
+  }
+
+  // The same swell and ghosts as a drop on the spot, then the arc folds.
+  void _pick(int index) {
+    if (_picked) return;
+    final landing = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    )..forward();
+    setState(() {
+      _landing = landing;
+      _landedIndex = index;
+    });
+    Future.delayed(const Duration(milliseconds: 160), () {
+      if (mounted) _close(widget.emojis[index]);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final size = media.size;
+    final n = widget.emojis.length;
+    final mid = (n - 1) / 2;
+    final angles = [
+      for (var i = 0; i < n; i++) math.pi / 2 + (mid - i) * _step,
+    ];
+    // How far the arc climbs from its two ends to its middle.
+    final rise = _radius * (1 - math.cos(mid * _step));
+    final halfSpan = _radius * math.sin(mid * _step) + _item / 2;
+
+    // Centred on the bubble, pulled in so no disc leaves the screen.
+    final minX = SpotSizes.screenPadH + halfSpan;
+    final maxX = size.width - SpotSizes.screenPadH - halfSpan;
+    final cx = minX > maxX
+        ? size.width / 2
+        : widget.anchor.center.dx.clamp(minX, maxX);
+
+    // Above the bubble, the two ends just clear of it. Under it, mirrored,
+    // only when the top of the arc would run into the status bar.
+    final topLimit = media.padding.top + _margin;
+    final aboveEnds = widget.anchor.top - _gap - _item / 2;
+    final fitsAbove = aboveEnds - rise - _item / 2 >= topLimit;
+    final belowEnds = widget.anchor.bottom + _gap + _item / 2;
+    final fitsBelow =
+        belowEnds + rise + _item / 2 <=
+        size.height -
+            math.max(media.padding.bottom, media.viewInsets.bottom) -
+            _margin;
+    final below = !fitsAbove && fitsBelow;
+    final ends = below
+        ? belowEnds
+        : math.max(aboveEnds, topLimit + rise + _item / 2);
+
+    Offset centre(int i) {
+      final lift = _radius * math.sin(angles[i]) - _radius * math.cos(mid * _step);
+      return Offset(
+        cx + _radius * math.cos(angles[i]),
+        below ? ends + lift : ends - lift,
+      );
+    }
+
+    // Where every disc flies out from: the bubble's edge facing the arc.
+    final origin = Offset(
+      widget.anchor.center.dx,
+      below ? widget.anchor.bottom : widget.anchor.top,
+    );
+
+    // Material, or every emoji drawn here wears the yellow double underline
+    // Flutter gives a Text with no text style above it, see ReactionArc.
+    return Material(
+      type: MaterialType.transparency,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _close,
+              child: FadeTransition(
+                opacity: widget.open,
+                child: const ColoredBox(color: Color(0x8C0A080E)),
+              ),
+            ),
+          ),
+          // The bubble again, over the dim, exactly where it sits.
+          Positioned.fromRect(
+            rect: widget.anchor,
+            child: GestureDetector(onTap: _close, child: widget.bubble),
+          ),
+          for (var i = 0; i < n; i++) _disc(i, origin, centre(i)),
+        ],
+      ),
+    );
+  }
+
+  Widget _disc(int index, Offset origin, Offset target) {
+    final emoji = widget.emojis[index];
+    final entrance = CurvedAnimation(
+      parent: widget.open,
+      curve: Interval(
+        (index * _staggerStep).clamp(0.0, 0.85),
+        1,
+        curve: Curves.easeOutBack,
+      ),
+    );
+    final landing = _landedIndex == index ? _landing : null;
+    return AnimatedBuilder(
+      animation: Listenable.merge([entrance, ?landing]),
+      builder: (context, child) {
+        // Unclamped, the easeOutBack overshoot, as on the spot.
+        final raw = entrance.value;
+        final bump = landing == null
+            ? 1.0
+            : 1 + 0.55 * math.sin(landing.value * math.pi);
+        final at = Offset.lerp(origin, target, raw)!;
+        return Positioned(
+          left: at.dx - _item / 2,
+          top: at.dy - _item / 2,
+          width: _item,
+          height: _item,
+          child: Opacity(
+            opacity: raw.clamp(0.0, 1.0),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                if (landing != null) ...reactionGhosts(emoji, landing),
+                Transform.scale(scale: raw * bump, child: child),
+              ],
+            ),
+          ),
+        );
+      },
+      child: ReactionDisc(
+        index: index,
+        emoji: emoji,
+        mine: emoji == widget.myEmoji,
+        count: widget.counts[emoji] ?? 0,
+        label: widget.labelFor(emoji),
+        onTap: () => _pick(index),
       ),
     );
   }

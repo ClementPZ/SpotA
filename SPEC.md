@@ -208,7 +208,8 @@ community, matching, full public-feed moderation.
 Reactions shipped 10 Sep 2026, HANDOFF.md. Comments moved to V2 planning
 16 Sep 2026, V2.md. Reactions on comments come with build 24, Clement's call
 21 Oct 2026: any emoji from a panel, one per player per comment, no push, and
-they count for nothing else.
+they count for nothing else. Since build 28, Clement's call 23 Oct 2026, the
+spot's five from a tap on the bubble, my own comment takes none from me.
 
 **Notifications, what is in**, all behind the OS permission and the profile
 switches. The dare of the day is a LOCAL notification at 11:55, armed on the

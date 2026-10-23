@@ -103,8 +103,10 @@ réactions ouvertes" and "Spot, fil de commentaires". Files:
   TOP SPOT and 1ST SPOT stickers under it. Top right, the reactions pill, only
   once somebody has reacted; a tap grows it downwards into the list of who
   reacted with what, me first, scrollable, a second tap folds it (build 24).
-  A long press on any comment bubble opens the emoji panel, on my own it also
-  carries the delete; the reactions sit under the bubble as small black chips,
+  A tap on somebody else's comment bubble opens the spot's wheel of five as a
+  flat arc above it, the bubble lit over the dim (under it when the bubble
+  sits too high), build 28; a tap on my own rewrites it, a long press on it
+  asks to delete it; the reactions sit under the bubble as small black chips,
   mine ringed in lime. Bottom left, the last two comments, then the other
   photo as a tilted thumbnail with its lime swap badge. **Bottom right, one
   column, bottom to top: close, the thread, react, More** (three dots). The
