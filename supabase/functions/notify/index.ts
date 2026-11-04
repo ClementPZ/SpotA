@@ -11,8 +11,12 @@
 //             somebody commented a spot of my crew.           switch comment_any
 //   reaction  somebody reacted to my spot.                    switch reaction_mine
 //             somebody reacted to a spot of my crew.          switch reaction_any
+//   comment_after    somebody commented a spot I commented.   switch comment_after
+//   comment_reaction somebody reacted to my comment.          switch comment_reaction
 // The switches live in notification_prefs, a missing row reads as the
 // defaults (dare_reminder, crew_post and comment_mine on, the rest off).
+// The two comment switches (4 Nov 2026) are held to one push an hour per
+// player and per spot, like the reactions.
 // dare_reminder is ONE line in the app for two notifications: this 19:00 one
 // and the 11:55 the phone arms by itself. No daily cap since
 // 19 Oct 2026, Clement's call: the player chose what they get. Reactions are
@@ -33,6 +37,7 @@
 //   Database Webhook on public.spots, INSERT
 //   Database Webhook on public.reactions, INSERT and UPDATE
 //   Database Webhook on public.comments, INSERT
+//   Database Webhook on public.comment_reactions, INSERT
 //   Cron, every hour on the hour, POST {"type":"digest"}
 // Deploy with --no-verify-jwt, the secret is the check.
 
@@ -46,7 +51,14 @@ const REACTION_GAP_MS = 3600 * 1000;
 
 type Lang = "en" | "fr" | "es";
 type Copy = { title: string; body: string };
-type Kind = "digest" | "slay" | "comment" | "post" | "reaction";
+type Kind =
+  | "digest"
+  | "slay"
+  | "comment"
+  | "post"
+  | "reaction"
+  | "comment_after"
+  | "comment_reaction";
 // Where a tap lands, read by the app.
 type Route = "today" | "spot" | "comments";
 
@@ -57,6 +69,8 @@ type Prefs = {
   reaction_mine: boolean;
   comment_any: boolean;
   reaction_any: boolean;
+  comment_after: boolean;
+  comment_reaction: boolean;
 };
 const DEFAULT_PREFS: Prefs = {
   dare_reminder: true,
@@ -65,6 +79,8 @@ const DEFAULT_PREFS: Prefs = {
   reaction_mine: false,
   comment_any: false,
   reaction_any: false,
+  comment_after: false,
+  comment_reaction: false,
 };
 
 const COPY = {
@@ -92,6 +108,16 @@ const COPY = {
     en: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} commented on ${o}'s spot` }),
     fr: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} a commenté le spot de ${o}` }),
     es: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} ha comentado el spot de ${o}` }),
+  },
+  commentAfter: {
+    en: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} commented after you on ${o}'s spot` }),
+    fr: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} a commenté après toi sur le spot de ${o}` }),
+    es: (n: string, o: string): Copy => ({ title: "Spot a", body: `${n} ha comentado después de ti en el spot de ${o}` }),
+  },
+  commentReaction: {
+    en: (n: string, e: string): Copy => ({ title: "Spot a", body: `${n} reacted ${e} to your comment` }),
+    fr: (n: string, e: string): Copy => ({ title: "Spot a", body: `${n} a réagi ${e} à ton commentaire` }),
+    es: (n: string, e: string): Copy => ({ title: "Spot a", body: `${n} ha reaccionado ${e} a tu comentario` }),
   },
   reaction: {
     en: (n: string, e: string): Copy => ({ title: "Spot a", body: `${n} reacted ${e} to your spot` }),
@@ -194,7 +220,7 @@ async function prefsOf(ids: string[]): Promise<Map<string, Prefs>> {
   if (ids.length === 0) return out;
   const { data } = await admin
     .from("notification_prefs")
-    .select("player_id, dare_reminder, crew_post, comment_mine, reaction_mine, comment_any, reaction_any")
+    .select("player_id, dare_reminder, crew_post, comment_mine, reaction_mine, comment_any, reaction_any, comment_after, comment_reaction")
     .in("player_id", ids);
   for (const r of data ?? []) out.set(r.player_id as string, r as unknown as Prefs);
   return out;
@@ -233,16 +259,20 @@ async function ownerOf(spotId: string): Promise<string | null> {
   return data.player_id as string;
 }
 
-// Whether this player already heard about a reaction on this spot within the
-// hour.
-async function reactionHeld(playerId: string, spotId: string): Promise<boolean> {
+// Whether this player already heard a push of this kind about this spot within
+// the hour.
+async function reactionHeld(
+  playerId: string,
+  spotId: string,
+  kind: Kind = "reaction",
+): Promise<boolean> {
   const since = new Date(Date.now() - REACTION_GAP_MS).toISOString();
   const { count } = await admin
     .from("push_log")
     .select("id", { count: "exact", head: true })
     .eq("player_id", playerId)
     .eq("spot_id", spotId)
-    .eq("kind", "reaction")
+    .eq("kind", kind)
     .gte("sent_at", since);
   return (count ?? 0) > 0;
 }
@@ -342,6 +372,16 @@ async function onSpot(record: Record<string, unknown>): Promise<Response> {
   return json({ sent, why: lastWhy });
 }
 
+// Everybody who commented this spot before, but the one who just did.
+async function earlierCommenters(spotId: string, actorId: string): Promise<Set<string>> {
+  const { data } = await admin
+    .from("comments")
+    .select("author_id")
+    .eq("spot_id", spotId)
+    .neq("author_id", actorId);
+  return new Set((data ?? []).map((r) => r.author_id as string));
+}
+
 async function onComment(spotId: string, actorId: string): Promise<Response> {
   const ownerId = await ownerOf(spotId);
   if (!ownerId) return json({ skipped: "no spot" });
@@ -353,8 +393,16 @@ async function onComment(spotId: string, actorId: string): Promise<Response> {
     ...(ownerToo && prefs.get(ownerId)!.comment_mine ? [ownerId] : []),
     ...others.filter((id) => prefs.get(id)!.comment_any),
   ];
-  if (ids.length === 0) return json({ sent: 0 });
-  const [tokens, names] = await Promise.all([tokensOf(ids), namesOf([actorId, ownerId])]);
+  // Who commented here before, among those who may hear about this spot (the
+  // owner is not one of them, they already have comment_mine). A player who
+  // already gets every comment through comment_any is not told twice.
+  const earlier = await earlierCommenters(spotId, actorId);
+  const afterIds = others.filter((id) =>
+    earlier.has(id) && !ids.includes(id) && prefs.get(id)!.comment_after
+  );
+  const everyone = [...ids, ...afterIds];
+  if (everyone.length === 0) return json({ sent: 0 });
+  const [tokens, names] = await Promise.all([tokensOf(everyone), namesOf([actorId, ownerId])]);
   const actor = names.get(actorId) ?? "?";
   const owner = names.get(ownerId) ?? "?";
   let sent = 0;
@@ -373,6 +421,59 @@ async function onComment(spotId: string, actorId: string): Promise<Response> {
       { actor },
     );
   }
+  for (const id of afterIds) {
+    const phones = tokens.get(id);
+    if (!phones || await reactionHeld(id, spotId, "comment_after")) continue;
+    sent += await push(
+      phones,
+      "comment_after",
+      (t) => COPY.commentAfter[lang(t.locale)](actor, owner),
+      "comments",
+      spotId,
+      { actor },
+    );
+  }
+  return json({ sent, why: lastWhy });
+}
+
+// Somebody reacted to a comment. Only the comment's author hears of it, and
+// only when they switched it on: never for a reaction on their own comment,
+// never from a player they are blocked with, and only from someone they are a
+// friend of or the owner of the spot, the app would not show the name of a
+// stranger either.
+async function onCommentReaction(record: Record<string, unknown>): Promise<Response> {
+  const commentId = record?.comment_id as string;
+  const voterId = record?.voter_id as string;
+  const emoji = record?.emoji as string;
+  if (!commentId || !voterId) return json({ skipped: "no comment" });
+  const { data: comment } = await admin
+    .from("comments")
+    .select("author_id, spot_id")
+    .eq("id", commentId)
+    .maybeSingle();
+  if (!comment || comment.author_id === voterId) return json({ skipped: "nothing to tell" });
+  const authorId = comment.author_id as string;
+  const spotId = comment.spot_id as string;
+  const ownerId = await ownerOf(spotId);
+  if (!ownerId) return json({ skipped: "no spot" });
+  const [blocks, voterFriends] = await Promise.all([blockedWith(authorId), friendsOf(voterId)]);
+  if (blocks.has(voterId)) return json({ skipped: "blocked" });
+  if (!voterFriends.has(authorId) && authorId !== ownerId && voterId !== ownerId) {
+    return json({ skipped: "not a friend" });
+  }
+  const prefs = await prefsOf([authorId]);
+  if (!prefs.get(authorId)!.comment_reaction) return json({ sent: 0 });
+  const phones = (await tokensOf([authorId])).get(authorId);
+  if (!phones || await reactionHeld(authorId, spotId, "comment_reaction")) return json({ sent: 0 });
+  const actor = (await namesOf([voterId])).get(voterId) ?? "?";
+  const sent = await push(
+    phones,
+    "comment_reaction",
+    (t) => COPY.commentReaction[lang(t.locale)](actor, emoji),
+    "comments",
+    spotId,
+    { actor, emoji },
+  );
   return json({ sent, why: lastWhy });
 }
 
@@ -456,6 +557,9 @@ Deno.serve(async (req) => {
   }
   if (body?.table === "comments" && body?.type === "INSERT" && record?.spot_id) {
     return await onComment(record.spot_id, record.author_id);
+  }
+  if (body?.table === "comment_reactions" && body?.type === "INSERT" && record?.comment_id) {
+    return await onCommentReaction(record);
   }
   if (body?.table === "reactions" && (body?.type === "INSERT" || body?.type === "UPDATE")) {
     return await onReaction(body.type, record, body?.old_record ?? null);
