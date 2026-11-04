@@ -1,0 +1,11 @@
+# Server settings read by the Supabase CLI on deploy.
+# notify is called by the database webhooks and the hourly cron, which send
+# x-webhook-secret and no login token. With the login check on, the gateway
+# refuses every call before the function runs (22 Oct to 4 Nov 2026).
+project_id = "SpotA"
+
+[functions.notify]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
