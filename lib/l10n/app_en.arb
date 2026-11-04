@@ -278,14 +278,7 @@
   "@_CAPTURE": {},
   "captureCameraDenied": "Spot a needs the camera to play.\nTurn it on in Settings, Spot a, Camera, then come back.",
   "captureCameraFailed": "The camera could not start.\nTry again.",
-  "captureFailed": "Capture failed: {error}",
-  "@captureFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
+  "captureFailed": "That shot did not go through. Try again.",
   "captureShareFailed": "Could not share your spot: {error}",
   "@captureShareFailed": {
     "placeholders": {

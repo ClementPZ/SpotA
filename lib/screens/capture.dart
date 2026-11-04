@@ -83,6 +83,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
   bool _showSelfieBig = false;
   // Optional spot location, set through "Add location" on the review.
   String? _location;
+  // A shot or a camera roll pick is under way, from the tap until the next
+  // camera is up or the next screen shows. A second tap in that window used
+  // to start a second shot racing the first, or reach a camera already shut.
+  bool _busy = false;
 
   @override
   void initState() {
@@ -126,12 +130,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   Future<void> _startCamera(CameraLensDirection dir) async {
-    setState(() => _ready = false);
     final cam = _cameras.firstWhere(
       (c) => c.lensDirection == dir,
       orElse: () => _cameras.first,
     );
-    await _controller?.dispose();
+    await _releaseCamera();
     final controller = CameraController(
       cam,
       ResolutionPreset.high,
@@ -256,17 +259,24 @@ class _CaptureScreenState extends State<CaptureScreen> {
   }
 
   // Release the camera while the review screens are up.
-  Future<void> _stopCamera() async {
-    await _controller?.dispose();
+  Future<void> _stopCamera() => _releaseCamera();
+
+  // The camera is forgotten BEFORE it is shut, never after. Shutting it takes
+  // a moment, and while it ran the screen still held it: a tap on the shutter
+  // in that moment reached a disposed camera and showed its raw error.
+  Future<void> _releaseCamera() async {
+    final old = _controller;
     _controller = null;
-    if (!mounted) return;
-    setState(() => _ready = false);
+    if (mounted) setState(() => _ready = false);
+    await old?.dispose();
   }
 
   Future<void> _shutter() async {
+    if (_busy) return;
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
     if (controller.value.isTakingPicture) return;
+    _busy = true;
     try {
       final file = await controller.takePicture();
       final bytes = await file.readAsBytes();
@@ -291,7 +301,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
         _stage = _Stage.selfieReview;
       });
     } catch (e) {
-      _snack(_l10n.captureFailed('$e'));
+      // The player gets a plain line, the reason goes to the log.
+      debugPrint('[capture] shot failed: $e');
+      if (mounted) _snack(_l10n.captureFailed);
+    } finally {
+      _busy = false;
     }
   }
 
@@ -303,29 +317,32 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // keeps it that way, and the size cap makes iOS hand back a JPEG rather
   // than a HEIC the image package cannot decode.
   Future<void> _pickSpot() async {
-    final XFile? file;
+    if (_busy) return;
+    _busy = true;
     try {
-      file = await ImagePicker().pickImage(
+      final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,
         maxWidth: kMaxUploadEdge.toDouble(),
         maxHeight: kMaxUploadEdge.toDouble(),
         imageQuality: kMirrorJpegQuality,
         requestFullMetadata: false,
       );
+      // Cancelled: the rear camera is still up, nothing to undo.
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      await _stopCamera();
+      if (!mounted) return;
+      setState(() {
+        _rear = bytes;
+        _showSelfieBig = false;
+      });
+      await _openSelfieCam();
     } catch (e) {
-      _snack(_l10n.captureFailed('$e'));
-      return;
+      debugPrint('[capture] camera roll pick failed: $e');
+      if (mounted) _snack(_l10n.captureFailed);
+    } finally {
+      _busy = false;
     }
-    // Cancelled: the rear camera is still up, nothing to undo.
-    if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
-    await _stopCamera();
-    if (!mounted) return;
-    setState(() {
-      _rear = bytes;
-      _showSelfieBig = false;
-    });
-    await _openSelfieCam();
   }
 
   // Simulator: generate a sample photo.

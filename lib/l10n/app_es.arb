@@ -104,7 +104,7 @@
   "todayHeldSlay": "Postea tu spot para ver el slay de {actor} en tu spot",
   "captureCameraDenied": "Spot a necesita la cámara para jugar.\nActívala en Ajustes, Spot a, Cámara, y vuelve.",
   "captureCameraFailed": "La cámara no ha arrancado.\nInténtalo otra vez.",
-  "captureFailed": "Captura fallida: {error}",
+  "captureFailed": "La foto no ha salido. Inténtalo otra vez.",
   "captureShareFailed": "No se ha podido compartir tu spot: {error}",
   "captureSpotTitleFree": "*Spot ... *freestyle",
   "captureSelfieDone": "*¡Spotted!*",
