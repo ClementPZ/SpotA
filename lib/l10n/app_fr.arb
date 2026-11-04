@@ -203,6 +203,8 @@
   "profileNotifReactionMine": "Quelqu'un réagit à ton post",
   "profileNotifCommentAny": "Quelqu'un commente un post",
   "profileNotifReactionAny": "Quelqu'un réagit à un post",
+  "profileNotifCommentAfter": "Quelqu'un commente après toi",
+  "profileNotifCommentReaction": "Quelqu'un réagit à ton commentaire",
   "profileNotifSaveFailed": "Impossible d'enregistrer, réessaie.",
   "profileNotifDare": "Le défi du jour est là",
   "profileNotifGateOff": "Les notifications sont désactivées sur cet iPhone.",

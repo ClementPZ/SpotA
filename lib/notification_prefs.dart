@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import 'main.dart';
 
-// The six notification switches of the profile, Clement's call 19 Oct 2026.
+// The eight notification switches of the profile, six from Clement's call of
+// 19 Oct 2026, the last two from 4 Nov (a comment after mine, a reaction to
+// my comment), both off by default.
 // "Today's dare is in" is one line for two notifications, the 11:55 the phone
 // arms and the 19:00 reminder for a player who has not posted.
 // They live server side, in notification_prefs, because the notify function
@@ -15,7 +17,9 @@ enum NotifPref {
   commentMine('comment_mine', true),
   reactionMine('reaction_mine', false),
   commentAny('comment_any', false),
-  reactionAny('reaction_any', false);
+  reactionAny('reaction_any', false),
+  commentAfter('comment_after', false),
+  commentReaction('comment_reaction', false);
 
   const NotifPref(this.column, this.byDefault);
 

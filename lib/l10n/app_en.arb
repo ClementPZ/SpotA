@@ -559,6 +559,8 @@
   "profileNotifReactionMine": "Someone reacts to your post",
   "profileNotifCommentAny": "Someone comments a post",
   "profileNotifReactionAny": "Someone reacts to a post",
+  "profileNotifCommentAfter": "Someone comments after you",
+  "profileNotifCommentReaction": "Someone reacts to your comment",
   "profileNotifSaveFailed": "Could not save, try again.",
   "profileNotifDare": "Today's dare is in",
   "profileNotifGateOff": "Notifications are off on this iPhone.",

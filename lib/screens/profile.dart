@@ -37,7 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Whether the OS delivers, notification_ask.dart keeps it current, also when
   // the player comes back from Settings.
   bool get _remindersOn => notificationsOn.value;
-  // The six switches, null while unread or when the read failed.
+  // The eight switches, null while unread or when the read failed.
   Map<NotifPref, bool>? _prefs;
   // Whether this session is still the anonymous one of the closed test.
   bool _anonymous = false;
@@ -402,7 +402,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // What reaches the phone, six switches, Clement's call 19 Oct 2026. They
+  // What reaches the phone, eight switches, Clement's calls of 19 Oct and 4 Nov
+  // 2026. They
   // are greyed while the OS holds notifications off: a switch that cannot
   // deliver anything would lie. The line on top is the one way to turn the OS
   // side on, and the only thing here that can send the player to Settings.
@@ -415,6 +416,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       NotifPref.reactionMine: l10n.profileNotifReactionMine,
       NotifPref.commentAny: l10n.profileNotifCommentAny,
       NotifPref.reactionAny: l10n.profileNotifReactionAny,
+      NotifPref.commentAfter: l10n.profileNotifCommentAfter,
+      NotifPref.commentReaction: l10n.profileNotifCommentReaction,
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),

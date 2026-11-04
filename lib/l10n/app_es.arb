@@ -203,6 +203,8 @@
   "profileNotifReactionMine": "Alguien reacciona a tu post",
   "profileNotifCommentAny": "Alguien comenta un post",
   "profileNotifReactionAny": "Alguien reacciona a un post",
+  "profileNotifCommentAfter": "Alguien comenta después de ti",
+  "profileNotifCommentReaction": "Alguien reacciona a tu comentario",
   "profileNotifSaveFailed": "No se pudo guardar, inténtalo de nuevo.",
   "profileNotifDare": "El reto del día ya está aquí",
   "profileNotifGateOff": "Las notificaciones están desactivadas en este iPhone.",
