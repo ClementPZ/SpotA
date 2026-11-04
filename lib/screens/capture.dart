@@ -87,6 +87,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // camera is up or the next screen shows. A second tap in that window used
   // to start a second shot racing the first, or reach a camera already shut.
   bool _busy = false;
+  // The spot shown full screen from its thumbnail, on the selfie camera or
+  // the selfie just taken. The camera keeps running behind it, so going back
+  // to the selfie is instant.
+  bool _peekSpot = false;
 
   @override
   void initState() {
@@ -358,6 +362,23 @@ class _CaptureScreenState extends State<CaptureScreen> {
     setState(() => _stage = _Stage.rear);
     if (_noCamera) return; // the sample screen simply redraws
     await _startCamera(CameraLensDirection.back);
+  }
+
+  void _openSpotPeek() {
+    if (_busy || _rear == null) return;
+    setState(() => _peekSpot = true);
+  }
+
+  void _closeSpotPeek() => setState(() => _peekSpot = false);
+
+  // Retake spot from the spot view. A selfie taken and not validated goes:
+  // a new spot always leads to a new selfie, as from the final review.
+  Future<void> _retakeSpotFromPeek() async {
+    setState(() {
+      _peekSpot = false;
+      _pendingSelfie = null;
+    });
+    await _retakeSpot();
   }
 
   // Open the selfie camera, for both Add selfy and Retake selfy.
@@ -659,10 +680,21 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
   }
 
-  // The target already in hand, while the selfie is being framed, with a
-  // lime check saying it is done. Inert: there is no second photo to swap it
-  // with until the selfie exists.
+  // The target already in hand, while the selfie is being framed and once it
+  // is taken, with a lime check saying it is done. A tap shows it full
+  // screen, with Retake spot.
   Widget _targetThumb(Uint8List bytes) {
+    return Semantics(
+      button: true,
+      label: _l10n.captureReviewLabel,
+      child: GestureDetector(
+        onTap: _openSpotPeek,
+        child: _targetThumbStack(bytes),
+      ),
+    );
+  }
+
+  Widget _targetThumbStack(Uint8List bytes) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -810,6 +842,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     Widget body;
     if (_stage == _Stage.sharing) {
       body = _centered(_l10n.captureSharing);
+    } else if (_peekSpot && _rear != null) {
+      body = _spotPeekBody();
     } else if (_stage == _Stage.review) {
       body = _reviewBody();
     } else if (_stage == _Stage.selfieReview) {
@@ -1105,11 +1139,20 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   step: _l10n.captureStepSelfie,
                 ),
                 const SizedBox(height: 20),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _limeSticker(
-                    _l10n.captureSelfieDone.replaceAll('*', ''),
-                  ),
+                // The same row as the selfie camera: the spot in hand on the
+                // left, the sticker on the right.
+                Row(
+                  crossAxisAlignment: .start,
+                  children: [
+                    if (_rear != null) _targetThumb(_rear!),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 40),
+                      child: _limeSticker(
+                        _l10n.captureSelfieDone.replaceAll('*', ''),
+                      ),
+                    ),
+                  ],
                 ),
                 const Spacer(),
                 SpotButton(
@@ -1131,6 +1174,78 @@ class _CaptureScreenState extends State<CaptureScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  // The spot full screen, opened from its thumbnail during the selfie. The
+  // card of the final review, Retake spot above, Back to the selfy as the
+  // primary at the bottom (DESIGN.md button order).
+  Widget _spotPeekBody() {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SpotSizes.screenPadH,
+          vertical: SpotSizes.screenPadV,
+        ),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            _topBar(
+              leading: _roundButton(
+                icon: Icons.chevron_left,
+                label: _l10n.commonBack,
+                onTap: _closeSpotPeek,
+              ),
+              step: _l10n.captureStepSelfie,
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Container(
+                      padding: const EdgeInsets.all(SpotSizes.stickerBorder),
+                      decoration: BoxDecoration(
+                        color: SpotColors.stickerBlack,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(21),
+                        child: Image.memory(
+                          _rear!,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    right: 16,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: _dareChip(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SpotButton(
+              label: _l10n.captureRetakeSpot,
+              emphasis: SpotEmphasis.secondary,
+              variant: SpotButtonVariant.outlined,
+              onPressed: _retakeSpotFromPeek,
+            ),
+            const SizedBox(height: 10),
+            SpotButton(
+              label: _l10n.captureBackToSelfie,
+              onPressed: _closeSpotPeek,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
