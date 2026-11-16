@@ -49,6 +49,8 @@
   "memberActionReport": "Denunciar",
   "memberReportTitle": "Denunciar o bloquear",
   "memberReportSpot": "Denunciar este spot",
+  "memberReportComment": "Denunciar este comentario",
+  "memberReportCta": "Denunciar",
   "memberBlockPlayer": "Bloquear a {name}",
   "memberRemoveFriend": "Quitar a {name} de mi team",
   "memberReported": "Gracias, lo revisaremos.",

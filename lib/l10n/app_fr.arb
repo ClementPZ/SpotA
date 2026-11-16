@@ -49,6 +49,8 @@
   "memberActionReport": "Signaler",
   "memberReportTitle": "Signaler ou bloquer",
   "memberReportSpot": "Signaler ce spot",
+  "memberReportComment": "Signaler ce commentaire",
+  "memberReportCta": "Signaler",
   "memberBlockPlayer": "Bloquer {name}",
   "memberRemoveFriend": "Retirer {name} de ma team",
   "memberReported": "Merci, on regarde ça.",

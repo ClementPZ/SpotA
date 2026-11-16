@@ -109,6 +109,8 @@
   "memberActionReport": "Report",
   "memberReportTitle": "Report or block",
   "memberReportSpot": "Report this spot",
+  "memberReportComment": "Report this comment",
+  "memberReportCta": "Report",
   "memberBlockPlayer": "Block {name}",
   "@memberBlockPlayer": {
     "placeholders": {

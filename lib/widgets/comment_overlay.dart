@@ -48,6 +48,7 @@ class CommentOverlay extends StatefulWidget {
     required this.reactions,
     required this.onReact,
     required this.labelFor,
+    this.onReport,
   });
 
   // Oldest first.
@@ -70,6 +71,8 @@ class CommentOverlay extends StatefulWidget {
   final Future<void> Function(String text) onPost;
   final Future<void> Function(MemberComment comment, String text) onEdit;
   final Future<void> Function(MemberComment comment) onDelete;
+  // A long press on somebody else's comment reports it. Null hides the move.
+  final Future<void> Function(MemberComment comment)? onReport;
   // Comment id to voter to emoji, the live copy the spot page keeps.
   final Map<String, Map<String, String>> reactions;
   // An emoji sets my reaction on the comment, null takes it off.
@@ -128,6 +131,33 @@ class _CommentOverlayState extends State<CommentOverlay> {
       _composing = false;
     });
     widget.onComposing(false);
+  }
+
+  // Somebody else's comment, held: report it, after showing the words that
+  // will be reported.
+  Future<void> _askReport(MemberComment c) async {
+    final report = widget.onReport;
+    if (report == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    HapticFeedback.mediumImpact();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.memberReportComment),
+        content: Text(c.text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.memberReportCta),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await report(c);
   }
 
   Future<void> _askDelete(MemberComment c) async {
@@ -254,7 +284,11 @@ class _CommentOverlayState extends State<CommentOverlay> {
             editing: _editing,
             // A bubble still waiting for its id cannot be edited yet.
             onEdit: mine && !widget.busy ? _edit : null,
-            onLongPress: mine && !widget.busy ? _askDelete : null,
+            onLongPress: widget.busy
+                ? null
+                : (mine
+                    ? _askDelete
+                    : (widget.onReport == null ? null : _askReport)),
             onPick: !mine && !widget.busy ? _openArc : null,
             myId: widget.myId,
             reactions: widget.reactions,
