@@ -309,6 +309,18 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       paths.isEmpty
           ? Future.value(const <String, String>{})
           : signedUrls(paths),
+      // The small copies the cards read. Asked apart and allowed to fail: a
+      // spot posted before they existed has none, and a card then reads the
+      // full photo.
+      paths.isEmpty
+          ? Future.value(const <String, String>{})
+          : signedUrls(
+              [for (final p in paths) thumbPathOf(p)],
+              rememberMisses: true,
+            ).catchError((Object e) {
+              debugPrint('[feed] thumbnails failed: $e');
+              return const <String, String>{};
+            }),
       ids.isEmpty
           ? Future.value(const <Map<String, dynamic>>[])
           : supabase
@@ -317,10 +329,13 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               .eq('player_id', _uid!)
               .inFilter('spot_id', ids),
     ]);
-    final signedByPath = results[0] as Map<String, String>;
+    final signedByPath = {
+      ...results[0] as Map<String, String>,
+      ...results[1] as Map<String, String>,
+    };
     _favorites = {
       ..._favorites,
-      for (final f in results[1] as List<Map<String, dynamic>>)
+      for (final f in results[2] as List<Map<String, dynamic>>)
         f['spot_id'] as String,
     };
 

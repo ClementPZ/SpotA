@@ -21,6 +21,7 @@ import '../theme.dart';
 import '../widgets/comment_overlay.dart';
 import '../widgets/reaction_arc.dart';
 import '../widgets/slay_pile.dart';
+import '../widgets/spot_image.dart';
 import 'today.dart';
 
 // The pager. Swipe left for the next spot, right for the previous one, in
@@ -734,6 +735,27 @@ class _MemberSpotViewState extends State<_MemberSpotView>
     }
   }
 
+  // A comment reported, from a long press on somebody else's bubble. The row
+  // keeps the words as they are now, the author can rewrite or delete them
+  // afterwards (20261116130000_report_comment.sql).
+  Future<void> _reportComment(MemberComment comment) async {
+    final me = supabase.auth.currentUser?.id;
+    final id = comment.id;
+    if (me == null || id == null) return;
+    try {
+      await supabase.from('reports').insert({
+        'reporter_id': me,
+        'reported_id': comment.authorId,
+        'spot_id': widget.member.id,
+        'comment_id': id,
+        'comment_text': comment.text,
+      });
+      if (mounted) _snack(_l10n.memberReported);
+    } catch (e) {
+      if (mounted) _snack(_l10n.memberActionFailed('$e'));
+    }
+  }
+
   // Report, block, remove: what the App Store asks of an app that shows what
   // people post. A report is a row somebody reads in the dashboard. A block and
   // a removal both take the player out of the crew and close the page, the
@@ -805,6 +827,8 @@ class _MemberSpotViewState extends State<_MemberSpotView>
           );
           if (ok != true || !mounted) return;
           await supabase.rpc('block_player', params: {'p_id': m.playerId});
+          // Their photos kept on the phone go with them.
+          await clearPhotoCache();
           if (!mounted) return;
           _snack(l10n.memberBlockedDone(name));
           widget.onChanged();
@@ -924,9 +948,14 @@ class _MemberSpotViewState extends State<_MemberSpotView>
     final m = widget.member;
     try {
       await supabase.from('spots').delete().eq('id', m.id);
+      // The photos and the small copies written beside them (capture.dart).
       await supabase.storage.from('spots').remove([
         m.spotPath,
+        thumbPathOf(m.spotPath),
+        if (m.spotPath.endsWith('_spot.jpg'))
+          '${m.spotPath.substring(0, m.spotPath.length - 9)}_teaser.jpg',
         if (m.selfiePath != null) m.selfiePath!,
+        if (m.selfiePath != null) thumbPathOf(m.selfiePath!),
       ]);
     } catch (e) {
       if (!mounted) return;
@@ -983,12 +1012,10 @@ class _MemberSpotViewState extends State<_MemberSpotView>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            bigUrl,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) =>
-                const ColoredBox(color: SpotColors.surfaceDark),
+          SpotImage(
+            url: bigUrl,
+            path: (_showSelfie ? m.selfiePath : m.spotPath) ?? bigUrl,
+            gapless: true,
           ),
           const _PhotoShade(),
           // The spot page keeps every element and control while the comments
@@ -1147,6 +1174,7 @@ class _MemberSpotViewState extends State<_MemberSpotView>
         if (otherUrl != null)
           _Thumb(
             url: otherUrl,
+            path: (_showSelfie ? m.spotPath : m.selfiePath) ?? otherUrl,
             size: 112,
             onTap: _swap,
             label: _showSelfie ? l10n.memberSeeSpot : l10n.memberSeeSelfie,
@@ -1503,6 +1531,7 @@ class _MemberSpotViewState extends State<_MemberSpotView>
       onPost: _postComment,
       onEdit: _editComment,
       onDelete: _deleteComment,
+      onReport: _reportComment,
       reactions: _commentReactions,
       onReact: _reactToComment,
       labelFor: (emoji) => _reactionLabel(_l10n, emoji),
@@ -1553,12 +1582,15 @@ const double _thumbEdge = 4;
 class _Thumb extends StatelessWidget {
   const _Thumb({
     required this.url,
+    required this.path,
     required this.size,
     required this.onTap,
     required this.label,
   });
 
   final String url;
+  // The file's path in the bucket, the key it is kept under on the phone.
+  final String path;
   final double size;
   final VoidCallback onTap;
   final String label;
@@ -1595,13 +1627,7 @@ class _Thumb extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(radius - _thumbEdge),
-                  child: Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) =>
-                        const ColoredBox(color: SpotColors.surfaceDark),
-                  ),
+                  child: SpotImage(url: url, path: path, gapless: true),
                 ),
                 Positioned(
                   right: 3,

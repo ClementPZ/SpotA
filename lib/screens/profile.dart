@@ -12,6 +12,7 @@ import '../notifications.dart';
 import '../push.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import '../widgets/spot_image.dart';
 import 'invitation.dart';
 import 'rules.dart';
 
@@ -144,6 +145,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _signOut() async {
     await unregisterPush();
     await supabase.auth.signOut();
+    // The team's photos kept on the phone leave with the account.
+    await clearPhotoCache();
     if (mounted) _toLanding();
   }
 
@@ -173,6 +176,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // The account is gone on the server, so a global sign out would only
       // ask it about a user it no longer has.
       await supabase.auth.signOut(scope: SignOutScope.local);
+      await clearPhotoCache();
       if (mounted) _toLanding();
     } catch (e) {
       if (!mounted) return;

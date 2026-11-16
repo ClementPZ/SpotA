@@ -77,6 +77,8 @@ class MemberSpot {
     required this.spotPath,
     this.selfieUrl,
     this.selfiePath,
+    this.spotThumbUrl,
+    this.selfieThumbUrl,
     this.location,
     required this.promptDate,
     required this.promptText,
@@ -98,6 +100,10 @@ class MemberSpot {
   final String spotPath; // bucket path, required to delete
   final String? selfieUrl; // absent when the player skipped the selfie
   final String? selfiePath;
+  // The small copies the cards read, null on a spot posted before they
+  // existed (20261116120000_spot_thumbs.sql): the card reads the full photo.
+  final String? spotThumbUrl;
+  final String? selfieThumbUrl;
   final String? location;
   final String promptDate; // yyyy-MM-dd, how the feed groups by day
   final String promptText;
@@ -128,6 +134,13 @@ class MemberSpot {
       ? SpotDistinction.topSpot
       : (isFirstSpot ? SpotDistinction.firstSpot : SpotDistinction.none);
 }
+
+// Where the small copy of a photo sits in the bucket, beside it:
+// `..._spot.jpg` gives `..._spot_thumb.jpg`. capture.dart writes it, the
+// storage policy serves it with its photo.
+String thumbPathOf(String path) => path.endsWith('.jpg')
+    ? '${path.substring(0, path.length - 4)}_thumb.jpg'
+    : '${path}_thumb.jpg';
 
 // The columns and embeds a spot is read with, by the crew page and by a tap on
 // a notification alike. players! with the FK spelled out: favourites,
@@ -204,6 +217,10 @@ MemberSpot memberSpotFromRow(
     selfieUrl:
         r['selfie_url'] == null ? null : signed[r['selfie_url'] as String],
     selfiePath: r['selfie_url'] as String?,
+    spotThumbUrl: signed[thumbPathOf(r['photo_url'] as String)],
+    selfieThumbUrl: r['selfie_url'] == null
+        ? null
+        : signed[thumbPathOf(r['selfie_url'] as String)],
     location: r['location'] as String?,
     // Free spot: no prompt, so it files under the day it was created.
     promptDate: (prompt?['date'] as String?) ??

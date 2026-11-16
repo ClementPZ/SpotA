@@ -4,6 +4,7 @@
 // delete policy lets either side do it, and nothing else may.
 
 import 'main.dart';
+import 'widgets/spot_image.dart';
 
 Future<void> removeFriend(String otherId) async {
   final me = supabase.auth.currentUser!.id;
@@ -14,4 +15,7 @@ Future<void> removeFriend(String otherId) async {
       .delete()
       .eq('player_a', first)
       .eq('player_b', second);
+  // Their photos are no longer this player's to see, the copies kept on the
+  // phone go with the edge.
+  await clearPhotoCache();
 }

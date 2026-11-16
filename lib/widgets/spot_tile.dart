@@ -4,6 +4,7 @@ import '../config.dart';
 import '../member_spot.dart';
 import '../theme.dart';
 import 'slay_pile.dart';
+import 'spot_image.dart';
 
 // One spot as a card, Mix 3: the target in a black sticker frame, the selfie
 // as a tilted thumbnail hanging off the top left corner, the distinction
@@ -65,14 +66,17 @@ class SpotTile extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, box) {
                 final side = box.biggest.longestSide;
-                return Image.network(
-                  spot.spotUrl,
-                  fit: BoxFit.cover,
+                // The small copy when the spot has one, kept on the phone
+                // either way (spot_image.dart).
+                final thumb = spot.spotThumbUrl;
+                return SpotImage(
+                  url: thumb ?? spot.spotUrl,
+                  path: thumb == null
+                      ? spot.spotPath
+                      : thumbPathOf(spot.spotPath),
                   cacheWidth: side.isFinite
                       ? (side * MediaQuery.devicePixelRatioOf(context)).round()
                       : null,
-                  errorBuilder: (_, _, _) =>
-                      const ColoredBox(color: SpotColors.surfaceDark),
                 );
               },
             ),
@@ -94,13 +98,13 @@ class SpotTile extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(11),
-                  child: Image.network(
-                    selfieUrl,
-                    fit: BoxFit.cover,
+                  child: SpotImage(
+                    url: spot.selfieThumbUrl ?? selfieUrl,
+                    path: spot.selfieThumbUrl == null
+                        ? (spot.selfiePath ?? selfieUrl)
+                        : thumbPathOf(spot.selfiePath!),
                     cacheWidth:
                         (58 * MediaQuery.devicePixelRatioOf(context)).round(),
-                    errorBuilder: (_, _, _) =>
-                        const ColoredBox(color: SpotColors.surfaceDark),
                   ),
                 ),
               ),

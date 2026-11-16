@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:spota/member_spot.dart';
 import 'package:spota/photo.dart';
 
 // What bakePhoto is for: the upload has to stay small. These tests measure it
@@ -85,5 +88,39 @@ void main() {
         .sublist(0, 4);
 
     expect(mirrorPhoto(notAnImage), notAnImage);
+  });
+
+  test('the small copies are capped, and far lighter than the upload', () {
+    final baked = bakePhoto(img.encodeJpg(_noisyImage(1080, 1440), quality: 95));
+    final thumb = bakeThumb(baked)!;
+    final teaser = bakeTeaser(baked)!;
+
+    final thumbImage = img.decodeImage(thumb)!;
+    expect(thumbImage.height, kThumbEdge);
+    expect(thumbImage.width, 450); // 1080 / 1440 * 600
+    expect(thumb.length, lessThan(baked.length ~/ 3));
+
+    final teaserImage = img.decodeImage(teaser)!;
+    expect(teaserImage.height, kTeaserEdge);
+    expect(teaserImage.width, 24);
+    expect(teaser.length, lessThan(4000));
+  });
+
+  test('a photo already smaller than a small copy is not blown up', () {
+    final small = img.encodeJpg(_noisyImage(300, 400), quality: 90);
+    final thumb = img.decodeImage(bakeThumb(small)!)!;
+    expect(thumb.width, 300);
+    expect(thumb.height, 400);
+  });
+
+  test('bytes that are not an image give no small copy', () {
+    final junk = Uint8List.fromList(List<int>.generate(64, (i) => i));
+    expect(bakeThumb(junk), isNull);
+    expect(bakeTeaser(junk), isNull);
+  });
+
+  test('a small copy sits beside its photo in the bucket', () {
+    expect(thumbPathOf('u/p/u_spot.jpg'), 'u/p/u_spot_thumb.jpg');
+    expect(thumbPathOf('u/p/u_selfie.jpg'), 'u/p/u_selfie_thumb.jpg');
   });
 }

@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart';
+import '../member_spot.dart';
 import '../notifications.dart';
 import '../photo.dart';
 import '../prompt_text.dart';
@@ -493,8 +494,37 @@ class _CaptureScreenState extends State<CaptureScreen>
       // display time. Each is baked in its own isolate and sent as soon as it
       // is ready, the two side by side: one after the other, the wait was
       // two decodes and two uploads end to end.
-      Future<String> bakeAndUpload(Uint8List raw, String name) async =>
-          _upload('${base}_$name.jpg', await compute(bakePhoto, raw));
+      //
+      // Beside each photo goes its small copy for the team page cards, and
+      // beside a dare spot its teaser, the few pixels Today shows blurred to a
+      // friend who has not posted (photo.dart). Extras: one that fails is
+      // logged and the spot posts without it, the cards fall back to the
+      // photo. They are up before the row is written, so nobody reads a spot
+      // whose small copies are still on their way.
+      Future<void> small(
+        String path,
+        Uint8List? Function(Uint8List) make,
+        Uint8List baked,
+      ) async {
+        try {
+          final bytes = await compute(make, baked);
+          if (bytes != null) await _upload(path, bytes);
+        } catch (e) {
+          debugPrint('[capture] small copy $path failed: $e');
+        }
+      }
+
+      Future<String> bakeAndUpload(Uint8List raw, String name) async {
+        final baked = await compute(bakePhoto, raw);
+        final path = '${base}_$name.jpg';
+        await Future.wait<void>([
+          _upload(path, baked),
+          small(thumbPathOf(path), bakeThumb, baked),
+          if (name == 'spot' && promptId != null)
+            small('${base}_teaser.jpg', bakeTeaser, baked),
+        ]);
+        return path;
+      }
       final selfie = _selfie;
       final paths = await Future.wait<String>([
         bakeAndUpload(_rear!, 'spot'),

@@ -54,6 +54,45 @@ Uint8List bakePhoto(Uint8List bytes) {
   return img.encodeJpg(image, quality: kUploadJpegQuality);
 }
 
+// The small copy the team page cards read instead of the full upload: a card
+// is about 200 points tall, 600 pixels on the densest phone we target.
+const int kThumbEdge = 600;
+const int kThumbJpegQuality = 80;
+
+// The teaser, a few pixels wide: what Today draws blurred behind a padlock
+// before the player has posted. It is the only file of a spot a friend can
+// read with the gate shut (20261116110000_feed_gate.sql), so it carries
+// colours and no content.
+const int kTeaserEdge = 32;
+const int kTeaserJpegQuality = 60;
+
+// A smaller JPEG of bytes bakePhoto already turned and capped, null when they
+// cannot be decoded: the small copies are extras, a spot posts without them.
+Uint8List? _shrink(Uint8List baked, int edge, int quality) {
+  final img.Image? decoded;
+  try {
+    decoded = img.decodeImage(baked);
+  } catch (_) {
+    return null;
+  }
+  if (decoded == null) return null;
+  var image = decoded;
+  final longest = image.width > image.height ? image.width : image.height;
+  if (longest > edge) {
+    image = image.width >= image.height
+        ? img.copyResize(image, width: edge)
+        : img.copyResize(image, height: edge);
+  }
+  return img.encodeJpg(image, quality: quality);
+}
+
+// Both called through compute(), like bakePhoto.
+Uint8List? bakeThumb(Uint8List baked) =>
+    _shrink(baked, kThumbEdge, kThumbJpegQuality);
+
+Uint8List? bakeTeaser(Uint8List baked) =>
+    _shrink(baked, kTeaserEdge, kTeaserJpegQuality);
+
 // Flip a selfie left to right, at capture time.
 //
 // The front camera preview is mirrored by the platform and the file it hands
