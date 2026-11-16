@@ -105,6 +105,7 @@
   "captureCameraDenied": "Spot a a besoin de la caméra pour jouer.\nActive-la dans Réglages, Spot a, Appareil photo, puis reviens.",
   "captureCameraFailed": "La caméra n'a pas démarré.\nRéessaye.",
   "captureFailed": "La photo n'est pas passée. Réessaye.",
+  "captureShareRetry": "Ton spot n'est pas parti. Vérifie ta connexion et touche Partager à nouveau.",
   "captureShareFailed": "Impossible de partager ton spot : {error}",
   "captureSpotTitleFree": "*Spot ... *freestyle",
   "captureSelfieDone": "*Spotted !*",

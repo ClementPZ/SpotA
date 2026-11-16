@@ -51,7 +51,8 @@ class CaptureScreen extends StatefulWidget {
 
 enum _Stage { rear, review, selfie, selfieReview, sharing }
 
-class _CaptureScreenState extends State<CaptureScreen> {
+class _CaptureScreenState extends State<CaptureScreen>
+    with WidgetsBindingObserver {
   _Stage _stage = _Stage.rear;
   CameraController? _controller;
   List<CameraDescription> _cameras = const [];
@@ -91,11 +92,43 @@ class _CaptureScreenState extends State<CaptureScreen> {
   // the selfie just taken. The camera keeps running behind it, so going back
   // to the selfie is instant.
   bool _peekSpot = false;
+  // The camera was shut because the app went to the background, and is owed
+  // back on return.
+  bool _suspended = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _init();
+  }
+
+  // The app left the screen with a camera open: the system takes the camera
+  // away in the background, so it is shut here and opened again on the way
+  // back. `paused` and not `inactive`: the permission sheet, the control
+  // centre and the photo picker only make the app inactive, and shutting the
+  // camera under them would race the screen's own opens. Not during a shot.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      if (_busy || _controller == null) return;
+      _suspended = true;
+      _releaseCamera();
+    } else if (state == AppLifecycleState.resumed) {
+      _resumeCamera();
+    }
+  }
+
+  Future<void> _resumeCamera() async {
+    if (!_suspended) return;
+    _suspended = false;
+    if (!mounted || _busy || _controller != null || _cameras.isEmpty) return;
+    if (_stage != _Stage.rear && _stage != _Stage.selfie) return;
+    await _startCamera(
+      _stage == _Stage.selfie
+          ? CameraLensDirection.front
+          : CameraLensDirection.back,
+    );
   }
 
   Future<void> _init() async {
@@ -486,11 +519,27 @@ class _CaptureScreenState extends State<CaptureScreen> {
       // Pushing here stacked a second crew page on the first, so the swipe
       // back landed on a stale one.
       Navigator.of(context).pop(true);
+    } on PostgrestException catch (e) {
+      // One spot per dare (23505, the unique index): a second try after an
+      // insert that went through and whose answer was lost. The spot is in.
+      if (e.code == '23505') {
+        await cancelTodayReminder();
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      _shareFailed(e);
     } catch (e) {
-      if (!mounted) return;
-      _snack(_l10n.captureShareFailed('$e'));
-      setState(() => _stage = _Stage.review);
+      _shareFailed(e);
     }
+  }
+
+  // Back to the review with both photos in hand, Share tries again. The
+  // player gets a plain line, the reason goes to the log.
+  void _shareFailed(Object e) {
+    debugPrint('[capture] share failed: $e');
+    if (!mounted) return;
+    _snack(_l10n.captureShareRetry);
+    setState(() => _stage = _Stage.review);
   }
 
   void _snack(String message) {
@@ -500,6 +549,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
   }
