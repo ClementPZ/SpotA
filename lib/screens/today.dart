@@ -12,6 +12,7 @@ import '../notifications.dart';
 import '../config.dart';
 import '../l10n/app_localizations.dart';
 import '../prompt_text.dart';
+import '../push.dart';
 import '../signed_urls.dart';
 import '../theme.dart';
 import '../widgets/slay_burst.dart';
@@ -46,12 +47,13 @@ class _TodayScreenState extends State<TodayScreen> {
   // True once the player row has been read. A failed read is a network
   // problem, not a player with no account, so the CTA offers a retry.
   bool _playerReady = false;
-  // Signed URLs of OTHER crew members' photos for today's prompt, shown
-  // blurred. This is the whole lever: seeing shapes you want to unlock
-  // before you have posted is the point. Arbitration 4, V2.md: blurring
-  // happens on the device, the real photo is downloaded before it is
-  // hidden, same as the app-side gate on the feed itself.
-  List<String> _crewPhotoUrls = [];
+  // One entry per OTHER crew member who posted today's dare, shown blurred
+  // behind a padlock. This is the whole lever: seeing shapes you want to
+  // unlock before you have posted is the point (arbitration 4, V2.md). Since
+  // 16 Nov 2026 the base holds the gate, the real photo is out of reach until
+  // I post, so the entry is the signed URL of the spot's TEASER, a few pixels
+  // of colour (photo.dart), or null for a spot that has none: a plain padlock.
+  List<String?> _crewTeasers = [];
   // Players in my crew, me included, null when the count could not be read.
   // It sets how many circles the progress row draws.
   int? _crewSize;
@@ -88,11 +90,13 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Future<void> _load() async {
     _day = todayKey();
+    // The base needs my zone to know which day is mine, see reportZone.
+    unawaited(reportZone());
     setState(() => _loading = true);
     Map<String, dynamic>? prompt;
     var playerReady = false;
     var spotted = false;
-    var crewPhotoUrls = <String>[];
+    var crewTeasers = <String?>[];
     int? crewSize;
     String? pseudo;
     int? freeSpotsUsed;
@@ -156,27 +160,30 @@ class _TodayScreenState extends State<TodayScreen> {
               .eq('player_id', uid)
               .eq('prompt_id', promptId)
               .limit(1),
-          // One photo per OTHER player on today's prompt, me excluded. RLS
-          // scopes the read to my own crew, so there is no group filter to
-          // pass, and the gate on seeing them clearly stays app-side: today's
-          // shapes are the same files the feed shows once posted.
-          supabase
-              .from('spots')
-              .select('player_id, photo_url')
-              .eq('prompt_id', promptId),
+          // Who else posted today's dare, and where their teaser is.
+          _fetchProgress(promptId),
         ]);
         spotted = results[0].isNotEmpty;
-        final pathByPlayer = <String, String>{
+        final teaserByPlayer = <String, String?>{
           for (final r in results[1])
-            r['player_id'] as String: r['photo_url'] as String,
+            r['player_id'] as String: r['teaser'] as String?,
         }..remove(uid);
-        if (pathByPlayer.isNotEmpty) {
-          final signed = await signedUrls(pathByPlayer.values.toList());
-          crewPhotoUrls = [
-            for (final p in pathByPlayer.values)
-              if (signed[p] != null) signed[p]!,
-          ];
+        final paths = [
+          for (final t in teaserByPlayer.values) ?t,
+        ];
+        // A teaser that cannot be signed (a spot posted before teasers, a
+        // failed call) leaves a plain padlock, never one player less.
+        var signed = const <String, String>{};
+        if (paths.isNotEmpty) {
+          try {
+            signed = await signedUrls(paths, rememberMisses: true);
+          } catch (e) {
+            debugPrint('[today] teasers failed: $e');
+          }
         }
+        crewTeasers = [
+          for (final t in teaserByPlayer.values) t == null ? null : signed[t],
+        ];
       } catch (e) {
         debugPrint('[today] group/spotted check failed: $e');
       }
@@ -197,7 +204,7 @@ class _TodayScreenState extends State<TodayScreen> {
       _prompt = prompt;
       _playerReady = playerReady;
       _spotted = spotted;
-      _crewPhotoUrls = crewPhotoUrls;
+      _crewTeasers = crewTeasers;
       _crewSize = crewSize;
       _pseudo = pseudo;
       _freeSpotsUsed = freeSpotsUsed;
@@ -223,6 +230,31 @@ class _TodayScreenState extends State<TodayScreen> {
       await playNewSlays(context);
     }
     if (mounted) await offerNotificationsWeekly(context);
+  }
+
+  // The other crew members who posted this dare, one row each, `teaser` the
+  // path of their teaser. The base answers it with the gate shut
+  // (crew_progress). A base that does not have the gate yet has no such
+  // function: there the spots themselves are still readable before posting,
+  // and the photo stands in for the teaser, as it did until build 29.
+  Future<List<Map<String, dynamic>>> _fetchProgress(String promptId) async {
+    try {
+      final rows = await supabase.rpc(
+        'crew_progress',
+        params: {'p_prompt_id': promptId},
+      );
+      return List<Map<String, dynamic>>.from(rows as List);
+    } catch (e) {
+      debugPrint('[today] crew_progress failed, reading spots: $e');
+      final rows = await supabase
+          .from('spots')
+          .select('player_id, photo_url')
+          .eq('prompt_id', promptId);
+      return [
+        for (final r in rows)
+          {'player_id': r['player_id'], 'teaser': r['photo_url']},
+      ];
+    }
   }
 
   // My own row, null when I have none yet. A failure is rethrown where it is
@@ -363,7 +395,7 @@ class _TodayScreenState extends State<TodayScreen> {
   // screen on the crew page. Circles are capped by the crew size, falling
   // back to who posted when the count could not be read.
   Widget _crewProgress(TextTheme text, AppLocalizations l10n) {
-    final spotted = _crewPhotoUrls.length + (_spotted ? 1 : 0);
+    final spotted = _crewTeasers.length + (_spotted ? 1 : 0);
     if (spotted == 0) return const SizedBox.shrink();
     final size = (_crewSize ?? 0) < spotted ? spotted : _crewSize!;
     final label = _spotted
@@ -381,7 +413,7 @@ class _TodayScreenState extends State<TodayScreen> {
             if (_spotted)
               for (var i = 0; i < spotted; i++) _openLock()
             else
-              for (final url in _crewPhotoUrls) _lockedPhoto(url),
+              for (final url in _crewTeasers) _lockedPhoto(url),
             for (var i = spotted; i < size; i++) _emptySlot(),
           ],
         ),
@@ -391,7 +423,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   static const double _slot = 36;
 
-  Widget _lockedPhoto(String url) {
+  Widget _lockedPhoto(String? url) {
     return Container(
       width: _slot,
       height: _slot,
@@ -406,6 +438,9 @@ class _TodayScreenState extends State<TodayScreen> {
         fit: StackFit.expand,
         children: [
           // Scaled up so the blur never fades to transparent at the rim.
+          if (url == null)
+            const ColoredBox(color: SpotColors.surfaceDark)
+          else
           Transform.scale(
             scale: 1.5,
             child: ImageFiltered(

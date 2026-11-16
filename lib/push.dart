@@ -111,6 +111,25 @@ Future<void> _store(String token) async {
   }
 }
 
+// The player's time zone, for the gate the base holds since 16 Nov 2026
+// (20261116110000_feed_gate.sql): "posted today's dare" is the player's day,
+// and the base cannot know it without the zone. Sent once per run, from
+// Today, push allowed or not. A base without the migration refuses the call,
+// which is logged and tried again on the next run.
+bool _zoneSent = false;
+
+Future<void> reportZone() async {
+  if (_zoneSent) return;
+  try {
+    if (supabase.auth.currentUser == null) return;
+    final zone = (await FlutterTimezone.getLocalTimezone()).identifier;
+    await supabase.rpc('set_tz', params: {'p_tz': zone});
+    _zoneSent = true;
+  } catch (e) {
+    debugPrint('[zone] sending the time zone failed: $e');
+  }
+}
+
 // On sign out: the phone stops being this account's, so the account stops
 // getting this phone's notifications. Best effort, a failure must never trap a
 // player in a session they are trying to leave.
@@ -121,6 +140,8 @@ Future<void> unregisterPush() async {
     if (token == null) return;
     await supabase.rpc('unregister_device', params: {'p_token': token});
     await prefs.remove(_kTokenKey);
+    // Whoever signs in next on this phone sends their own zone.
+    _zoneSent = false;
   } catch (e) {
     debugPrint('[push] unregistering failed: $e');
   }

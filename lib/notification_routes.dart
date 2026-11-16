@@ -137,6 +137,21 @@ Future<void> _drain() async {
     return;
   }
   try {
+    if (!await _postedToday(uid)) {
+      // The base holds the gate too since 16 Nov 2026, the spot itself is out
+      // of reach until the player posts: only whose spot it is can be asked.
+      final owner = await _ownerOf(spotId);
+      // Deleted since, or a friend removed: nothing to hold, the day alone.
+      if (owner != null) {
+        heldNotification.value = HeldNotification(
+          tap: open,
+          ownerName: owner.name,
+          mine: owner.id == uid,
+        );
+      }
+      _goHome(navigator);
+      return;
+    }
     final row = await supabase
         .from('spots')
         .select('$kSpotSelect, prompt_id')
@@ -145,16 +160,6 @@ Future<void> _drain() async {
     // Deleted since, or out of reach (a friend removed): the day is the
     // nearest honest place.
     if (row == null) {
-      _goHome(navigator);
-      return;
-    }
-    if (!await _postedToday(uid)) {
-      final owner = row['players'] as Map?;
-      heldNotification.value = HeldNotification(
-        tap: open,
-        ownerName: owner?['display_name'] as String? ?? '?',
-        mine: row['player_id'] == uid,
-      );
       _goHome(navigator);
       return;
     }
@@ -203,6 +208,34 @@ Future<void> _drain() async {
     );
   } catch (e) {
     debugPrint('[routes] opening $spotId failed: $e');
+  }
+}
+
+// Whose spot this is, null when it is gone or not a friend's. spot_owner
+// answers with the gate shut. A base without the gate has no such function,
+// there the row is still readable.
+Future<({String id, String name})?> _ownerOf(String spotId) async {
+  try {
+    final rows =
+        await supabase.rpc('spot_owner', params: {'p_spot_id': spotId}) as List;
+    if (rows.isEmpty) return null;
+    final row = rows.first as Map;
+    return (
+      id: row['player_id'] as String,
+      name: row['display_name'] as String? ?? '?',
+    );
+  } catch (e) {
+    debugPrint('[routes] spot_owner failed, reading the spot: $e');
+    final row = await supabase
+        .from('spots')
+        .select('player_id, players!spots_player_id_fkey(display_name)')
+        .eq('id', spotId)
+        .maybeSingle();
+    if (row == null) return null;
+    return (
+      id: row['player_id'] as String,
+      name: (row['players'] as Map?)?['display_name'] as String? ?? '?',
+    );
   }
 }
 
