@@ -83,6 +83,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   String? _lastViewedId;
   // Shown once the list has been scrolled two screens down.
   bool _showTop = false;
+  // The day this page was opened on. A reload on another day goes back to the
+  // dare instead, see _refresh.
+  final String _day = todayKey();
 
   @override
   void initState() {
@@ -151,10 +154,24 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   Future<void> _refresh() async {
+    // The day turned while this page was open, an app left in the background
+    // over midnight: the new dare comes first and the gate holds. Today
+    // decides again whether the player still has it to answer.
+    if (todayKey() != _day) {
+      openTodayFromLink();
+      return;
+    }
     // The spinner replaces the list, which throws the scroll position away.
     // Only the first load shows it, a reload keeps the list where it is.
     if (_spots.isEmpty) setState(() => _loading = true);
-    var spots = const <MemberSpot>[];
+    // Null until the read came back: a failed reload keeps the list on
+    // screen, it used to replace it with the empty state.
+    List<MemberSpot>? spots;
+    // As many spots as the list already holds, in whole pages: a reload cut
+    // back to the first page lost the place of a player further down.
+    final want = _spots.length <= _pageSize
+        ? _pageSize
+        : ((_spots.length + _pageSize - 1) ~/ _pageSize) * _pageSize;
     try {
       final uid = supabase.auth.currentUser!.id;
       _uid = uid;
@@ -167,7 +184,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       final results = await Future.wait<Object>([
         fetchFirstSpotIds(),
         fetchTopSpotIds(),
-        _fetchPage(0),
+        _fetchPage(0, count: want),
         fetchFreeSpotsUsed(uid),
         _fetchCrewSize(),
         supabase
@@ -181,20 +198,21 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       _displayName = player['display_name'] as String?;
       _firstSpotIds = results[0] as Set<String>;
       _topSpotIds = results[1] as Set<String>;
-      spots = results[2] as List<MemberSpot>;
+      final page = results[2] as List<MemberSpot>;
+      spots = page;
       _freeSpotsUsed = results[3] as int;
       _freeSpotsKnown = true;
       final size = results[4] as int;
       _crewSize = size < 0 ? null : size;
-      _hasMore = spots.length == _pageSize;
+      _hasMore = page.length == want;
     } catch (e) {
-      // Network error: show an empty list, pull to refresh to retry.
+      // Network error: the list stays as it was, pull to refresh to retry.
       debugPrint('[feed] load failed: $e');
       _freeSpotsKnown = false;
     }
     if (!mounted) return;
     setState(() {
-      _spots = spots;
+      if (spots != null) _spots = spots;
       _loading = false;
     });
     // The real OS state, not what we once asked for, so a player who turned
@@ -266,12 +284,15 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
 
   // One page of the group's spots, all days mixed and newest first, with
   // signed URLs, favourites and reactions attached.
-  Future<List<MemberSpot>> _fetchPage(int offset) async {
+  Future<List<MemberSpot>> _fetchPage(
+    int offset, {
+    int count = _pageSize,
+  }) async {
     final rows = await supabase
         .from('spots')
         .select(kSpotSelect)
         .order('created_at', ascending: false)
-        .range(offset, offset + _pageSize - 1);
+        .range(offset, offset + count - 1);
 
     // One signed URL per file, the bucket being private. Paths that cannot
     // be resolved (SignedUrlFailure) are simply missing from the map.

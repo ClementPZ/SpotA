@@ -64,14 +64,30 @@ class _TodayScreenState extends State<TodayScreen> {
   bool _autoOpened = false;
   // The slay explosion plays once per visit, not once per reload.
   bool _slaysPlayed = false;
+  // The day the dare on screen was read for.
+  String _day = todayKey();
 
   @override
   void initState() {
     super.initState();
+    appResumed.addListener(_onResumed);
     _load();
   }
 
+  @override
+  void dispose() {
+    appResumed.removeListener(_onResumed);
+    super.dispose();
+  }
+
+  // Back from the background on another day: yesterday's dare was still on
+  // screen, and a post went to it.
+  void _onResumed() {
+    if (mounted && !_loading && todayKey() != _day) _load();
+  }
+
   Future<void> _load() async {
+    _day = todayKey();
     setState(() => _loading = true);
     Map<String, dynamic>? prompt;
     var playerReady = false;
