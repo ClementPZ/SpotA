@@ -343,6 +343,7 @@ Agent tooling, same lesson:
 | [I18N.md](I18N.md) | The three-language plan, shipping in build 3 |
 | [MARKET.md](MARKET.md) | What the category already learned about daily photo rituals, and what it implies here |
 | [CLAUDE.md](CLAUDE.md) | Working rules for Claude Code |
+| [AGENTS.md](AGENTS.md) | Working rules for Codex |
 | `supabase/migrations/` | Source of truth for the schema, applied with `supabase db push` |
 | `supabase/_archive/migrations/` | The twelve hand-pasted migrations the baseline replaced, kept for their reasoning |
 | `lib/config.dart`, `lib/theme.dart` | The only two entry points for retinting or reconfiguring the app |
