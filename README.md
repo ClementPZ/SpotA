@@ -243,6 +243,11 @@ an empty Today screen reads like a feed bug.
   an edited seed rewrites that day's prompt even if testers played it. Spots
   survive, they key on prompt_id, but the dare they answered changes under
   them. **Append a new file rather than editing a played day.**
+- **A dare goes live without a build.** `prompts` is a Supabase table that
+  Today reads live by date, not part of the app binary. Adding or editing a
+  dare mid test is a new appended seed pasted into the SQL editor, no
+  TestFlight upload, no version bump. Only the app shell, screens and capture
+  flow, needs a build. (Verified 21 Sep, moved from the vault memory.)
 
 ### Archive and purge
 
@@ -321,6 +326,15 @@ in the database dies with the next purge, silently.
 - PostgREST: from favourites, validations or upvotes there are several join
   paths to `spots` and `players`, which makes the embed ambiguous (PGRST201).
   Always name the FK: `players!spots_player_id_fkey(...)`.
+- **`notify` must keep `verify_jwt = false`.** On 22 Oct it was redeployed
+  without `--no-verify-jwt`: the gateway refused every webhook and cron call
+  (401) before the function ran, and no push left for 13 days. Refusals only
+  show in `net._http_response`, kept 6 hours. The setting now lives in
+  `supabase/config.toml`. A deploy is done when `supabase functions list` shows
+  it and the next real call answers 200.
+- **An APNs push key must be Sandbox & Production.** The first one was Sandbox
+  only. A Key ID is not secret, give the real value in a command, and compare
+  the digest from `supabase secrets list` before suspecting the key.
 
 Agent tooling, same lesson:
 
@@ -336,7 +350,7 @@ Agent tooling, same lesson:
 
 | Path | What it holds |
 |---|---|
-| [SPEC.md](SPEC.md) | The product and its rules, timeless |
+| [SPEC.md](Projects/SpotA/SPEC.md) | The product and its rules, timeless |
 | [HANDOFF.md](HANDOFF.md) | Current state and what to do next |
 | [TESTFLIGHT.md](TESTFLIGHT.md) | Distribution: submission answers and review triggers |
 | [DESIGN.md](DESIGN.md) | The visual system, the colour tokens and the open design calls |
@@ -352,3 +366,22 @@ Agent tooling, same lesson:
 
 `scripts/delete_player.py` deletes one player and their files, dry run by
 default, run by Clement only.
+
+## Moved from HANDOFF, 9 Dec 2026
+
+Detail as it stood when HANDOFF.md was shortened, kept word for word. The
+current state and the next moves live in HANDOFF.md.
+
+- **Code**: `main` and `origin/main` match, the 16 Nov commits below pushed that day. Analyze clean, 70 tests, 4 new on the small copies ([photo_test.dart](test/photo_test.dart)), 3 on the comment thread gestures ([comment_edit_test.dart](test/comment_edit_test.dart)), among them 8 on the two clipboard reads of the invite against a fake clipboard ([clipboard_invite_test.dart](test/clipboard_invite_test.dart)), 4 on the top spot ([rankings_test.dart](test/rankings_test.dart)), 5 on the line under the dare ([held_notification_test.dart](test/held_notification_test.dart)).
+- **Seven fixes, 16 Nov, Clement's go, committed, in no build, on no live base**. App: a reload on another day goes back to the dare ([feed.dart](lib/screens/feed.dart), [today.dart](lib/screens/today.dart)); a failed reload keeps the list and a reload keeps every loaded page; capture says a plain line when the share fails, takes a repeated post (23505) as posted, shuts the camera in the background and reopens it ([capture.dart](lib/screens/capture.dart)); each photo goes up with a small copy and a dare spot with a teaser of a few pixels ([photo.dart](lib/photo.dart)), the cards read the small copies and every photo is kept on the phone under its bucket path, emptied on sign out, account deletion, a friend removed or blocked ([spot_image.dart](lib/widgets/spot_image.dart), `cached_network_image`); a long press on somebody else's comment reports it. Base, four migrations `20261116*`: `push_health` and its daily check (`scripts/push_health.py`), the gate in the spots policy (`gate_open`, `set_tz`, `crew_progress`, `spot_owner`), thumbnails and teasers in the storage policy, `reports.comment_id`. The four applied on a local stack and the gate walked there as three players (shut: no spot, reaction, comment or photo, the teaser alone; open after a post; a day of slack with no zone; exact with a zone; a stranger sees nothing). The iOS release build compiles unsigned (`flutter build ios --release --no-codesign`). **Nothing walked on a phone or a simulator.** Not built: a capture that survives the app being killed.
+- **Block B is LIVE since 11 Oct**: accounts, friends by invite link, 18 players. Backup `~/Documents/SpotA-archive-20261011-1543` (54 prompts). Builds 6 to 10 no longer work. Sign in with Apple verified on Clement's phone.
+- **Server**, read back on 4 Nov: migrations through `20261104120000_notification_prefs_comment_threads.sql` applied (`comment_after`, `comment_reaction`, both off by default, the push log takes their two kinds). `notify` version 12 deployed by Clement on 4 Nov with the login check off, read from `supabase/config.toml` and read back with `supabase functions list`. **Version 10 (22 Oct) had gone out with the login check on and the gateway refused every call, so no push left from 22 Oct to 4 Nov**, through the build 27 and 28 tests. Pushes are proven again: a call at 09:17 UTC on 4 Nov answered `{"sent":8}`, 8 `post` rows in `push_log`, no APNs refusal. Not proven: that the phones showed them. The three webhooks, the hourly cron and the dares to 24 Nov as read on 19 Oct. The webhook `notify_comment_reactions` on `public.comment_reactions` INSERT exists since 4 Nov, enabled, to the `notify` address, its secret fingerprint equals the stored one; never fired yet.
+- **Portfolio** (`~/OS/Projects/portfoliomai2026`, nothing unpushed): the invite page names the inviter, its "Get the beta" button copies the invite for the first launch, its small print says to come back and tap Open Spot a if nothing came up (`2eefc8c`); the privacy page says the spot may come from the photo library (`3d501f8`). All read back live.
+- **a teammate works this repo locally**, three `PreToolUse` hooks in `.claude/hooks/` block a push to `main`, `service_role` use and destructive commands, cooperative only.
+- **A deploy of `notify` is done only once read back**: `supabase functions list` shows `verify_jwt` false, then the next webhook answers 200 in `net._http_response` (kept 6 hours only). A refused call fails silently: nothing in the app, nothing in `push_log`.
+- **The push guard refuses `git push` naming `main`**, in any repo, from a session opened here. Commit alone, give Clement the command, never chain it after a commit. `protect-destructive.sh` also refuses `rm -rf`, even in the scratchpad.
+- **The portfolio has two repos.** `~/OS/Projects/portfoliomai2026` deploys through `scripts/ship.sh`, `~/pf-public` is a filtered public copy with a rewritten history, never push there. `next dev` rewrites its `AGENTS.md`, never commit that.
+- **Simulator**: `flutter build ios --simulator` fails on the Flutter framework architectures under Xcode 27, `flutter run -d <udid>` builds and runs. The control tool lags one frame, take two screenshots. Its `text` action turns "@" into a quote on the Spanish keyboard, tap the on-screen "@" key. Point a test run at a local base, never the live one: README "Local stack", `--dart-define=SPOTA_SUPABASE_URL=http://127.0.0.1:54321`, codes read from Mailpit on port 54324.
+- **`dart format` is not this repo's style**, never run it over `feed.dart`. The email templates must carry the code, the app asks for six digits. Email OTP Length must stay 6. Webhooks must be enabled before a hook can be created, its secret goes in HTTP Headers.
+- **A publishable key reads ZERO rows and raises NOTHING.** `SUPABASE_SERVICE_ROLE` must start `sb_secret_`, an archive that does not report **54 prompts** is not one. The live base is read with `supabase db dump --linked --data-only --schema public -f <file>`, Docker up, from `Projects/SpotA`.
+- **`db push` and `functions deploy` are Clement's, from his terminal**, and `db push` goes BEFORE the deploy, and before the upload of any build that reads a new table, or its crew page comes back empty (build 24 and `comment_reactions`). Check the dare range before every test run, never reseed a date somebody answered. The simulator cannot reach the team page on a day it has not posted (drop `&& spotted` in [today.dart](lib/screens/today.dart) locally, never commit it).
