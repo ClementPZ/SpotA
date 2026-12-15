@@ -4,6 +4,10 @@ A daily social game. Every day one dare, "spot a ___". Players find the target i
 
 Status: in private beta on TestFlight.
 
+| Today | How it works |
+| --- | --- |
+| <img src="docs/screenshots/today.png" width="260"> | <img src="docs/screenshots/how-it-works.png" width="260"> |
+
 ## What it shows
 
 - Product and design done spec first: the rules in [SPEC.md](SPEC.md), the visual system in [DESIGN.md](DESIGN.md), the dares in [DARES.md](DARES.md), the language plan in [I18N.md](I18N.md).
