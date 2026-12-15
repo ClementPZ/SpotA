@@ -1,11 +1,9 @@
 # SpotA, product spec
 
-**Naming, 19 Oct 2026**: the product says "team" in every language (CLAUDE.md,
-Words). Code names, tables and migrations keep `crew`.
+**Naming, 19 Oct 2026**: the product says "team" in every language. Code names, tables and migrations keep `crew`.
 
-What the product is and the rules that do not move. Current state lives in
-[HANDOFF.md](HANDOFF.md), working rules in [CLAUDE.md](CLAUDE.md), the visual
-system in [DESIGN.md](DESIGN.md), the language plan in [I18N.md](I18N.md).
+What the product is and the rules that do not move. The visual
+system is in [DESIGN.md](DESIGN.md), the language plan in [I18N.md](I18N.md).
 
 ## 1. Concept
 
@@ -205,7 +203,7 @@ Open technical work, none of it started:
 Sponsored prompts, a local feed, levels and progressive difficulty, a global
 community, matching, full public-feed moderation.
 
-Reactions shipped 10 Sep 2026, HANDOFF.md. Comments moved to V2 planning
+Reactions shipped 10 Sep 2026. Comments moved to V2 planning
 16 Sep 2026, V2.md. Reactions on comments come with build 24, Clement's call
 21 Oct 2026: any emoji from a panel, one per player per comment, no push, and
 they count for nothing else. Since build 28, Clement's call 23 Oct 2026, the
@@ -240,17 +238,3 @@ the way back. At most once a week and three times in all, notification_ask.dart.
 - **Cold start.** With no community on day one, the team *is* the loop, so
   everything rides on the invite.
 - Prompt design carries more value than the build itself.
-
-## Moved from HANDOFF, 9 Dec 2026
-
-Detail as it stood when HANDOFF.md was shortened, kept word for word. The
-current state and the next moves live in HANDOFF.md.
-
-- **The app says "team" in every language, never "crew"**, Clement 19 Oct (French feminine, Spanish masculine, CLAUDE.md Words). Code, tables and migrations keep `crew`. The verb is "post" in French and Spanish, the English imperatives and SPOTTED stay.
-- **Every share is a picture and a bare link, no sentence**, and the spot card blurs both photos to make people come. The inviter's name travels in the link, not through the base: `peek_invite` answers signed in players only, on purpose.
-- **An invite always goes through the join page, never a raw TestFlight or store link**: the page carries the inviter's code, and switching to the App Store is one constant, `BETA_LINK` in the portfolio's `joinShared.tsx`, no app release.
-- **The invite friends step is shown to every new player**, Clement 19 Oct; a share that went through moves on, a closed sheet stays. **On every capture screen the primary is the bottom button** (DESIGN.md).
-- **The spot may come from the camera roll, the selfie never**, so a dare may ask for a song or yesterday. **No dare asks for another person for now**, the solo hint is no longer shown.
-- **Notifications are opt in by switch**, no daily cap, reactions held to one an hour per spot, the slay always on, the permission is asked once a week, three times in all.
-- **Reactions replace the upvote**, 10 Sep, five emoji. **The top spot counts reactions**, a slay two, since 21 Oct (it counted distinct people); comments and their reactions never count. **Reactions on comments** take the spot's five from a tap on the bubble since build 28 (any emoji from a long press in 24 to 27), one per player per comment, none on my own, a push behind a switch off by default since 4 Nov; a long press on my own comment deletes it.
-- **Nothing of the team through a notification before posting today**, Clement 21 Oct: the tap opens the dare with a line naming what waits, posting opens it. **A shared spot carries the sharer's invite link**; the "wake up your team" dare card keeps the bare `/spota` link, which opens the app on the day, Clement 22 Oct after build 24 sent invites to his own team. **Favourites are OFF** (`kFavoritesEnabled`), **the free spot is hidden on Today** (`kFreeSpotOnToday`), the flags are the way back. **Migrations go through the CLI**, seeds stay hand-pasted.

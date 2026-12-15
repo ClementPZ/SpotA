@@ -1,7 +1,7 @@
 # DESIGN, the visual system and its open questions
 
 How Spot a looks and why. The calls that are settled, and the ones that are
-not. Product in [SPEC.md](SPEC.md), current state in [HANDOFF.md](HANDOFF.md),
+not. Product in [SPEC.md](SPEC.md),
 build and run in [README.md](README.md), languages in [I18N.md](I18N.md).
 
 ## Mix 3 foundations, 9 Oct
@@ -193,7 +193,7 @@ in place unused.
 **Drawn and not built**, all of it the friend graph: "Léa invites you", Sign in
 with Apple, the friends row and account deletion on the profile, the two
 avatars on the welcome. **Not built either: the share card.** The canvas draws
-the image and no screen draws where it is sent from, see HANDOFF.md.
+the image and no screen draws where it is sent from.
 
 Seen on the simulator: rules and profile. **Not seen**: code entry, account and
 welcome, which need a signed out phone, and the splash. The three were pumped
